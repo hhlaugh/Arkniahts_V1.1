@@ -16,7 +16,7 @@ import { applyStatusToInstance, grantShieldToEntity, healEntity, resolveDamagePi
 import { executeEffectOps } from './effects';
 import { advancePhase, createInitialGameState, mulligan, reduceGameAction } from './engine';
 import { enumerateLegalActions } from './legal-actions';
-import { isInterceptEligible, selectOrdinaryAttackTargets } from './range';
+import { getEffectiveAttackProfile, isInterceptEligible, selectOrdinaryAttackTargets } from './range';
 import type {
   CardId,
   CardInstance,
@@ -155,6 +155,7 @@ function placeBoardUnit(
         slot_index: slotIndex,
         entity_kind: def.card_type === 'facility' || def.support_subtype === 'facility' ? 'facility' : 'operator',
         operator_combat: {
+          ...overrides,
           current_hp: ((overrides.current_hp ?? def.hp ?? 3) as HpValue),
           current_atk_modifiers: overrides.current_atk_modifiers ?? [],
           current_sp: 0 as never,
@@ -255,22 +256,35 @@ describe('V1.1 规范全量验收测试', () => {
     const actor = s.active_player_id;
     const enemy: PlayerId = actor === 'player_a' ? 'player_b' : 'player_a';
 
-    // 默认按前排先，且标记可绕过同优先级敌方
+    // 默认按前排先，且标记仅在合法候选内优先生效，禁止无视前排拦截越位打击后排
     let atkId: CardInstanceId;
     let f1: CardInstanceId;
+    let f1Slot2: CardInstanceId;
     let f2: CardInstanceId;
     let tauntId: CardInstanceId;
     ({ state: s, id: atkId } = placeBoardUnit(s, actor, 'OP-SNI-002', 'L1', 'back', 1));
     ({ state: s, id: f1 } = placeBoardUnit(s, enemy, 'OP-VAN-001', 'L1', 'front', 1));
+    ({ state: s, id: f1Slot2 } = placeBoardUnit(s, enemy, 'OP-VAN-002', 'L1', 'front', 2));
     ({ state: s, id: f2 } = placeBoardUnit(s, enemy, 'OP-SNI-001', 'L1', 'back', 1));
-    // 将后排设为标记目标（无嘲讽时优先打标记）
+    // 将后排设为标记目标时，普通前排优先干员仍会被前排拦截，不得越位打 f2
     s = reduceGameAction(s, actor, { type: 'set_focus_target', target_instance_id: f2 }).value;
-    expect(selectOrdinaryAttackTargets(s, s.card_instances[atkId]!).map((u) => u.card_instance_id)).toEqual([f2]);
+    expect(selectOrdinaryAttackTargets(s, s.card_instances[atkId]!).map((u) => u.card_instance_id)).toEqual([f1]);
+
+    // 若将同前排另一名合法目标 f1Slot2 设为标记，则在合法范围内优先攻击 f1Slot2
+    s = reduceGameAction(s, actor, { type: 'set_focus_target', target_instance_id: f1Slot2 }).value;
+    expect(selectOrdinaryAttackTargets(s, s.card_instances[atkId]!).map((u) => u.card_instance_id)).toEqual([f1Slot2]);
+
+    // 具有自身绕过前排能力的干员（如 back_first 白金 OP-SNI-005）仍可正常打击/标记后排
+    let sniperBackFirstId: CardInstanceId;
+    ({ state: s, id: sniperBackFirstId } = placeBoardUnit(s, actor, 'OP-SNI-005', 'L1', 'back', 1));
+    s = reduceGameAction(s, actor, { type: 'set_focus_target', target_instance_id: f2 }).value;
+    expect(selectOrdinaryAttackTargets(s, s.card_instances[sniperBackFirstId]!).map((u) => u.card_instance_id)).toEqual([f2]);
 
     // 添加嘲讽单位 -> 嘲讽优先级高于标记
     ({ state: s, id: tauntId } = placeBoardUnit(s, enemy, 'OP-DEF-003', 'L1', 'front', 1, {
       statuses: [{ kind: 'taunt', remaining_owner_turns: 1, applied_on_owner_turn_index: 1, blocks_normal_withdrawal: false }],
     }));
+    s = reduceGameAction(s, actor, { type: 'set_focus_target', target_instance_id: f1Slot2 }).value;
     expect(selectOrdinaryAttackTargets(s, s.card_instances[atkId]!).map((u) => u.card_instance_id)).toEqual([tauntId]);
 
     // 多路 3 格下检验伊桑 / 狮蝎伏击客规则：不拦截但可被攻击，未标记下优先级等同基本分（仅伏击客时直击基地），标记可命中，且仅压制最高攻敌方单位
@@ -925,6 +939,107 @@ describe('V1.1 规范全量验收测试', () => {
     expect(selectOrdinaryAttackTargets(lordState, lordState.card_instances[lordId]!).map((u) => u.card_instance_id)).toEqual([
       lEnemyBackId,
     ]);
+  });
+
+  it('14. 医疗治疗量等于攻击力、沉默后转为近战物攻且能天使升级为【连击】3', () => {
+    // 场景 A：医疗干员基础治疗量随当前攻击力提升（调香师 OP-MED-003、夜莺 OP-MED-009）
+    let healState = startGame(941);
+    const hActor = healState.active_player_id;
+    let perfumerId: CardInstanceId;
+    let nightingaleId: CardInstanceId;
+    let woundedAllyA: CardInstanceId;
+    let woundedAllyB: CardInstanceId;
+    ({ state: healState, id: perfumerId } = placeBoardUnit(healState, hActor, 'OP-MED-003', 'L1', 'back', 1, {
+      current_atk_modifiers: [2], // 1 + 2 = 3 ATK
+    }));
+    ({ state: healState, id: woundedAllyA } = placeBoardUnit(healState, hActor, 'OP-DEF-003', 'L1', 'front', 1, {
+      current_hp: 1 as HpValue, // max hp 5 -> +3 => 4
+    }));
+    ({ state: healState, id: nightingaleId } = placeBoardUnit(healState, hActor, 'OP-MED-009', 'L3', 'back', 1, {
+      current_atk_modifiers: [1], // 1 + 1 = 2 ATK
+    }));
+    ({ state: healState, id: woundedAllyB } = placeBoardUnit(healState, hActor, 'OP-DEF-001', 'L3', 'front', 1, {
+      current_hp: 1 as HpValue, // max hp 4 -> +2 => 3
+    }));
+
+    const afterMedicHeal = resolveCombat(healState);
+    expect(afterMedicHeal.card_instances[woundedAllyA]?.operator_combat?.current_hp).toBe(4);
+    expect(afterMedicHeal.card_instances[woundedAllyB]?.operator_combat?.current_hp).toBe(3);
+    void perfumerId;
+    void nightingaleId;
+
+    // 场景 B：医疗干员被沉默后停止治疗，切换为近战物理攻击（伤害 = 当前攻击力）并遵循近战站位规则
+    let silState = startGame(942);
+    const sActor = silState.active_player_id;
+    const sEnemy: PlayerId = sActor === 'player_a' ? 'player_b' : 'player_a';
+    let silMedicId: CardInstanceId;
+    let silWoundedAlly: CardInstanceId;
+    let silEnemyFront: CardInstanceId;
+    let silEnemyBack: CardInstanceId;
+
+    ({ state: silState, id: silMedicId } = placeBoardUnit(silState, sActor, 'OP-MED-001', 'L1', 'back', 1, {
+      current_atk_modifiers: [2], // 1 + 2 = 3 ATK
+    }));
+    silState = applyStatusToInstance(silState, silMedicId, 'silence', 2);
+    ({ state: silState, id: silWoundedAlly } = placeBoardUnit(silState, sActor, 'OP-DEF-003', 'L1', 'front', 1, {
+      current_hp: 1 as HpValue,
+      consumed_normal_attack_this_turn: true,
+    }));
+    ({ state: silState, id: silEnemyBack } = placeBoardUnit(silState, sEnemy, 'OP-SNI-001', 'L1', 'back', 1, {
+      current_hp: 4 as HpValue,
+    }));
+
+    const silProfile = getEffectiveAttackProfile(silState, silState.card_instances[silMedicId]!);
+    expect(silProfile?.mode).toBe('melee');
+    expect(silProfile?.damage_type).toBe('physical');
+    expect(silProfile?.heal_amount).toBeUndefined();
+
+    // 在后排且敌方前排为空时：既不治疗友军，也无法攻击敌方后排与基本分
+    const baseBefore = silState.players[sEnemy].base_points;
+    const afterEmptyFront = resolveCombat(silState);
+    expect(afterEmptyFront.card_instances[silWoundedAlly]?.operator_combat?.current_hp).toBe(1);
+    expect(afterEmptyFront.card_instances[silEnemyBack]?.operator_combat?.current_hp).toBe(4);
+    expect(afterEmptyFront.players[sEnemy].base_points).toBe(baseBefore);
+
+    // 敌方前排部署后：后排被沉默医疗可以对敌方前排造成等同自身攻击力（3点）的物理伤害
+    ({ state: silState, id: silEnemyFront } = placeBoardUnit(silState, sEnemy, 'OP-DEF-003', 'L1', 'front', 1, {
+      current_hp: 5 as HpValue,
+    }));
+    const afterHitFront = resolveCombat(silState);
+    expect(afterHitFront.card_instances[silWoundedAlly]?.operator_combat?.current_hp).toBe(1);
+    expect(afterHitFront.card_instances[silEnemyFront]?.operator_combat?.current_hp).toBe(2);
+
+    // 若被推/移至前排且敌方空路时，可正常直击敌方基地（3点伤害）
+    const frontSilState: GameState = {
+      ...silState,
+      card_instances: Object.fromEntries(
+        Object.entries(silState.card_instances)
+          .filter(([id]) => id !== silEnemyFront && id !== silEnemyBack && id !== silWoundedAlly)
+          .map(([id, inst]) =>
+            id === silMedicId ? [id, { ...inst, position: 'front' as const, slot_index: 2 }] : [id, inst],
+          ),
+      ),
+    };
+    const afterFrontBase = resolveCombat(frontSilState);
+    expect(afterFrontBase.players[sEnemy].base_points).toBe(baseBefore - 3);
+
+    // 场景 C：能天使（OP-SNI-008）为【连击】3，每次攻击打出 3 段 max(1, atk - 1) 伤害
+    const exuDef = cardsById.get('OP-SNI-008' as CardId)!;
+    expect(exuDef.counterplay_or_limit).toContain('3');
+    expect(exuDef.attack_profile?.hit_count).toBe(3);
+
+    let exuState = startGame(943);
+    const eActor = exuState.active_player_id;
+    const eEnemy: PlayerId = eActor === 'player_a' ? 'player_b' : 'player_a';
+    let exuTarget: CardInstanceId;
+    ({ state: exuState } = placeBoardUnit(exuState, eActor, 'OP-SNI-008', 'L2', 'back', 1, {
+      current_atk_modifiers: [1], // 2 + 1 = 3 ATK => 每段 2 伤 × 3 = 6 伤
+    }));
+    ({ state: exuState, id: exuTarget } = placeBoardUnit(exuState, eEnemy, 'OP-DEF-009', 'L2', 'front', 1, {
+      current_hp: 8 as HpValue,
+    }));
+    const afterExu = resolveCombat(exuState);
+    expect(afterExu.card_instances[exuTarget]?.operator_combat?.current_hp).toBe(2);
   });
 });
 

@@ -25,9 +25,10 @@ import { DEMO_CARDS } from '../client/gameData';
 
 interface StartViewProps {
   readonly isTestVersion?: boolean;
+  readonly onEnterCombat?: () => void;
   readonly onHotseat?: () => void;
-  readonly onVsBot: () => void;
-  readonly onOnline: () => void;
+  readonly onVsBot?: () => void;
+  readonly onOnline?: () => void;
   readonly onDeckEditor: () => void;
   readonly onLibrary?: () => void;
   readonly onRecruitment: () => void;
@@ -36,44 +37,12 @@ interface StartViewProps {
   readonly onLogout?: () => void;
 }
 
-type CombatBriefingId = 'bot' | 'online' | 'hotseat';
-
-interface CombatBriefingMeta {
-  readonly code: string;
-  readonly title: string;
-  readonly summary: string;
-  readonly details: string;
-}
-
-const COMBAT_BRIEFINGS: Record<CombatBriefingId, CombatBriefingMeta> = {
-  bot: {
-    code: 'PRTS-SIM 01',
-    title: '单人战术演习（vs PRTS 模拟教官）',
-    summary: '标准三路攻防推演 · 部署冷却与【突击】机制生效',
-    details:
-      '博士率领 20 张整备编制接入 PRTS 模拟对抗；教官系统依循部署费用、前后排站位射程、阻挡拦截与主动技能规则执行推演。',
-  },
-  online: {
-    code: 'LINK-01 · P2P WEBRTC',
-    title: '博士联机演习（P2P 对抗）',
-    summary: '免服务器点对点实时对战 · 房间信标码直连',
-    details:
-      '创建或输入好友房间信标码建立 WebRTC 加密直连，双方各自使用己方编队完成起手调度并展开同步三路对决。',
-  },
-  hotseat: {
-    code: 'TEST-01 · LOCAL',
-    title: '本地热座（双人同屏）',
-    summary: '测试版本专属 · 双人同屏交替推演沙盘',
-    details:
-      '测试终端授权开放：双人于同一屏幕轮流完成调度、部署与技能结算，用于快速验证卡组配合与三路对战规则。',
-  },
-};
-
 export function StartView({
   isTestVersion,
+  onEnterCombat,
   onHotseat,
   onVsBot,
-  onOnline,
+  onOnline: _onOnline,
   onDeckEditor,
   onLibrary,
   onRecruitment,
@@ -84,18 +53,23 @@ export function StartView({
   const [accounts, setAccounts] = useState<AccountSummary[]>(() => listAccounts());
   const [activeName, setActiveNameState] = useState(() => getActiveAccountName());
   const [collection, setCollection] = useState(() => getActiveCollection());
-  const [activeBriefing, setActiveBriefing] = useState<CombatBriefingId>('bot');
   const [newName, setNewName] = useState('');
   const [notice, setNotice] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const activeIsTest = isTestVersion ?? (isTestAccountName(activeName) || isTestAccount(activeName));
-  const showHotseatMode = activeIsTest && Boolean(onHotseat);
+  const showHotseatNotice = activeIsTest && Boolean(onHotseat);
   const visibleAccounts = accounts.filter((account) => !account.isTest && !isTestAccountName(account.name));
   const ownedSpeciesCount = DEMO_CARDS.filter((c) => (collection.owned[c.card_id] ?? 0) > 0).length;
+  const collectionPercent = Math.round((ownedSpeciesCount / DEMO_CARDS.length) * 100);
   const customDeckCount = collection.customDecks.length;
-  const collectionSteps = Math.max(1, Math.min(8, Math.round((ownedSpeciesCount / DEMO_CARDS.length) * 8)));
-  const briefing = COMBAT_BRIEFINGS[activeBriefing === 'hotseat' && !showHotseatMode ? 'bot' : activeBriefing];
+  const handleEnterCombat = () => {
+    if (onEnterCombat) {
+      onEnterCombat();
+      return;
+    }
+    onVsBot?.();
+  };
 
   const refreshAccounts = () => {
     setAccounts(listAccounts());
@@ -282,8 +256,8 @@ export function StartView({
       </header>
 
       {/* 主指挥中心工作区 */}
-      <main className="relative z-10 flex-1 w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-5 flex flex-col justify-center gap-4">
-        {/* 核心全息作战窗口：左（视觉主景 + 实时作战简报） / 右（人机 + 联机 [+ 热座] 统一作战模式栈） */}
+      <main className="relative z-10 flex-1 w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 flex flex-col justify-center gap-4">
+        {/* 核心全息主视觉区：专注作战演习总入口，不提前平铺人机/联机子项目 */}
         <section
           aria-label="罗德岛战术作战中枢"
           className="holo-panel prts-panel-enter prts-grad-frame prts-grad-cyan relative bg-[#0c131a]/88 backdrop-blur-md overflow-hidden"
@@ -297,316 +271,126 @@ export function StartView({
             }}
           />
 
-          <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 items-stretch">
-            {/* 左侧主景展示 + 模式简报（对应参考图的 WEAPON + DESCRIPTION 纵列结构） */}
-            <div className="lg:col-span-7 flex flex-col justify-between">
-              {/* 左上：作战终端主视觉区 */}
-              <div className="relative flex-1 p-5 sm:p-7 flex flex-col justify-between gap-5 overflow-hidden min-h-[250px] sm:min-h-[280px]">
-                <ScenicBannerLayer
-                  scene="rhodes-exterior"
-                  fade="right"
-                  opacityClassName="opacity-55"
-                  tint="radial-gradient(circle at 72% 42%, rgba(56,189,248,0.18) 0%, rgba(229,165,43,0.08) 46%, transparent 72%)"
-                />
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 z-0"
-                  style={{
-                    background:
-                      'linear-gradient(96deg, rgba(10,16,23,0.94) 0%, rgba(12,19,27,0.8) 52%, rgba(12,19,27,0.45) 100%)',
-                  }}
-                />
-                <img
-                  src="./assets/arknights/logos/rhodes_island_dark.png"
-                  alt=""
-                  aria-hidden="true"
-                  referrerPolicy="no-referrer"
-                  className="pointer-events-none select-none hidden sm:block absolute right-8 top-1/2 -translate-y-1/2 w-52 h-52 object-contain opacity-[0.15] z-0"
-                />
+          <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 items-stretch min-h-[290px] sm:min-h-[330px]">
+            {/* 左侧主视觉文案 + 仅保留干员收录进度 + 单一主行动入口 */}
+            <div className="lg:col-span-7 relative p-6 sm:p-8 flex flex-col justify-between gap-6 overflow-hidden">
+              <ScenicBannerLayer
+                scene="rhodes-exterior"
+                fade="right"
+                opacityClassName="opacity-52"
+                tint="radial-gradient(circle at 72% 42%, rgba(56,189,248,0.18) 0%, rgba(229,165,43,0.08) 46%, transparent 72%)"
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 z-0"
+                style={{
+                  background:
+                    'linear-gradient(96deg, rgba(10,16,23,0.95) 0%, rgba(12,19,27,0.82) 55%, rgba(12,19,27,0.46) 100%)',
+                }}
+              />
 
-                {/* 顶部子区标题行 */}
-                <div className="relative z-10 space-y-3">
-                  <div className="flex items-center justify-between gap-2 pb-2 border-b border-sky-400/20">
-                    <div className="flex items-center gap-2 text-[11px] font-mono tracking-[0.16em] text-sky-300">
-                      <span className="prts-status-breath inline-block w-1.5 h-1.5 bg-[#e5a52b]" aria-hidden="true" />
-                      <span>OPERATIONS · 作战中枢</span>
-                    </div>
-                    <span className="text-[11px] font-mono text-slate-300 tabular-nums">72 OPERATORS</span>
+              <div className="relative z-10 space-y-3">
+                <div className="flex items-center justify-between gap-2 pb-2 border-b border-sky-400/20">
+                  <div className="flex items-center gap-2 text-[11px] font-mono tracking-[0.16em] text-sky-300">
+                    <span className="prts-status-breath inline-block w-1.5 h-1.5 bg-[#e5a52b]" aria-hidden="true" />
+                    <span>OPERATIONS · 作战中枢</span>
                   </div>
+                  <span className="text-[11px] font-mono text-slate-300 tabular-nums">72 OPERATORS · 108 CARDS</span>
+                </div>
 
-                  <div className="space-y-1.5 pt-1">
-                    <h2 className="text-3xl sm:text-5xl font-black tracking-[0.06em] text-white m-0 leading-[1.1] [text-wrap:balance]">
-                      舟塔自走牌
-                    </h2>
-                    <p className="text-xs sm:text-sm font-mono tracking-[0.08em] text-sky-300/95 m-0">
-                      RHODES ISLAND PRTS · 三路战术攻防推演终端
-                    </p>
-                  </div>
-
-                  <p className="text-xs sm:text-sm text-slate-200/90 leading-relaxed max-w-xl m-0">
-                    {activeIsTest
-                      ? '测试终端权限已验证。当前开放全干员图鉴调阅、单人模拟演习、联机对抗及本地双人热座沙盘。'
-                      : '博士，欢迎接入罗德岛舰桥战术演习终端。PRTS 拟真沙盘已同步 72 位干员作战档案与三路防线攻防推演协议。'}
+                <div className="space-y-2 pt-1">
+                  <h2 className="text-3xl sm:text-5xl font-black tracking-[0.06em] text-white m-0 leading-[1.08] [text-wrap:balance]">
+                    舟塔自走牌
+                  </h2>
+                  <p className="text-xs sm:text-sm font-mono tracking-[0.08em] text-sky-300/95 m-0">
+                    RHODES ISLAND PRTS · 三路战术攻防推演终端
                   </p>
                 </div>
 
-                {/* 左上底部 4 格真实战备指标卡（呼应参考图底部 4 项条形参数区） */}
-                <div className="relative z-10 grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-2">
-                  <div className="prts-grad-frame prts-grad-slate bg-[#0b1117]/88 px-3 py-2">
-                    <div className="text-[10px] font-mono text-slate-400">干员收录</div>
-                    <div className="text-sm font-mono font-bold text-sky-300 tabular-nums mt-0.5">
-                      {ownedSpeciesCount}/{DEMO_CARDS.length}
-                    </div>
-                    <div className="mt-1.5 flex items-center gap-0.5" aria-hidden="true">
-                      {Array.from({ length: 8 }).map((_, idx) => (
-                        <span
-                          key={idx}
-                          className={`h-1 flex-1 ${idx < collectionSteps ? 'bg-sky-400' : 'bg-slate-700/70'}`}
-                        />
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="prts-grad-frame prts-grad-slate bg-[#0b1117]/88 px-3 py-2">
-                    <div className="text-[10px] font-mono text-slate-400">合成玉储备</div>
-                    <div className="mt-0.5 flex items-center gap-1 text-sm font-mono font-bold text-amber-300 tabular-nums">
-                      <OrundumIcon size="xs" />
-                      <span>{collection.currency.originite}</span>
-                    </div>
-                    <div className="mt-1.5 flex items-center gap-0.5" aria-hidden="true">
-                      {Array.from({ length: 8 }).map((_, idx) => (
-                        <span
-                          key={idx}
-                          className={`h-1 flex-1 ${idx < (collection.currency.originite >= 600 ? 6 : 2) ? 'bg-[#e5a52b]' : 'bg-slate-700/70'}`}
-                        />
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="prts-grad-frame prts-grad-slate bg-[#0b1117]/88 px-3 py-2">
-                    <div className="text-[10px] font-mono text-slate-400">自建编制</div>
-                    <div className="text-sm font-mono font-bold text-slate-100 tabular-nums mt-0.5">
-                      {customDeckCount} 套
-                    </div>
-                    <div className="mt-1.5 flex items-center gap-0.5" aria-hidden="true">
-                      {Array.from({ length: 8 }).map((_, idx) => (
-                        <span
-                          key={idx}
-                          className={`h-1 flex-1 ${idx < Math.min(8, Math.max(1, customDeckCount)) ? 'bg-emerald-400' : 'bg-slate-700/70'}`}
-                        />
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="prts-grad-frame prts-grad-slate bg-[#0b1117]/88 px-3 py-2">
-                    <div className="text-[10px] font-mono text-slate-400">出击规格</div>
-                    <div className="text-sm font-mono font-bold text-slate-100 tabular-nums mt-0.5">
-                      20 张 / 三路
-                    </div>
-                    <div className="mt-1.5 flex items-center gap-0.5" aria-hidden="true">
-                      {Array.from({ length: 8 }).map((_, idx) => (
-                        <span key={idx} className="h-1 flex-1 bg-sky-300/80" />
-                      ))}
-                    </div>
-                  </div>
-                </div>
+                <p className="text-xs sm:text-sm text-slate-200/90 leading-relaxed max-w-xl m-0">
+                  {showHotseatNotice
+                    ? '测试终端权限已验证。当前开放全干员图鉴调阅、测试授权推演通道及本地编队整备。'
+                    : '博士，欢迎接入罗德岛舰桥战术演习终端。PRTS 拟真沙盘已同步 72 位干员作战档案与三路防线攻防规则。'}
+                </p>
               </div>
 
-              {/* 亮 → 淡 → 亮 水平分割线 */}
-              <div className="prts-grad-divider mx-4 sm:mx-6" aria-hidden="true" />
+              <div className="relative z-10 flex flex-col sm:flex-row sm:items-end justify-between gap-4 pt-2">
+                {/* 仅保留干员收录进度 */}
+                <div className="prts-grad-frame prts-grad-slate bg-[#0b1117]/90 px-4 py-3 min-w-[230px] sm:max-w-[280px]">
+                  <div className="flex items-center justify-between gap-3 text-[11px] font-mono">
+                    <span className="text-slate-300">干员收录进度</span>
+                    <span className="text-sky-300 font-bold tabular-nums">
+                      {ownedSpeciesCount}/{DEMO_CARDS.length} ({collectionPercent}%)
+                    </span>
+                  </div>
+                  <div className="mt-2 h-1.5 w-full bg-slate-800/90 overflow-hidden" role="progressbar" aria-valuenow={collectionPercent} aria-valuemin={0} aria-valuemax={100}>
+                    <div
+                      className="h-full bg-gradient-to-r from-sky-500 to-cyan-300 transition-[width] duration-300"
+                      style={{ width: `${collectionPercent}%` }}
+                    />
+                  </div>
+                </div>
 
-              {/* 左下：当前选定/悬停作战模式说明（对应参考图 DESCRIPTION 区） */}
-              <div className="p-5 sm:px-7 sm:py-5 bg-[#090f15]/78 space-y-2">
-                <div className="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-sky-400/15">
-                  <span className="text-[11px] font-mono tracking-[0.16em] text-sky-300">
-                    BRIEFING · 模式简报
-                  </span>
-                  <span className="text-[11px] font-mono text-[#e5a52b] tabular-nums">
-                    {briefing.code}
-                  </span>
-                </div>
-                <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <h3 className="text-sm sm:text-base font-bold text-white m-0">
-                    {briefing.title}
-                  </h3>
-                  <span className="text-[11px] font-mono text-slate-400">
-                    {briefing.summary}
-                  </span>
-                </div>
-                <p className="text-xs text-slate-300 leading-relaxed m-0">
-                  {briefing.details}
-                </p>
+                <Button
+                  variant="primary"
+                  size="lg"
+                  cornerCut
+                  onClick={handleEnterCombat}
+                  className="min-h-[48px] px-7 text-sm sm:text-base font-black tracking-[0.12em] whitespace-nowrap shadow-[0_0_24px_rgba(229,165,43,0.22)]"
+                >
+                  开始演习 · 进入作战
+                </Button>
               </div>
             </div>
 
-            {/* 右侧：作战模式子项目栈（单人战术演习 + 博士联机演习 + [本地热座]，对应参考图 CHALLENGES 栏） */}
-            <div className="lg:col-span-5 flex flex-col border-t lg:border-t-0 lg:border-l border-sky-400/20 bg-[#0a1017]/78 p-4 sm:p-6 gap-3.5">
-              <div className="flex items-center justify-between gap-2 pb-2 border-b border-sky-400/20">
-                <span className="text-[11px] font-mono tracking-[0.16em] text-sky-300">
-                  COMBAT MODES · 作战模式
-                </span>
-                <span className="text-[11px] font-mono text-slate-400 tabular-nums">
-                  {showHotseatMode ? '3 项可用协议' : '2 项可用协议'}
+            {/* 右侧：作战行动入口视觉面板（不列出具体对战模式，进入后选择） */}
+            <div
+              onClick={handleEnterCombat}
+              className="lg:col-span-5 relative flex flex-col justify-between border-t lg:border-t-0 lg:border-l border-sky-400/20 bg-[#090f15]/84 p-6 sm:p-7 cursor-pointer group overflow-hidden"
+            >
+              <ScenicBannerLayer
+                scene="rhodes-command"
+                fade="left"
+                opacityClassName="opacity-38 group-hover:opacity-52 transition-opacity"
+                tint="radial-gradient(circle at 70% 42%, rgba(229,165,43,0.16) 0%, rgba(56,189,248,0.12) 48%, transparent 74%)"
+              />
+              <img
+                src="./assets/arknights/logos/rhodes_island_dark.png"
+                alt=""
+                aria-hidden="true"
+                referrerPolicy="no-referrer"
+                className="pointer-events-none select-none absolute right-6 top-1/2 -translate-y-1/2 w-52 h-52 object-contain opacity-[0.18] group-hover:opacity-[0.26] transition-opacity z-0"
+              />
+
+              <div className="relative z-10 flex items-center justify-between gap-2 pb-2 border-b border-amber-400/25">
+                <TacticalCornerSlashes tone="amber" />
+                <span className="text-[11px] font-mono text-[#e5a52b] tracking-[0.14em]">
+                  COMBAT DEPLOYMENT · 出击接入
                 </span>
               </div>
 
-              <div className="flex-1 flex flex-col justify-center gap-3.5">
-                {/* 作战子项目 01：单人战术演习（默认重点推荐高亮） */}
-                <div
-                  onMouseEnter={() => setActiveBriefing('bot')}
-                  onFocus={() => setActiveBriefing('bot')}
-                  onClick={onVsBot}
-                  className="holo-frame prts-module-tile prts-grad-frame prts-grad-amber prts-grad-interactive group relative p-4 sm:p-5 bg-gradient-to-br from-[#231b0e]/92 via-[#15181d]/92 to-[#0e1319]/95 cursor-pointer overflow-hidden"
-                  style={{ clipPath: CORNER_CUTS.md }}
-                >
-                  <TacticalCornerBrackets tone="amber" size="sm" />
-                  <ScenicBannerLayer
-                    scene="rhodes-command"
-                    fade="right"
-                    opacityClassName="opacity-34 group-hover:opacity-48 transition-opacity"
-                    tint="radial-gradient(circle at 78% 45%, rgba(229,165,43,0.18) 0%, transparent 66%)"
-                  />
+              <div className="relative z-10 my-auto py-4 space-y-2.5">
+                <span className="inline-block text-[10px] font-mono px-2 py-0.5 border border-amber-400/45 bg-amber-500/10 text-amber-200">
+                  PRTS TACTICAL SANDBOX
+                </span>
+                <h3 className="text-lg sm:text-xl font-black text-white group-hover:text-[#fcd34d] transition-colors m-0">
+                  接入战术演习通道
+                </h3>
+                <p className="text-xs text-slate-300 leading-relaxed m-0 max-w-sm">
+                  点击进入作战通道选择界面，可按当前演习需求选择对应对抗模式并整备出击编制。
+                </p>
+              </div>
 
-                  <div className="relative z-10 space-y-2.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <TacticalCornerSlashes tone="amber" />
-                      <span className="text-[10px] font-mono font-semibold text-[#e5a52b] tracking-wider">
-                        演习项目 01 · PRTS SIM
-                      </span>
-                    </div>
-
-                    <div className="space-y-1">
-                      <h3 className="text-sm sm:text-base font-black text-white group-hover:text-[#fcd34d] transition-colors m-0">
-                        单人战术演习（vs PRTS 模拟教官）
-                      </h3>
-                      <p className="text-xs text-slate-300 leading-relaxed m-0">
-                        博士率领己方整备编队接入 PRTS 模拟对抗，教官严格依循部署、阻挡与站位规则推演。
-                      </p>
-                    </div>
-
-                    <div className="pt-1 flex items-center justify-between gap-3">
-                      <span className="text-[11px] font-mono text-amber-200/85">主推模式 · 即时开战</span>
-                      <Button
-                        variant="primary"
-                        size="md"
-                        cornerCut
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onVsBot();
-                        }}
-                        className="min-h-[40px] px-5 font-black tracking-[0.1em] whitespace-nowrap"
-                      >
-                        开始演习 · 进入作战
-                      </Button>
-                    </div>
-                  </div>
-                </div>
-
-                {/* 作战子项目 02：博士联机演习（P2P 对抗） */}
-                <div
-                  onMouseEnter={() => setActiveBriefing('online')}
-                  onFocus={() => setActiveBriefing('online')}
-                  onClick={onOnline}
-                  className="holo-frame prts-module-tile prts-grad-frame prts-grad-rose prts-grad-interactive group relative p-4 sm:p-5 bg-gradient-to-br from-[#1b1218]/90 via-[#13171e]/92 to-[#0d1218]/95 cursor-pointer overflow-hidden"
-                  style={{ clipPath: CORNER_CUTS.md }}
-                >
-                  <TacticalCornerBrackets tone="rose" size="sm" />
-                  <ScenicBannerLayer
-                    scene="lungmen-night"
-                    fade="right"
-                    opacityClassName="opacity-30 group-hover:opacity-44 transition-opacity"
-                    tint="radial-gradient(circle at 78% 45%, rgba(244,63,94,0.16) 0%, transparent 66%)"
-                  />
-
-                  <div className="relative z-10 space-y-2.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <TacticalCornerSlashes tone="rose" />
-                      <span className="text-[10px] font-mono font-semibold text-rose-300 tracking-wider">
-                        LINK-01 · P2P WEBRTC · {showHotseatMode ? '演习项目 03' : '演习项目 02'}
-                      </span>
-                    </div>
-
-                    <div className="space-y-1">
-                      <h3 className="text-sm sm:text-base font-black text-slate-100 group-hover:text-rose-200 transition-colors m-0">
-                        博士联机演习（P2P 对抗）
-                      </h3>
-                      <p className="text-xs text-slate-300 leading-relaxed m-0">
-                        与另一位博士建立点对点战术信标连线，生成演习房间码即可实时展开跨终端对抗。
-                      </p>
-                    </div>
-
-                    <div className="pt-1 flex items-center justify-between gap-3">
-                      <span className="text-[11px] font-mono text-rose-200/80">免服直连 · 房间码匹配</span>
-                      <Button
-                        variant="outline"
-                        size="md"
-                        cornerCut
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onOnline();
-                        }}
-                        className="min-h-[40px] px-4 border-rose-400/60 text-rose-200 hover:bg-rose-500/15 hover:border-rose-300 whitespace-nowrap"
-                      >
-                        进入联机大厅
-                      </Button>
-                    </div>
-                  </div>
-                </div>
-
-                {/* 作战子项目 03：本地热座（仅测试版本逻辑允许时显示） */}
-                {showHotseatMode && (
-                  <div
-                    onMouseEnter={() => setActiveBriefing('hotseat')}
-                    onFocus={() => setActiveBriefing('hotseat')}
-                    onClick={onHotseat}
-                    className="holo-frame prts-module-tile prts-grad-frame prts-grad-cyan prts-grad-interactive group relative p-4 bg-gradient-to-br from-[#0e1b24]/90 via-[#121820]/92 to-[#0d1218]/95 cursor-pointer overflow-hidden"
-                    style={{ clipPath: CORNER_CUTS.md }}
-                  >
-                    <TacticalCornerBrackets tone="cyan" size="sm" />
-                    <ScenicBannerLayer
-                      scene="snowfield"
-                      fade="right"
-                      opacityClassName="opacity-28 group-hover:opacity-42 transition-opacity"
-                      tint="radial-gradient(circle at 78% 45%, rgba(56,189,248,0.16) 0%, transparent 66%)"
-                    />
-
-                    <div className="relative z-10 space-y-2">
-                      <div className="flex items-center justify-between gap-2">
-                        <TacticalCornerSlashes tone="cyan" />
-                        <span className="text-[10px] font-mono font-semibold text-sky-300 tracking-wider">
-                          TEST-01 · LOCAL
-                        </span>
-                      </div>
-
-                      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
-                        <div className="space-y-0.5">
-                          <h3 className="text-sm font-bold text-slate-100 group-hover:text-sky-200 transition-colors m-0">
-                            本地热座（双人同屏）
-                          </h3>
-                          <p className="text-[11px] text-slate-300 leading-snug m-0">
-                            测试版本专属：双人同屏交替推演沙盘。
-                          </p>
-                        </div>
-                        <Button
-                          variant="secondary"
-                          size="sm"
-                          cornerCut
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            onHotseat?.();
-                          }}
-                          className="min-h-[36px] px-4 border-sky-400/50 hover:border-sky-300 whitespace-nowrap shrink-0"
-                        >
-                          同屏对战
-                        </Button>
-                      </div>
-                    </div>
-                  </div>
-                )}
+              <div className="relative z-10 pt-3 border-t border-sky-400/20 flex items-center justify-between text-[11px] font-mono">
+                <span className="text-slate-300">20 张编队 / 三路攻防</span>
+                <span className="text-[#e5a52b] font-bold tracking-wider group-hover:translate-x-0.5 transition-transform">
+                  进入选择 →
+                </span>
               </div>
             </div>
           </div>
         </section>
+
 
         {/* 下层战备区：左侧三大整备模块（卡组构筑 / 干员寻访 / 干员图鉴） + 右侧博士档案备份坞 */}
         <section

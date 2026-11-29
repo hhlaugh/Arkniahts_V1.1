@@ -29,6 +29,7 @@ import { RecruitmentView } from './RecruitmentView';
 import { RoomLobbyView } from './RoomLobbyView';
 import { SettlementView } from './SettlementView';
 import { StartView } from './StartView';
+import { CombatModeSelectView } from './CombatModeSelectView';
 import { SettingsModal } from '../components/ui/SettingsModal';
 
 const noop = () => {};
@@ -196,6 +197,7 @@ describe('Phase 7 全面回归验收测试套件', () => {
     const startHtml = renderToString(
       <StartView
         isTestVersion={false}
+        onEnterCombat={noop}
         onHotseat={noop}
         onVsBot={noop}
         onOnline={noop}
@@ -209,7 +211,8 @@ describe('Phase 7 全面回归验收测试套件', () => {
     expect(startHtml).toContain('舟塔自走牌');
     expect(startHtml).toContain('PRTS · 罗德岛战术演习终端');
     expect(startHtml).toContain('博士，欢迎接入罗德岛舰桥战术演习终端');
-    expect(startHtml).toContain('开始演习');
+    expect(startHtml).toContain('开始演习 · 进入作战');
+    expect(startHtml).toContain('干员收录进度');
     expect(startHtml).toContain('罗德岛干员图鉴');
     expect(startHtml).toContain('干员寻访');
     expect(startHtml).toContain('60000 合成玉');
@@ -219,22 +222,15 @@ describe('Phase 7 全面回归验收测试套件', () => {
     expect(startHtml).toContain('bg_rhodes_bridge.png');
     expect(startHtml).toContain('bg_rhodes_exterior.png');
     expect(startHtml).toContain('bg_rhodes_command.png');
-    expect(startHtml).toContain('bg_lungmen_night.png');
     expect(startHtml).toContain('rhodes_island_light.png');
     expect(startHtml).toContain('rhodes_island_dark.png');
     expect(startHtml).toContain('prts_badge.svg');
     expect(startHtml).toContain('aria-label="打开系统设置"');
     expect(startHtml).toContain('aria-label="退出登录"');
-    expect(startHtml).toContain('开始演习 · 进入作战');
     expect(startHtml).toContain('OPERATIONS · 作战中枢');
-    expect(startHtml).toContain('BRIEFING · 模式简报');
-    expect(startHtml).toContain('COMBAT MODES · 作战模式');
-    expect(startHtml).toContain('单人战术演习（vs PRTS 模拟教官）');
-    expect(startHtml).toContain('博士联机演习（P2P 对抗）');
     expect(startHtml).toContain('MOD-02 · DECK BUILDER');
     expect(startHtml).toContain('MOD-03 · HEADHUNTING');
     expect(startHtml).toContain('MOD-04 · ARCHIVE');
-    expect(startHtml).toContain('LINK-01 · P2P WEBRTC');
     expect(startHtml).toContain('ARCHIVE-IO · DOCTOR PROFILE');
     expect(startHtml).toContain('prts-grad-frame');
     expect(startHtml).toContain('holo-panel');
@@ -242,6 +238,12 @@ describe('Phase 7 全面回归验收测试套件', () => {
     expect(startHtml).toContain('holo-frame');
     expect(startHtml).toContain('data-testid="orundum-icon"');
     expect(startHtml).toContain('orundum.png');
+    expect(startHtml).not.toContain('单人战术演习');
+    expect(startHtml).not.toContain('博士联机演习');
+    expect(startHtml).not.toContain('COMBAT MODES · 作战模式');
+    expect(startHtml).not.toContain('合成玉储备');
+    expect(startHtml).not.toContain('自建编制');
+    expect(startHtml).not.toContain('出击规格');
     expect(startHtml).not.toContain('本地热座');
     expect(startHtml).not.toContain('同屏对战');
     expect(startHtml).not.toContain('hhlaugh-1');
@@ -250,24 +252,50 @@ describe('Phase 7 全面回归验收测试套件', () => {
     expect(startHtml).not.toContain('招募');
     expect(startHtml).not.toContain('PROTOCOL');
 
-    const startTestHtml = renderToString(
-      <StartView
-        isTestVersion
-        onHotseat={noop}
-        onVsBot={noop}
-        onOnline={noop}
-        onDeckEditor={noop}
-        onLibrary={noop}
-        onRecruitment={noop}
+    const modeSelectHtml = renderToString(
+      <CombatModeSelectView
+        isTestVersion={false}
+        onSelectBot={noop}
+        onSelectOnline={noop}
+        onSelectHotseat={noop}
+        onBack={noop}
         onOpenSettings={noop}
         onLogout={noop}
       />,
     );
-    expect(startTestHtml).toContain('本地热座（双人同屏）');
-    expect(startTestHtml).toContain('TEST-01 · LOCAL');
-    expect(startTestHtml).toContain('bg_snowfield.png');
-    expect(startTestHtml).not.toContain('hhlaugh-1');
-    expect(startTestHtml).not.toContain('hhlaugh-2');
+    expect(modeSelectHtml).toContain('作战接入 · 演习模式选择');
+    expect(modeSelectHtml).toContain('← 返回指挥中枢');
+    expect(modeSelectHtml).toContain('BRIEFING · 模式简报');
+    expect(modeSelectHtml).toContain('COMBAT MODES · 作战模式');
+    expect(modeSelectHtml).toContain('单人战术演习（vs PRTS 模拟教官）');
+    expect(modeSelectHtml).toContain('博士联机演习（P2P 对抗）');
+    expect(modeSelectHtml).toContain('LINK-01 · P2P WEBRTC');
+    expect(modeSelectHtml).toContain('bg_rhodes_command.png');
+    expect(modeSelectHtml).toContain('bg_lungmen_night.png');
+    expect(modeSelectHtml).not.toContain('本地热座');
+    expect(modeSelectHtml).not.toContain('TEST-01 · LOCAL');
+    expect(modeSelectHtml).not.toContain('hhlaugh-1');
+    expect(modeSelectHtml).not.toContain('hhlaugh-2');
+    expect(modeSelectHtml).not.toContain('animate-pulse');
+    expect(modeSelectHtml).not.toContain('招募');
+    expect(modeSelectHtml).not.toContain('PROTOCOL');
+
+    const modeSelectTestHtml = renderToString(
+      <CombatModeSelectView
+        isTestVersion
+        onSelectBot={noop}
+        onSelectOnline={noop}
+        onSelectHotseat={noop}
+        onBack={noop}
+        onOpenSettings={noop}
+        onLogout={noop}
+      />,
+    );
+    expect(modeSelectTestHtml).toContain('本地热座（双人同屏）');
+    expect(modeSelectTestHtml).toContain('TEST-01 · LOCAL');
+    expect(modeSelectTestHtml).toContain('bg_snowfield.png');
+    expect(modeSelectTestHtml).not.toContain('hhlaugh-1');
+    expect(modeSelectTestHtml).not.toContain('hhlaugh-2');
 
     const deckSelectCollectionHtml = renderToString(
       <DeckSelectView mode="hotseat" initialDeckMode="collection" onStart={noop} onCancel={noop} onOpenDeckEditor={noop} />,

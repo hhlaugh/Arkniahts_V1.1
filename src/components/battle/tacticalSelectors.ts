@@ -11,13 +11,11 @@ import {
   getEligibleLanes,
   getEntityKind,
   getEntityMaxHp,
+  getOrdinaryAttackTargetPool,
   hasStatus,
   hasTauntForAttacker,
-  isFrozen,
-  isGrounded,
-  isNativeFloating,
+  isSilenced,
   normalizeRouteScope,
-  selectOrdinaryAttackTargets,
 } from '../../game/range';
 import type {
   CardDefinition,
@@ -180,28 +178,19 @@ export function previewAttackTargets(
     };
   }
 
-  const eligibleLaneSet = new Set(eligibleLanes);
-  const legalEnemies = Object.values(state.card_instances)
-    .filter((i) => {
-      if (i.zone !== 'board' || i.controller_id === controllerId || !i.lane || !i.operator_combat) {
-        return false;
-      }
-      if (isBackRowMelee && i.position === 'back') return false;
-      const inScope = eligibleLaneSet.has(normalizeLaneId(state.board_profile, i.lane));
-      const tauntScope = i.summon_state?.taunt_scope ?? state.card_definitions[i.card_id]?.taunt_scope ?? 'none';
-      const hasGlobalTaunt = tauntScope === 'all_lanes' && !isFrozen(i);
-      if (!inScope && !hasGlobalTaunt) return false;
-      return !isNativeFloating(state, i) || isGrounded(state, i) || profile.mode === 'ranged';
-    })
-    .sort((a, b) => compareBoardEntities(state.board_profile, a, b));
-
-  const targets = selectOrdinaryAttackTargets(state, previewInstance);
+  const poolResult = getOrdinaryAttackTargetPool(state, previewInstance);
+  const targets = poolResult.selectedTargets;
   const primary = targets[0] ?? null;
   const tauntBlocked = Boolean(primary && hasTauntForAttacker(state, previewInstance, primary));
   const attacksBase = targets.length === 0 && !isBackRowMelee;
 
   if (isBackRowMelee && targets.length === 0 && !cannotAttackReason) {
-    cannotAttackReason = '近战处于后排，无法攻击敌方后排与基地';
+    cannotAttackReason =
+      def?.class === 'medic' && isSilenced(previewInstance)
+        ? '医疗干员已被沉默（近战距离）：后排站位仅可攻击射程内敌方前排'
+        : '近战处于后排，无法攻击敌方后排与基地';
+  } else if (def?.class === 'medic' && isSilenced(previewInstance) && !cannotAttackReason) {
+    cannotAttackReason = '已被沉默：转为近战物理攻击（伤害等于当前攻击力）';
   }
 
   return {
@@ -210,7 +199,7 @@ export function previewAttackTargets(
     controllerId,
     primaryTargetId: primary?.card_instance_id ?? null,
     targetIds: targets.map((t) => t.card_instance_id),
-    legalTargetIds: legalEnemies.map((t) => t.card_instance_id),
+    legalTargetIds: poolResult.legalCandidates.map((t) => t.card_instance_id),
     tauntBlocked,
     attacksBase,
     cannotAttackReason,
@@ -340,6 +329,7 @@ export function previewHealingRange(
   const instance =
     source.kind === 'unit' ? source.instance : state.card_instances[source.cardInstanceId];
   if (!instance) return null;
+  if (source.kind === 'unit' && isSilenced(instance)) return null;
 
   const def = state.card_definitions[instance.card_id];
   if (!def) return null;

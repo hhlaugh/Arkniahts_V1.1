@@ -298,7 +298,7 @@ export function getEffectiveAttackProfile(state: GameState, instance: CardInstan
 
   const def = state.card_definitions[instance.card_id];
   if (!def) return null;
-  const baseProfile: AttackProfile = def.attack_profile ?? {
+  const rawBaseProfile: AttackProfile = def.attack_profile ?? {
     mode: def.attack_mode ?? (def.class === 'medic' ? 'support' : def.attack_type ?? 'melee'),
     damage_type: def.damage_type ?? (def.class === 'medic' ? 'none' : def.class === 'caster' || def.class === 'supporter' ? 'arts' : 'physical'),
     route_scope: 'same_lane',
@@ -308,6 +308,22 @@ export function getEffectiveAttackProfile(state: GameState, instance: CardInstan
     deploy_rule: def.deploy_rule ?? 'front_only',
     intercept_eligible: def.intercept_eligible ?? true,
   };
+
+  // 医疗干员被沉默后：禁用治疗与自身技能，获得近战距离与攻击力相当的物理普通攻击能力
+  const baseProfile: AttackProfile =
+    def.class === 'medic' && isSilenced(instance)
+      ? {
+          ...rawBaseProfile,
+          mode: 'melee',
+          damage_type: 'physical',
+          route_scope: 'same_lane',
+          target_priority: 'front_first',
+          pattern: 'single',
+          target_limit: 1,
+          heal_amount: undefined,
+          ignore_front_interception: false,
+        }
+      : rawBaseProfile;
 
   let effective: AttackProfile = {
     ...baseProfile,
@@ -329,7 +345,12 @@ export function getEffectiveAttackProfile(state: GameState, instance: CardInstan
       ...(mod.pattern ? { pattern: mod.pattern } : {}),
       ...(mod.target_limit !== undefined ? { target_limit: mod.target_limit } : {}),
       ...(mod.secondary_damage !== undefined ? { secondary_damage: mod.secondary_damage } : {}),
-      ...(mod.ignore_front_interception !== undefined ? { can_target_back: mod.ignore_front_interception } : {}),
+      ...(mod.ignore_front_interception !== undefined
+        ? {
+            can_target_back: mod.ignore_front_interception,
+            ignore_front_interception: mod.ignore_front_interception,
+          }
+        : {}),
     };
   }
 
@@ -429,52 +450,103 @@ export function canEntityBlockBaseAttack(state: GameState, instance: CardInstanc
   return isInterceptEligible(state, instance);
 }
 
+export interface OrdinaryAttackTargetPool {
+  readonly legalCandidates: readonly CardInstance[];
+  readonly selectedTargets: readonly CardInstance[];
+  readonly tauntBlocked: boolean;
+  readonly frontRowIntercepted: boolean;
+}
+
 /**
- * 解析普通攻击主目标（以及多目标/贯穿等目标列表）。
+ * 解析普通攻击的合法目标池与最终索敌目标列表。
  * 严格遵循 V1.1 优先级：
- * 1. 合法范围内的嘲讽目标
- * 2. 合法范围内的玩家本回合标记目标指令
- * 3. 干员自身索敌规则（front_first / back_first / lowest_hp / lowest_hp_ratio / highest_hp / shield_first）
- * 4. 最终并列按 (laneOrder, rowOrder, slotIndex, entityId) 升序
+ * 1. 合法射程与前排阻挡校验（非【越位】/非无视前位拦截单位在敌方前排存在可拦截单位时，无法选中或借由【标记】越过前排攻击后排）
+ * 2. 合法范围内的【嘲讽】目标（P1）
+ * 3. 合法范围内的玩家本回合【标记】目标指令（P2，仅做合法范围内的优先攻击筛选）
+ * 4. 干员自身索敌规则（P3：front_first / back_first / lowest_hp / lowest_hp_ratio / highest_hp / shield_first）
+ * 5. 最终并列按 (laneOrder, rowOrder, slotIndex, entityId) 升序
  */
-export function selectOrdinaryAttackTargets(state: GameState, attacker: CardInstance): readonly CardInstance[] {
+export function getOrdinaryAttackTargetPool(state: GameState, attacker: CardInstance): OrdinaryAttackTargetPool {
   const profile = getEffectiveAttackProfile(state, attacker);
-  if (!profile || profile.mode === 'support' || !attacker.lane) return [];
+  if (!profile || profile.mode === 'support' || !attacker.lane) {
+    return {
+      legalCandidates: [],
+      selectedTargets: [],
+      tauntBlocked: false,
+      frontRowIntercepted: false,
+    };
+  }
 
   // 近战单位若处于后排，无法攻击敌方后排单位（且无法直接攻击敌方基本分）
   const isBackRowMelee = profile.mode === 'melee' && attacker.position === 'back';
 
   const eligibleLanes = new Set(getEligibleLanes(state, attacker.lane, profile.route_scope));
-  const enemyEntities = Object.values(state.card_instances).filter((i) => {
-    if (i.zone !== 'board' || i.controller_id === attacker.controller_id || !i.lane || !i.operator_combat) {
-      return false;
-    }
-    if (isBackRowMelee && i.position === 'back') {
-      return false;
-    }
-    const inScope = eligibleLanes.has(normalizeLaneId(state.board_profile, i.lane));
-    const tauntScope = i.summon_state?.taunt_scope ?? state.card_definitions[i.card_id]?.taunt_scope ?? 'none';
-    const hasGlobalTaunt = tauntScope === 'all_lanes' && !isFrozen(i);
-    if (!inScope && !hasGlobalTaunt) return false;
-    return !isNativeFloating(state, i) || isGrounded(state, i) || profile.mode === 'ranged';
-  });
+  const enemyEntities = Object.values(state.card_instances)
+    .filter((i) => {
+      if (i.zone !== 'board' || i.controller_id === attacker.controller_id || !i.lane || !i.operator_combat) {
+        return false;
+      }
+      if (isBackRowMelee && i.position === 'back') {
+        return false;
+      }
+      const inScope = eligibleLanes.has(normalizeLaneId(state.board_profile, i.lane));
+      const tauntScope = i.summon_state?.taunt_scope ?? state.card_definitions[i.card_id]?.taunt_scope ?? 'none';
+      const hasGlobalTaunt = tauntScope === 'all_lanes' && !isFrozen(i);
+      if (!inScope && !hasGlobalTaunt) return false;
+      return !isNativeFloating(state, i) || isGrounded(state, i) || profile.mode === 'ranged';
+    })
+    .sort((a, b) => compareBoardEntities(state.board_profile, a, b));
 
-  if (enemyEntities.length === 0) return [];
-
-  const focusId = state.players[attacker.controller_id]?.focus_target_id ?? null;
-  const focusedInScope = focusId ? enemyEntities.some((e) => e.card_instance_id === focusId) : false;
-
-  // 若攻击范围内完全没有任何能拦截基地/承担前排阻挡的实体（如场上仅有孤立的被冻结单位、或仅有孤立的伊桑/狮蝎/鸟笼，不含设施），
-  // 且我方未对其中单位下达标记指令 -> 不拦截基地攻击（返回空数组使主攻击直击基地）
-  const hasAnyBaseBlocker = enemyEntities.some((e) => canEntityBlockBaseAttack(state, e));
-  if (!hasAnyBaseBlocker && !focusedInScope) {
-    return [];
+  if (enemyEntities.length === 0) {
+    return {
+      legalCandidates: [],
+      selectedTargets: [],
+      tauntBlocked: false,
+      frontRowIntercepted: false,
+    };
   }
 
+  const tauntEnemies = enemyEntities.filter((e) => hasTauntForAttacker(state, attacker, e));
+  const tauntBlocked = tauntEnemies.length > 0;
   const priority = normalizeTargetPriority(String(profile.target_priority));
+  const bypassesFrontInterception =
+    Boolean(profile.ignore_front_interception) ||
+    priority === 'back_first' ||
+    priority === 'shield_first' ||
+    priority === 'highest_hp' ||
+    priority === 'lowest_hp' ||
+    priority === 'lowest_hp_ratio' ||
+    profile.pattern === 'line' ||
+    profile.pattern === 'multi_target';
+
+  const hasFrontBlocker = enemyEntities.some((e) => e.position === 'front' && canEntityBlockBaseAttack(state, e));
+  const frontRowIntercepted = !tauntBlocked && !bypassesFrontInterception && hasFrontBlocker;
+
+  // 合法攻击目标池：受嘲讽强制约束；非越位单位受前排常规阻挡拦截，不可将后排列入合法/标记可选范围
+  const legalCandidates = tauntBlocked
+    ? tauntEnemies
+    : frontRowIntercepted
+      ? enemyEntities.filter((e) => e.position === 'front')
+      : enemyEntities;
+
+  const focusId = state.players[attacker.controller_id]?.focus_target_id ?? null;
+  const focusedInLegal = focusId ? legalCandidates.some((e) => e.card_instance_id === focusId) : false;
+
+  // 若合法范围内完全没有任何能拦截基地/承担前排阻挡的实体（如场上仅有孤立的被冻结单位、或仅有孤立的伊桑/狮蝎/鸟笼，不含设施），
+  // 且我方未对其中合法目标下达标记指令 -> 不拦截基地攻击（返回空目标使主攻击直击基地）
+  const hasAnyBaseBlocker = legalCandidates.some((e) => canEntityBlockBaseAttack(state, e));
+  if (!hasAnyBaseBlocker && !focusedInLegal) {
+    return {
+      legalCandidates,
+      selectedTargets: [],
+      tauntBlocked,
+      frontRowIntercepted,
+    };
+  }
+
   // 嘲讽（含鸟笼）、设施（FAC-02）与多目标/贯穿始终参与候选；
   // 伏击客（伊桑/狮蝎）不拦截但可被标记或多目标攻击命中；未被标记时，被攻击优先级等同基地（低于一切可拦截/占位阻挡目标）
-  const selectableEntities = enemyEntities.filter((e) => {
+  const selectableEntities = legalCandidates.filter((e) => {
     const kind = getEntityKind(state, e);
     if (kind === 'facility') return true;
     if (hasTauntForAttacker(state, attacker, e)) return true;
@@ -483,7 +555,7 @@ export function selectOrdinaryAttackTargets(state: GameState, attacker: CardInst
     return isInterceptEligible(state, e);
   });
 
-  const pool = selectableEntities.length > 0 ? selectableEntities : enemyEntities;
+  const pool = selectableEntities.length > 0 ? selectableEntities : legalCandidates;
 
   const sortedPool = [...pool].sort((a, b) => {
     const aTaunt = hasTauntForAttacker(state, attacker, a) ? 0 : 1;
@@ -502,19 +574,32 @@ export function selectOrdinaryAttackTargets(state: GameState, attacker: CardInst
     return compareByTargetPriority(state, attacker, priority, a, b);
   });
 
+  let selectedTargets: readonly CardInstance[];
   if (profile.pattern === 'line') {
     // 贯穿：按棋盘位置顺序攻击同路合法目标
-    return [...pool].sort((a, b) => compareBoardEntities(state.board_profile, a, b));
-  }
-
-  if (profile.pattern === 'multi_target') {
+    selectedTargets = [...pool].sort((a, b) => compareBoardEntities(state.board_profile, a, b));
+  } else if (profile.pattern === 'multi_target') {
     const rawLimit = profile.target_limit === 'all' ? pool.length : Number(profile.target_limit ?? 2);
     const globalCap = state.open_decision_config?.aoeTargetLimit;
     const limit = typeof globalCap === 'number' ? Math.min(rawLimit, globalCap) : rawLimit;
-    return sortedPool.slice(0, Math.max(1, limit));
+    selectedTargets = sortedPool.slice(0, Math.max(1, limit));
+  } else {
+    selectedTargets = sortedPool.length > 0 ? [sortedPool[0]] : [];
   }
 
-  return sortedPool.length > 0 ? [sortedPool[0]] : [];
+  return {
+    legalCandidates,
+    selectedTargets,
+    tauntBlocked,
+    frontRowIntercepted,
+  };
+}
+
+/**
+ * 解析普通攻击主目标（以及多目标/贯穿等目标列表）。
+ */
+export function selectOrdinaryAttackTargets(state: GameState, attacker: CardInstance): readonly CardInstance[] {
+  return getOrdinaryAttackTargetPool(state, attacker).selectedTargets;
 }
 
 export function selectHighestAttackEnemy(state: GameState, controllerId: PlayerId): CardInstance | undefined {

@@ -311,7 +311,9 @@ describe('Phase 4: 卡牌视觉系统、只读图鉴与卡组编辑深化', () =
     expect(rulesHtml).toContain('【伏击】');
     expect(rulesHtml).toContain('【突击】');
     expect(rulesHtml).toContain('标记指令');
-    expect(rulesHtml).toContain('近战单位若被推击至后排，无法攻击敌方后排单位与敌方基本分');
+    expect(rulesHtml).toContain('近战单位位于后排时无法攻击敌方后排单位与敌方基本分');
+    expect(rulesHtml).toContain('基础治疗量等于自身当前攻击力');
+    expect(rulesHtml).toContain('近战距离、伤害等于当前攻击力的物理攻击能力');
     expect(rulesHtml).not.toContain('法术攻击');
     expect(rulesHtml).not.toContain('伏击客机制');
     expect(rulesHtml).not.toContain('集火指令');

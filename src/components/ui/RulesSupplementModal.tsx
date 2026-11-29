@@ -65,7 +65,7 @@ const TARGETING_PRIORITY_ROWS: readonly { readonly tier: string; readonly title:
   {
     tier: 'P2',
     title: '标记指令',
-    detail: '玩家在当前回合内对指定敌方单位下达的【标记】指令，在本回合内优先于常规阻挡目标。',
+    detail: '玩家本回合对敌方单位下达的【标记】指令仅在合法攻击射程与常规拦截规则内作优先攻击筛选，不具有【越位】效果，不可绕过前排阻挡或【嘲讽】。',
   },
   {
     tier: 'P3',
@@ -100,11 +100,11 @@ const KEYWORD_GLOSSARY_ENTRIES: readonly KeywordEntry[] = [
   { name: '眩晕', group: 'status', kind: '控制 · 保留阻挡', effect: '跳过下一次普通攻击机会并消耗，期间禁用自身技能与主动撤离，令浮空落地，保留拦截资格。' },
   { name: '冻结', group: 'status', kind: '强控 · 失去阻挡', effect: '无法普攻、禁用技能与撤离、令浮空落地，并失去拦截与嘲讽资格，持续至目标下个己方回合开始。' },
   { name: '寒冷', group: 'status', kind: '控制 · 叠寒转冻', effect: '目标下次普通攻击攻击力 -1；已处于【寒冷】时再次受寒则移除寒冷并立即转为【冻结】。' },
-  { name: '沉默', group: 'status', kind: '控制 · 禁用技能', effect: '禁用自身技能与被动效果，保留正常普通攻击与拦截资格，持续至目标下个己方回合结束。' },
+  { name: '沉默', group: 'status', kind: '控制 · 禁用技能', effect: '禁用自身技能与被动效果；医疗干员被沉默后暂停治疗，并获得近战距离、伤害等于自身当前攻击力的物理普通攻击能力，持续至目标下个己方回合结束。' },
   { name: '中毒 / 剧毒', group: 'status', kind: '状态 · 无视掩护', effect: '【中毒】在目标己方回合开始按层造成无视【掩护】伤害并清层；【剧毒】普攻造成实际生命损失后施加 1 层中毒。' },
   { name: '不屈', group: 'combat', kind: '保命 · 免死留场', effect: '首次受到致命伤害时保留 1 点 HP 留在场上，不触发离场（关联召唤物保留）。' },
   { name: '禁疗', group: 'status', kind: '限制 · 拒收友疗', effect: '无法成为友方治疗效果的目标；不限制自身技能写出的自回效果。' },
-  { name: '治疗 / 群疗', group: 'tactics', kind: '恢复 · 即时回血', effect: '立即恢复目标生命值（不超过最大生命，不恢复护盾）；【群疗】可同时治疗范围内多名友军。' },
+  { name: '治疗 / 群疗', group: 'tactics', kind: '恢复 · 等于攻击力', effect: '除技能特别声明固定数值外，医疗干员基础治疗量等于自身当前攻击力（不超过最大生命，不恢复护盾）；被【沉默】后改为近战距离物理攻击。' },
   { name: '补给 / 维护', group: 'tactics', kind: '资源 · 过牌与费用', effect: '【补给】立即抽 1 张牌（满手进弃牌堆，空库扣疲劳）；【维护】在回合开始补给后支付指定 CP，不足则被击倒进弃牌堆。' },
   { name: '鼓舞 / 反击', group: 'combat', kind: '成长 / 反应', effect: '【鼓舞】永久提升攻击力至离场；【反击】受到直接伤害后对伤害来源单位造成指定伤害。' },
   { name: '召唤 / 回收', group: 'tactics', kind: '战术 · 占格单位', effect: '在空格生成占位召唤物；控制者可于行动阶段 0 CP 主动【回收】（视作摧毁，不退费）。' },
@@ -309,9 +309,9 @@ export function RulesSupplementModal({ isOpen, onClose }: RulesSupplementModalPr
                 </p>
               </div>
               <div className="bg-[#11151b] p-3 space-y-1">
-                <div className="font-bold text-slate-100">攻击射程与多目标范围</div>
+                <div className="font-bold text-slate-100">攻击射程、医疗机制与多目标范围</div>
                 <p className="m-0">
-                  普攻默认作用于同路敌方（医疗默认治疗同路受伤友军）。<strong className="text-amber-300">近战单位若被推击至后排，无法攻击敌方后排单位与敌方基本分（仅可攻击射程内敌方前排）</strong>；【领主】仍具远程索敌不受此限。【强攻】打同路至多 2 名，【贯穿】打同路全部，【溅射】与【连锁】可波及同路或相邻路。
+                  普攻默认作用于同路敌方（医疗除特别声明外，基础治疗量等于自身当前攻击力；被【沉默】后获得近战距离、伤害等于当前攻击力的物理攻击能力）。<strong className="text-amber-300">近战单位位于后排时无法攻击敌方后排单位与敌方基本分（仅可攻击射程内敌方前排）</strong>；【领主】仍具远程索敌不受此限。【强攻】打同路至多 2 名，【贯穿】打同路全部，【溅射】与【连锁】可波及同路或相邻路。
                 </p>
               </div>
             </div>

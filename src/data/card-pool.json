@@ -2865,8 +2865,8 @@
     "native_traits": [],
     "ability_name_zh": "过载模式",
     "trigger_phrase_zh": "常驻",
-    "rules_text_zh": "【连击】2。",
-    "counterplay_or_limit": "每次普通攻击分为2段；每段伤害为max(1，当前攻击力-1)；目标锁定不变。",
+    "rules_text_zh": "【连击】3。",
+    "counterplay_or_limit": "每次普通攻击分为3段；每段伤害为max(1，当前攻击力-1)；目标锁定不变。",
     "keyword_tokens": "连击",
     "synergy_tags": "狙击;连击",
     "deck_copy_limit": 2,
@@ -2895,7 +2895,7 @@
     "redeploy_cd_base": 3,
     "normal_withdrawal_refund_ratio": 0,
     "active_skill_sp_cost": null,
-    "active_skill_text_zh": "【连击】2。",
+    "active_skill_text_zh": "【连击】3。",
     "attack_profile": {
       "mode": "ranged",
       "damage_type": "physical",
@@ -2905,7 +2905,7 @@
       "target_limit": 1,
       "deploy_rule": "back_only",
       "intercept_eligible": true,
-      "hit_count": 2,
+      "hit_count": 3,
       "hit_damage": 1,
       "damage_per_hit": "max(1,current_attack-1)"
     }
@@ -4002,7 +4002,7 @@
       "target_limit": 2,
       "deploy_rule": "back_only",
       "intercept_eligible": true,
-      "heal_amount": 1
+      "heal_amount": "attack"
     }
   },
   {
@@ -4571,7 +4571,7 @@
       "target_limit": 2,
       "deploy_rule": "back_only",
       "intercept_eligible": true,
-      "heal_amount": 1
+      "heal_amount": "attack"
     }
   },
   {

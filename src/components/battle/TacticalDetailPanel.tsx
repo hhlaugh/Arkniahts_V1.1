@@ -1,6 +1,6 @@
 import React from 'react';
 import { formatCellLabel, formatLaneLabelZh } from '../../game/board';
-import { getEffectiveAttackProfile, getEntityKind, getEntityStats, isFacilityDisabled } from '../../game/range';
+import { getEffectiveAttackProfile, getEntityKind, getEntityStats, isFacilityDisabled, isSilenced } from '../../game/range';
 import type {
   CardInstance,
   CardInstanceId,
@@ -68,7 +68,11 @@ export function TacticalDetailPanel({
       : basePresentation;
   const entityStats = selectedInstance ? getEntityStats(state, selectedInstance) : null;
   const effectiveProfile = selectedInstance ? getEffectiveAttackProfile(state, selectedInstance) : null;
-  const healingRangeLabel = selectedDefinition ? getHealingRangeLabel(selectedDefinition) : null;
+  const isSelectedSilenced = Boolean(isBoardUnit && selectedInstance && isSilenced(selectedInstance));
+  const healingRangeLabel =
+    selectedDefinition && !(isSelectedSilenced && selectedDefinition.class === 'medic')
+      ? getHealingRangeLabel(selectedDefinition)
+      : null;
   const isBackRowMelee = Boolean(
     isBoardUnit && selectedInstance?.position === 'back' && effectiveProfile?.mode === 'melee',
   );
@@ -231,6 +235,12 @@ export function TacticalDetailPanel({
                     </span>
                   </>
                 )}
+              </div>
+            )}
+
+            {isSelectedSilenced && selectedDefinition.class === 'medic' && (
+              <div className="px-2.5 py-1.5 bg-rose-950/55 border border-rose-500/45 text-rose-200 text-[11px] leading-snug text-center">
+                🔇 已被沉默：暂停治疗，转为近战距离物理普通攻击（伤害 = 当前攻击力）
               </div>
             )}
 

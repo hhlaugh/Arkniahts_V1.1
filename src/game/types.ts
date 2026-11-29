@@ -114,6 +114,7 @@ export interface AttackProfile {
   readonly deploy_rule: DeployRule | string;
   readonly intercept_eligible: boolean;
   readonly can_target_back?: boolean;
+  readonly ignore_front_interception?: boolean;
   readonly hit_count?: number;
   readonly hit_damage?: number | string;
   readonly damage_per_hit?: number | string;

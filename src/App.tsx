@@ -7,6 +7,7 @@ import { enumerateLegalActions } from './game/legal-actions';
 import { DEMO_CARDS, getAllAvailableDecks } from './client/gameData';
 import { AuthView } from './views/AuthView';
 import { StartView } from './views/StartView';
+import { CombatModeSelectView } from './views/CombatModeSelectView';
 import { DeckSelectView } from './views/DeckSelectView';
 import { DeckEditorView } from './views/DeckEditorView';
 import { CardLibraryView } from './views/CardLibraryView';
@@ -34,7 +35,7 @@ import { useAppSettings } from './data/app-settings';
 import { playTacticalSfx, setBgmScene, type BgmScene } from './audio/bgmPlayer';
 import type { CardInstanceId, DeckDefinition, PlayerId } from './game/types';
 
-type Screen = 'auth' | 'title' | 'deckSelect' | 'game' | 'online' | 'deckEditor' | 'library' | 'recruitment';
+type Screen = 'auth' | 'title' | 'modeSelect' | 'deckSelect' | 'game' | 'online' | 'deckEditor' | 'library' | 'recruitment';
 type Mode = 'hotseat' | 'vs-bot' | 'online';
 
 interface BattleReward {
@@ -133,6 +134,10 @@ export function App() {
     content = (
       <StartView
         isTestVersion={isTestVersion}
+        onEnterCombat={() => {
+          playTacticalSfx('click');
+          setScreen('modeSelect');
+        }}
         onHotseat={
           isTestVersion
             ? () => {
@@ -141,14 +146,6 @@ export function App() {
               }
             : undefined
         }
-        onVsBot={() => {
-          setMode('vs-bot');
-          setScreen('deckSelect');
-        }}
-        onOnline={() => {
-          setMode('online');
-          setScreen('online');
-        }}
         onDeckEditor={() => {
           setScreen('deckEditor');
         }}
@@ -158,6 +155,32 @@ export function App() {
         onRecruitment={() => {
           setScreen('recruitment');
         }}
+        onOpenSettings={handleOpenSettings}
+        onOpenRules={handleOpenRules}
+        onLogout={handleLogout}
+      />
+    );
+  } else if (screen === 'modeSelect') {
+    content = (
+      <CombatModeSelectView
+        isTestVersion={isTestVersion}
+        onSelectBot={() => {
+          setMode('vs-bot');
+          setScreen('deckSelect');
+        }}
+        onSelectOnline={() => {
+          setMode('online');
+          setScreen('online');
+        }}
+        onSelectHotseat={
+          isTestVersion
+            ? () => {
+                setMode('hotseat');
+                setScreen('deckSelect');
+              }
+            : undefined
+        }
+        onBack={() => setScreen('title')}
         onOpenSettings={handleOpenSettings}
         onOpenRules={handleOpenRules}
         onLogout={handleLogout}
@@ -180,7 +203,7 @@ export function App() {
     content = (
       <DeckSelectView
         mode={effectiveMode === 'hotseat' ? 'hotseat' : 'vs-bot'}
-        onCancel={() => setScreen('title')}
+        onCancel={() => setScreen('modeSelect')}
         onOpenDeckEditor={() => setScreen('deckEditor')}
         onStart={(setup: LocalGameSetup) => {
           setController(LocalGameController.create(setup));

@@ -328,8 +328,9 @@ describe('Phase 5: 桌面与移动端交互体验测试', () => {
     });
     expect(previewFront?.attacksBase).toBe(false);
     expect(previewFront?.primaryTargetId).toBe(enemyFrontId);
+    expect(previewFront?.legalTargetIds).toEqual([enemyFrontId]);
 
-    // 3. 敌方左路有全路嘲讽单位 -> 强制拦截中路攻击
+    // 3. 敌方左路有全路嘲讽单位 -> 强制拦截中路攻击且合法目标仅限嘲讽目标
     const tauntState: GameState = {
       ...duelState,
       card_instances: {
@@ -352,7 +353,7 @@ describe('Phase 5: 桌面与移动端交互体验测试', () => {
     });
     expect(previewTaunt?.tauntBlocked).toBe(true);
     expect(previewTaunt?.primaryTargetId).toBe(tauntId);
-    expect(previewTaunt?.legalTargetIds).toEqual(expect.arrayContaining([enemyFrontId, enemyBackId, tauntId]));
+    expect(previewTaunt?.legalTargetIds).toEqual([tauntId]);
 
     // 4. 后排近战预览：不将敌方后排纳入合法目标，且 attacksBase 为 false 并返回提示原因
     const backMeleeState: GameState = {
@@ -524,6 +525,42 @@ describe('Phase 5: 桌面与移动端交互体验测试', () => {
     expect(preview?.healableUnitIds).not.toContain(facilityId);
     expect(preview?.woundedTargetIds).toEqual([woundedId]);
     expect(preview?.priorityTargetIds).toEqual([woundedId]);
+
+    // 医疗干员被沉默后不再拥有治疗范围，攻击预览切换为近战（后排无前排可打时给出近战站位受限提示）
+    const silencedMedicInst = {
+      ...healState.card_instances[medicId],
+      operator_combat: {
+        ...healState.card_instances[medicId].operator_combat!,
+        statuses: [
+          {
+            kind: 'silence' as const,
+            remaining_owner_turns: 2,
+            applied_on_owner_turn_index: 1,
+            blocks_normal_withdrawal: false,
+          },
+        ],
+      },
+    };
+    const silencedState: GameState = {
+      ...healState,
+      card_instances: {
+        ...healState.card_instances,
+        [medicId]: silencedMedicInst,
+      },
+    };
+    expect(
+      previewHealingRange(silencedState, {
+        kind: 'unit',
+        instance: silencedState.card_instances[medicId],
+      }),
+    ).toBeNull();
+    const silencedAttackPreview = previewAttackTargets(silencedState, {
+      kind: 'unit',
+      instance: silencedState.card_instances[medicId],
+    });
+    expect(silencedAttackPreview?.attacksBase).toBe(false);
+    expect(silencedAttackPreview?.legalTargetIds).toEqual([]);
+    expect(silencedAttackPreview?.cannotAttackReason).toContain('近战');
   });
 
   it('UnitView: 不同高亮状态 (attack_target vs target vs selected) 渲染可区分视觉指示', () => {
