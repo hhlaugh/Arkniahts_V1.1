@@ -50,7 +50,11 @@ import { useCombatAnimations } from '../hooks/useCombatAnimations';
 import { triggerHaptic, type PointerPosition } from '../hooks/useLongPress';
 import { useViewport } from '../hooks/useViewport';
 import { useAppSettings } from '../data/app-settings';
-import { awardBattleMissionBonus, isBattleMissionBonusClaimed } from '../data/player-collection';
+import {
+  awardBattleMissionBonus,
+  getActiveAvatarId,
+  isBattleMissionBonusClaimed,
+} from '../data/player-collection';
 import { playTacticalSfx } from '../audio/bgmPlayer';
 import { playCombatSfx, type CombatSfxKind } from '../audio/combatSfx';
 import {
@@ -60,6 +64,8 @@ import {
 } from '../audio/battleSfxTrigger';
 import { evaluateBattleMissions } from '../components/battle/battleMissions';
 import { MissionPanel } from '../components/battle/MissionPanel';
+import { EmoteBar, EmoteToastBanner } from '../components/battle/EmoteBar';
+import type { BattleEmoteEvent, BattleEmoteId } from '../components/battle/emotePresets';
 import {
   formatCellLabel,
   formatLaneLabelZh,
@@ -117,6 +123,10 @@ export interface NetworkStatus {
   readonly seat?: 'host' | 'guest';
   readonly opponentConnected: boolean;
   readonly pausedForGuest?: boolean;
+  readonly allyAvatarId?: string;
+  readonly opponentAvatarId?: string;
+  readonly latestEmote?: BattleEmoteEvent | null;
+  readonly onSendEmote?: (emoteId: BattleEmoteId) => void;
   readonly onLeaveRoom?: () => void;
 }
 
@@ -176,6 +186,8 @@ export function BattleView({ snapshot, controller, onDispatch, humanPlayer = nul
   const [isEndingTurn, setIsEndingTurn] = useState(false);
   const [confirmDialog, setConfirmDialog] = useState<'surrender' | 'exit' | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [dismissedEmoteId, setDismissedEmoteId] = useState<string | null>(null);
+  const lastCuedEmoteIdRef = useRef<string | null>(null);
 
   const touchCandidateRef = useRef<{
     cardId: CardInstanceId;
@@ -248,6 +260,29 @@ export function BattleView({ snapshot, controller, onDispatch, humanPlayer = nul
     const awarded = awardBattleMissionBonus(missionReport.matchKey, missionReport.totalEarnedOriginite);
     setClaimedMissionBonus(awarded > 0 ? awarded : missionReport.totalEarnedOriginite);
   }, [state.phase, missionReport.matchKey, missionReport.totalEarnedOriginite]);
+
+  const activeEmote = useMemo(() => {
+    if (!networkStatus?.isOnline || !networkStatus.latestEmote) return null;
+    if (networkStatus.latestEmote.id === dismissedEmoteId) return null;
+    if (Date.now() - networkStatus.latestEmote.sentAt > 10000) return null;
+    return networkStatus.latestEmote;
+  }, [networkStatus?.isOnline, networkStatus?.latestEmote, dismissedEmoteId]);
+
+  useEffect(() => {
+    const emote = networkStatus?.latestEmote;
+    if (!networkStatus?.isOnline || !emote) return;
+    if (lastCuedEmoteIdRef.current !== emote.id) {
+      lastCuedEmoteIdRef.current = emote.id;
+      if (emote.senderSeat !== (networkStatus.seat ?? 'host')) {
+        playTacticalSfx('click');
+      }
+    }
+    const timer = window.setTimeout(() => {
+      setDismissedEmoteId(emote.id);
+    }, 3500);
+    return () => window.clearTimeout(timer);
+  }, [networkStatus?.isOnline, networkStatus?.latestEmote, networkStatus?.seat]);
+
   const activeBeat = combatAnim.activeBeat;
   // 演出进行期间使用 activeBeat.visualState 展示血量/护盾/退场，保证“先轨迹攻击、后扣血结算”
   const displayState = activeBeat?.visualState ?? state;
@@ -2226,6 +2261,9 @@ export function BattleView({ snapshot, controller, onDispatch, humanPlayer = nul
       </>
     ) : null;
 
+  const allyAvatarId = isHotseat ? undefined : (networkStatus?.allyAvatarId ?? getActiveAvatarId());
+  const opponentAvatarId = isHotseat ? undefined : networkStatus?.opponentAvatarId;
+
   return (
     <div
       className="grid grid-rows-[auto_auto_minmax(0,1fr)] h-[100dvh] w-full bg-[#0d1016] text-[#e8e9e6] font-sans overflow-hidden select-none"
@@ -2240,6 +2278,7 @@ export function BattleView({ snapshot, controller, onDispatch, humanPlayer = nul
         hasPending={hasPending}
         isHotseat={isHotseat}
         networkStatus={networkStatus}
+        opponentAvatarId={opponentAvatarId}
         seed={controller?.getSetup().seed}
         showLog={showLog}
         onToggleLog={() => setShowLog((prev) => !prev)}
@@ -2581,6 +2620,7 @@ export function BattleView({ snapshot, controller, onDispatch, humanPlayer = nul
             layoutMode={useSideRail ? 'side-rail' : 'bottom'}
             selection={selection}
             draggingCardId={draggingCardId}
+            allyAvatarId={allyAvatarId}
             allyBaseDamageDelta={activeBeat?.baseDamage.ally ?? null}
             disableMotion={combatAnim.effectiveDisabled}
             selectionPrompt={selectionPromptContent}
@@ -2613,6 +2653,16 @@ export function BattleView({ snapshot, controller, onDispatch, humanPlayer = nul
             onEndActionPhase={() => {
               void handleEndActionPhase();
             }}
+            footerExtra={
+              networkStatus?.isOnline && networkStatus.onSendEmote ? (
+                <EmoteBar
+                  opponentConnected={networkStatus.opponentConnected}
+                  compact={useSideRail}
+                  disableMotion={combatAnim.effectiveDisabled}
+                  onSendEmote={networkStatus.onSendEmote}
+                />
+              ) : undefined
+            }
           />
         </main>
 
@@ -2751,6 +2801,14 @@ export function BattleView({ snapshot, controller, onDispatch, humanPlayer = nul
           statusText={touchDragState.statusText}
           viewportWidth={typeof window !== 'undefined' ? window.innerWidth : width}
           viewportHeight={typeof window !== 'undefined' ? window.innerHeight : height}
+        />
+      )}
+
+      {activeEmote && (
+        <EmoteToastBanner
+          emote={activeEmote}
+          localSeat={networkStatus?.seat ?? 'host'}
+          disableMotion={combatAnim.effectiveDisabled}
         />
       )}
 

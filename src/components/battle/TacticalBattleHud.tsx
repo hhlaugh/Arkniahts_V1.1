@@ -6,6 +6,7 @@ import type { PresentationBeat } from './combatPresentation';
 import { DEFAULT_ANIMATION_SPEED_MODE, type AnimationSpeedMode } from './combatPresentation';
 import { ScenicBannerLayer } from '../ui/ScenicBackdrop';
 import { BaseHpBar } from './BaseHpBar';
+import { PixelAvatar } from '../avatar/PixelAvatar';
 import titaniumHudSurface from '../../assets/images/titanium_hud_surface_1795070730280.jpg';
 
 interface TacticalBattleHudProps {
@@ -16,6 +17,7 @@ interface TacticalBattleHudProps {
   readonly hasPending: boolean;
   readonly isHotseat?: boolean;
   readonly networkStatus?: NetworkStatus | null;
+  readonly opponentAvatarId?: string | null;
   readonly seed?: number;
   readonly showLog: boolean;
   readonly onToggleLog: () => void;
@@ -131,6 +133,7 @@ export function TacticalBattleHud({
   hasPending,
   isHotseat = false,
   networkStatus,
+  opponentAvatarId = null,
   seed,
   showLog,
   onToggleLog,
@@ -315,6 +318,9 @@ export function TacticalBattleHud({
           className="pointer-events-none absolute top-0 inset-x-0 h-[1.5px] bg-gradient-to-r from-rose-400/20 via-rose-300/75 to-amber-400/55"
         />
         <div className="flex items-center gap-1.5 sm:gap-2">
+          {!isHotseat && opponentAvatarId && (
+            <PixelAvatar avatarId={opponentAvatarId} size="xs" tone="rose" className="hidden sm:inline-flex" />
+          )}
           <span className="px-1.5 py-0.2 bg-rose-600 text-white font-black text-[10px] sm:text-xs tracking-wider shrink-0 uppercase whitespace-nowrap">
             {isHotseat ? (
               <>

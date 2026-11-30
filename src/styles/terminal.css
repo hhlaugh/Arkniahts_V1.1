@@ -208,6 +208,33 @@ b { color: #fff; }
   100% { opacity: 0; transform: translate3d(0, -21px, 0) scale(0.97); }
 }
 
+@keyframes emoteFloatUp {
+  0% { opacity: 0; transform: translate3d(0, 18px, 0) scale(0.65); }
+  14% { opacity: 1; transform: translate3d(0, -4px, 0) scale(1.12); }
+  26% { opacity: 1; transform: translate3d(0, -10px, 0) scale(1); }
+  76% { opacity: 1; transform: translate3d(0, -32px, 0) scale(1.02); }
+  100% { opacity: 0; transform: translate3d(0, -52px, 0) scale(0.92); }
+}
+
+@keyframes emoteSparkLeft {
+  0% { opacity: 0; transform: translate3d(6px, 12px, 0) scale(0.5) rotate(0deg); }
+  22% { opacity: 0.95; transform: translate3d(-12px, -6px, 0) scale(1) rotate(-12deg); }
+  100% { opacity: 0; transform: translate3d(-24px, -38px, 0) scale(0.8) rotate(-20deg); }
+}
+
+@keyframes emoteSparkRight {
+  0% { opacity: 0; transform: translate3d(-6px, 12px, 0) scale(0.5) rotate(0deg); }
+  22% { opacity: 0.95; transform: translate3d(12px, -6px, 0) scale(1) rotate(12deg); }
+  100% { opacity: 0; transform: translate3d(24px, -38px, 0) scale(0.8) rotate(20deg); }
+}
+
+@keyframes emoteButtonPop {
+  0% { transform: scale(1); }
+  35% { transform: scale(0.92); }
+  70% { transform: scale(1.07); }
+  100% { transform: scale(1); }
+}
+
 @keyframes ghostFadeOut {
   0% { opacity: 0.9; transform: translateY(0) scale(1); }
   100% { opacity: 0; transform: translateY(-5px) scale(0.96); }
@@ -434,6 +461,10 @@ b { color: #fff; }
 .anim-ranged-bolt-up { animation: rangedBoltUp calc(0.40s * var(--combat-anim-scale, 2)) ease-out both; }
 .anim-ranged-bolt-down { animation: rangedBoltDown calc(0.40s * var(--combat-anim-scale, 2)) ease-out both; }
 .anim-float-number { animation: floatNumberUp calc(0.82s * var(--combat-anim-scale, 2)) cubic-bezier(0.16, 1, 0.3, 1) both; }
+.anim-emote-float { animation: emoteFloatUp 2.6s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.anim-emote-spark-left { animation: emoteSparkLeft 2.1s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.anim-emote-spark-right { animation: emoteSparkRight 2.1s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.anim-emote-btn-pop { animation: emoteButtonPop 0.28s cubic-bezier(0.16, 1, 0.3, 1) both; }
 .anim-ghost-fade { animation: ghostFadeOut calc(0.38s * var(--combat-anim-scale, 2)) ease-out both; }
 .anim-skill-burst { animation: skillBurstRing calc(0.36s * var(--combat-anim-scale, 2)) cubic-bezier(0.16, 1, 0.3, 1) both; }
 .anim-cell-hit-shake { animation: cellHitShake 0.2s cubic-bezier(0.16, 1, 0.3, 1) both; }
@@ -1236,6 +1267,10 @@ b { color: #fff; }
   .anim-ranged-bolt-up,
   .anim-ranged-bolt-down,
   .anim-float-number,
+  .anim-emote-float,
+  .anim-emote-spark-left,
+  .anim-emote-spark-right,
+  .anim-emote-btn-pop,
   .anim-ghost-fade,
   .anim-skill-burst,
   .anim-cell-hit-shake,

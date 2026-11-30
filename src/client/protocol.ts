@@ -11,8 +11,8 @@ export interface RoomStatePayload {
   readonly started: boolean;
   readonly pausedForGuest: boolean;
   readonly boardProfile?: BoardProfile;
-  readonly host: { readonly connected: boolean; readonly deckId: string | null; readonly ready: boolean };
-  readonly guest: { readonly connected: boolean; readonly deckId: string | null; readonly ready: boolean } | null;
+  readonly host: { readonly connected: boolean; readonly deckId: string | null; readonly ready: boolean; readonly avatarId?: string };
+  readonly guest: { readonly connected: boolean; readonly deckId: string | null; readonly ready: boolean; readonly avatarId?: string } | null;
 }
 
 export interface ActionRequest {

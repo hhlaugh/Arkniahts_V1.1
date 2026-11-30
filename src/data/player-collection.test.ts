@@ -13,6 +13,7 @@ import {
   ensureAccountsStore,
   exportAccountsJson,
   getActiveAccountName,
+  getActiveAvatarId,
   getActiveCollection,
   getDeckMode,
   importAccountsJson,
@@ -20,8 +21,10 @@ import {
   isTestAccount,
   listAccounts,
   setActiveAccount,
+  setActiveAccountAvatar,
   setDeckMode,
 } from './player-collection';
+import { DEFAULT_AVATAR_ID } from '../components/avatar/pixelAvatars';
 import { performPull } from './recruitment';
 import { DEFAULT_POOL, GACHA_CONFIG, derivePoolMembers } from './load-gacha-data';
 import { VALID_CARDS } from './player-collection';
@@ -202,5 +205,45 @@ describe('playerCollection 账户存档层（GACHA_PLAN_v0.3 方案 A）', () =>
     for (const count of Object.values(collection.owned)) {
       expect(count).toBeLessThanOrEqual(2);
     }
+  });
+
+  it('博士头像支持按账户持久化、导出/导入往返及旧版/淘汰头像存档兼容', () => {
+    const storage = mockLocalStorage();
+    expect(getActiveAvatarId()).toBe(DEFAULT_AVATAR_ID);
+
+    setActiveAccountAvatar('sp-happy');
+    expect(getActiveAvatarId()).toBe('sp-happy');
+    expect(listAccounts().find((a) => a.name === DEFAULT_ACCOUNT_NAME)?.avatarId).toBe('sp-happy');
+
+    expect(() => setActiveAccountAvatar('invalid-avatar-id')).toThrow();
+    expect(() => setActiveAccountAvatar('px-ami-smile')).toThrow();
+
+    createAccount('头像测试博士');
+    expect(getActiveAvatarId()).toBe(DEFAULT_AVATAR_ID);
+    setActiveAccountAvatar('sp-thinking');
+    expect(getActiveAvatarId()).toBe('sp-thinking');
+
+    const exported = exportAccountsJson();
+    storage.clear();
+    const imported = importAccountsJson(exported);
+    expect(imported.ok).toBe(true);
+    expect(getActiveAvatarId()).toBe('sp-thinking');
+    setActiveAccount(DEFAULT_ACCOUNT_NAME);
+    expect(getActiveAvatarId()).toBe('sp-happy');
+
+    // 旧存档不含 avatarId 或使用已淘汰 px-* ID 时应保持有效且回退默认头像
+    const parsed = JSON.parse(exported) as {
+      schemaVersion: number;
+      active: string;
+      accounts: Record<string, Record<string, unknown>>;
+    };
+    delete parsed.accounts[DEFAULT_ACCOUNT_NAME]!.avatarId;
+    parsed.accounts['头像测试博士']!.avatarId = 'px-doctor-visor';
+    parsed.active = DEFAULT_ACCOUNT_NAME;
+    const legacyResult = importAccountsJson(JSON.stringify(parsed));
+    expect(legacyResult.ok).toBe(true);
+    expect(getActiveAvatarId()).toBe(DEFAULT_AVATAR_ID);
+    setActiveAccount('头像测试博士');
+    expect(getActiveAvatarId()).toBe(DEFAULT_AVATAR_ID);
   });
 });

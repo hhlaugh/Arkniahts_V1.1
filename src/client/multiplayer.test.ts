@@ -106,5 +106,48 @@ describe('P2P 延迟 (RTT) 质量分级与心跳计算', () => {
     ctrl.disconnect();
     expect(ctrl.getSnapshot().rttMs).toBeNull();
   });
+
+  it('OnlineMatchController sends and receives preset emotes with validation and cooldown', async () => {
+    const { OnlineMatchController } = await import('./onlineMatchController');
+    const ctrl = new OnlineMatchController();
+    const sent: Array<{ event: string; payload: any }> = [];
+
+    (ctrl as any).p2pConn = {
+      open: true,
+      send: (msg: any) => sent.push(msg),
+      close: () => {},
+    };
+    (ctrl as any).inGame = true;
+    (ctrl as any).seat = 'host';
+    (ctrl as any).opponentConnected = true;
+
+    expect(ctrl.sendEmote('nice')).toBe(true);
+    expect(sent.some((m) => m.event === 'battle:emote' && m.payload.emoteId === 'nice')).toBe(true);
+    expect(ctrl.getSnapshot().latestEmote).toMatchObject({
+      emoteId: 'nice',
+      senderSeat: 'host',
+    });
+
+    // Spam within 1s cooldown is blocked
+    expect(ctrl.sendEmote('think')).toBe(false);
+
+    // Receiving an emote from peer sets senderSeat to the opposite seat ('guest') even if spoofed
+    (ctrl as any).handleP2PMessage({
+      event: 'battle:emote',
+      payload: { id: 'remote-1', emoteId: 'think', senderSeat: 'host', sentAt: 12345 },
+    });
+    expect(ctrl.getSnapshot().latestEmote).toMatchObject({
+      id: 'remote-1',
+      emoteId: 'think',
+      senderSeat: 'guest',
+    });
+
+    // Invalid emote ID is ignored
+    (ctrl as any).handleP2PMessage({
+      event: 'battle:emote',
+      payload: { id: 'bad-1', emoteId: 'unknown_emote' },
+    });
+    expect(ctrl.getSnapshot().latestEmote?.id).toBe('remote-1');
+  });
 });
 

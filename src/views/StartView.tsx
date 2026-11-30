@@ -7,6 +7,9 @@ import { RhodesWatermarkBackdrop } from '../components/ui/RhodesWatermark';
 import { ScenicBackdrop, ScenicBannerLayer } from '../components/ui/ScenicBackdrop';
 import { TacticalCornerBrackets, TacticalCornerSlashes } from '../components/ui/TacticalCornerBrackets';
 import { CORNER_CUTS } from '../components/ui/tokens';
+import { PixelAvatar } from '../components/avatar/PixelAvatar';
+import { AvatarPickerModal } from '../components/avatar/AvatarPickerModal';
+import { getPixelAvatar } from '../components/avatar/pixelAvatars';
 import tacticalCommandBackdrop from '../assets/images/tactical_command_backdrop_1795044168530.jpg';
 import headhuntingBannerArt from '../assets/images/headhunting_banner_art_1795044169776.jpg';
 import {
@@ -19,6 +22,7 @@ import {
   isTestAccountName,
   listAccounts,
   setActiveAccount,
+  setActiveAccountAvatar,
 } from '../data/player-collection';
 import type { AccountSummary } from '../data/player-collection';
 import { DEMO_CARDS } from '../client/gameData';
@@ -55,12 +59,14 @@ export function StartView({
   const [collection, setCollection] = useState(() => getActiveCollection());
   const [newName, setNewName] = useState('');
   const [notice, setNotice] = useState<string | null>(null);
+  const [showAvatarPicker, setShowAvatarPicker] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const activeIsTest = isTestVersion ?? (isTestAccountName(activeName) || isTestAccount(activeName));
   const showHotseatNotice = activeIsTest && Boolean(onHotseat);
   const visibleAccounts = accounts.filter((account) => !account.isTest && !isTestAccountName(account.name));
   const customDeckCount = collection.customDecks.length;
+  const activeAvatar = getPixelAvatar(collection.avatarId);
   const handleEnterCombat = () => {
     if (onEnterCombat) {
       onEnterCombat();
@@ -194,10 +200,21 @@ export function StartView({
           {/* 右侧：博士档案与规则/设置/登出入口 */}
           <div className="flex flex-wrap items-center justify-between lg:justify-end gap-x-3.5 gap-y-2">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-mono tabular-nums text-slate-300">
-              <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
-                <span className="text-slate-400">博士</span>
-                <strong className="text-white font-bold">{activeName}</strong>
-              </span>
+              <button
+                type="button"
+                onClick={() => setShowAvatarPicker(true)}
+                aria-label="更换博士头像"
+                title={`当前头像：${activeAvatar.name}（点击更换）`}
+                className="inline-flex items-center gap-2 whitespace-nowrap group cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+              >
+                <PixelAvatar avatarId={activeAvatar.id} size="sm" />
+                <span className="inline-flex items-center gap-1">
+                  <span className="text-slate-400">博士</span>
+                  <strong className="text-white font-bold group-hover:text-sky-300 transition-colors">
+                    {activeName}
+                  </strong>
+                </span>
+              </button>
               <span aria-hidden="true" className="text-slate-600">|</span>
               <span className="inline-flex items-center gap-1.5 text-amber-300 font-bold whitespace-nowrap">
                 <OrundumIcon size="sm" />
@@ -361,6 +378,34 @@ export function StartView({
                 </div>
               </div>
 
+              <div className="flex items-center justify-between gap-2.5 px-2.5 py-2 bg-[#141b23]/90 border border-[#2a3644]">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <PixelAvatar avatarId={activeAvatar.id} size="lg" />
+                  <div className="min-w-0 space-y-0.5">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <span className="text-sm font-black text-white truncate">{activeName}</span>
+                      <span className="text-[10px] font-mono text-sky-300 shrink-0">{activeAvatar.tag}</span>
+                    </div>
+                    <div className="text-[11px] font-mono text-slate-300 truncate">
+                      {activeAvatar.name}
+                    </div>
+                    <div className="text-[10px] font-mono text-slate-500 truncate">
+                      {activeAvatar.code}
+                    </div>
+                  </div>
+                </div>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  cornerCut
+                  data-testid="open-avatar-picker-btn"
+                  onClick={() => setShowAvatarPicker(true)}
+                  className="min-h-[32px] px-2.5 text-[11px] font-mono whitespace-nowrap shrink-0"
+                >
+                  更换头像
+                </Button>
+              </div>
+
               {!activeIsTest && visibleAccounts.length > 0 && (
                 <div className="flex flex-wrap items-center gap-1.5">
                   {visibleAccounts.map((account) => (
@@ -374,6 +419,7 @@ export function StartView({
                           : 'bg-[#181d22] border-[#313b43] text-slate-300 hover:border-[#4b5a66]'
                       }`}
                     >
+                      <PixelAvatar avatarId={account.avatarId} size="xs" />
                       <span>{account.name}</span>
                       <span className="inline-flex items-center gap-1 text-amber-300">
                         <OrundumIcon size="xs" />
@@ -550,6 +596,19 @@ export function StartView({
           <span>RHODES ISLAND TACTICAL EXERCISE TERMINAL</span>
         </div>
       </footer>
+
+      <AvatarPickerModal
+        isOpen={showAvatarPicker}
+        currentAvatarId={activeAvatar.id}
+        accountName={activeName}
+        onSelectAvatar={(avatarId) => {
+          setActiveAccountAvatar(avatarId);
+          const picked = getPixelAvatar(avatarId);
+          setNotice(`已将博士「${activeName}」头像切换为【${picked.name}】`);
+          refreshAccounts();
+        }}
+        onClose={() => setShowAvatarPicker(false)}
+      />
     </div>
   );
 }

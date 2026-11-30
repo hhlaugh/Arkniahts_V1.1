@@ -3,12 +3,13 @@ import type { OnlineMatchController, OnlineMatchSnapshot } from '../client/onlin
 import { getAllAvailableDecks, getPresetDeckMetadata } from '../client/gameData';
 import { PresetDeckSummary } from '../components/deck/PresetDeckSummary';
 import { CLASSIC_BOARD_PROFILE, CUSTOM_5_LANE_EXAMPLE, createCustomBoardProfile } from '../game/board';
-import { getActiveAccountName, getDeckMode } from '../data/player-collection';
+import { getActiveAccountName, getActiveAvatarId, getDeckMode } from '../data/player-collection';
 import type { BoardProfile } from '../game/types';
 import { Panel } from '../components/ui/Panel';
 import { Button } from '../components/ui/Button';
 import { Badge } from '../components/ui/Badge';
 import { LatencyIndicator } from '../components/online/LatencyIndicator';
+import { PixelAvatar } from '../components/avatar/PixelAvatar';
 import { ScenicBackdrop, ScenicBannerLayer } from '../components/ui/ScenicBackdrop';
 
 const ONLINE_BOARD_PRESETS: readonly { readonly id: string; readonly label: string; readonly profile: BoardProfile }[] = [
@@ -141,6 +142,7 @@ export function RoomLobbyView({ controller, snapshot, onBackToTitle }: RoomLobby
               </div>
             </div>
             <div className="relative z-10 flex items-center gap-2">
+              <PixelAvatar avatarId={getActiveAvatarId()} size="sm" tone="cyan" />
               <Badge variant="neutral">账户 {getActiveAccountName()}</Badge>
               <Badge variant="ally">免服直连</Badge>
             </div>
@@ -364,10 +366,17 @@ export function RoomLobbyView({ controller, snapshot, onBackToTitle }: RoomLobby
           <div className={`relative overflow-hidden p-4 bg-[#181d22] border space-y-3 ${isHost ? 'border-sky-400/80 ring-1 ring-sky-400/30' : 'border-rose-500/50'}`}>
             <ScenicBannerLayer scene="rhodes-command" fade="right" opacityClassName="opacity-34" />
             <div className="relative z-10 flex items-center justify-between gap-2">
-              <span className={`font-bold text-sm ${isHost ? 'text-sky-300' : 'text-rose-300'}`}>
-                {isHost ? '👤 己方（房主）' : '⚔️ 敌方（房主）'}
-              </span>
-              <span className={`text-[11px] font-mono px-1.5 py-0.5 border ${roomState?.host.connected ? 'bg-emerald-950/70 text-emerald-300 border-emerald-500/50' : 'bg-rose-950/70 text-rose-300 border-rose-500/50'}`}>
+              <div className="flex items-center gap-2 min-w-0">
+                <PixelAvatar
+                  avatarId={roomState?.host.avatarId ?? (isHost ? getActiveAvatarId() : undefined)}
+                  size="md"
+                  tone={isHost ? 'cyan' : 'rose'}
+                />
+                <span className={`font-bold text-sm truncate ${isHost ? 'text-sky-300' : 'text-rose-300'}`}>
+                  {isHost ? '👤 己方（房主）' : '⚔️ 敌方（房主）'}
+                </span>
+              </div>
+              <span className={`text-[11px] font-mono px-1.5 py-0.5 border shrink-0 ${roomState?.host.connected ? 'bg-emerald-950/70 text-emerald-300 border-emerald-500/50' : 'bg-rose-950/70 text-rose-300 border-rose-500/50'}`}>
                 {roomState?.host.connected ? '● 在线' : '○ 离线'}
               </span>
             </div>
@@ -414,11 +423,20 @@ export function RoomLobbyView({ controller, snapshot, onBackToTitle }: RoomLobby
           <div className={`relative overflow-hidden p-4 bg-[#181d22] border space-y-3 ${isGuest ? 'border-sky-400/80 ring-1 ring-sky-400/30' : 'border-rose-500/50'}`}>
             <ScenicBannerLayer scene="lungmen-night" fade="right" opacityClassName="opacity-34" />
             <div className="relative z-10 flex items-center justify-between gap-2">
-              <span className={`font-bold text-sm ${isGuest ? 'text-sky-300' : 'text-rose-300'}`}>
-                {isGuest ? '👤 己方（访客）' : '⚔️ 敌方（访客）'}
-              </span>
+              <div className="flex items-center gap-2 min-w-0">
+                {guestJoined && (
+                  <PixelAvatar
+                    avatarId={roomState?.guest?.avatarId ?? (isGuest ? getActiveAvatarId() : undefined)}
+                    size="md"
+                    tone={isGuest ? 'cyan' : 'rose'}
+                  />
+                )}
+                <span className={`font-bold text-sm truncate ${isGuest ? 'text-sky-300' : 'text-rose-300'}`}>
+                  {isGuest ? '👤 己方（访客）' : '⚔️ 敌方（访客）'}
+                </span>
+              </div>
               {guestJoined && (
-                <span className={`text-[11px] font-mono px-1.5 py-0.5 border ${roomState?.guest?.connected ? 'bg-emerald-950/70 text-emerald-300 border-emerald-500/50' : 'bg-rose-950/70 text-rose-300 border-rose-500/50'}`}>
+                <span className={`text-[11px] font-mono px-1.5 py-0.5 border shrink-0 ${roomState?.guest?.connected ? 'bg-emerald-950/70 text-emerald-300 border-emerald-500/50' : 'bg-rose-950/70 text-rose-300 border-rose-500/50'}`}>
                   {roomState?.guest?.connected ? '● 在线' : '○ 离线'}
                 </span>
               )}

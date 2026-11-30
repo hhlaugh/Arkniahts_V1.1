@@ -24,6 +24,7 @@ import {
   awardBattleMissionBonus,
   awardBattleReward,
   getActiveAccountName,
+  getActiveAvatarId,
   getDeckMode,
   isBattleMissionBonusClaimed,
   isTestAccount,
@@ -559,6 +560,15 @@ function OnlineScreen({ controller, snapshot, onOpenSettings, onOpenRules, onExi
           seat: snapshot.seat ?? 'host',
           opponentConnected: snapshot.opponentConnected,
           pausedForGuest: snapshot.pausedForGuest,
+          allyAvatarId:
+            (snapshot.seat === 'guest' ? snapshot.roomState?.guest?.avatarId : snapshot.roomState?.host.avatarId) ??
+            getActiveAvatarId(),
+          opponentAvatarId:
+            snapshot.seat === 'guest' ? snapshot.roomState?.host.avatarId : snapshot.roomState?.guest?.avatarId,
+          latestEmote: snapshot.latestEmote,
+          onSendEmote: (emoteId) => {
+            controller.sendEmote(emoteId);
+          },
           onLeaveRoom: () => {
             controller.leaveRoom();
             onExit();

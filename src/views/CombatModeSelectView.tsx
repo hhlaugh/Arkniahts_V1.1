@@ -6,6 +6,7 @@ import { RhodesWatermarkBackdrop } from '../components/ui/RhodesWatermark';
 import { ScenicBackdrop, ScenicBannerLayer } from '../components/ui/ScenicBackdrop';
 import { TacticalCornerBrackets, TacticalCornerSlashes } from '../components/ui/TacticalCornerBrackets';
 import { CORNER_CUTS } from '../components/ui/tokens';
+import { PixelAvatar } from '../components/avatar/PixelAvatar';
 import { getActiveAccountName, getActiveCollection, isTestAccount, isTestAccountName } from '../data/player-collection';
 
 interface CombatModeSelectViewProps {
@@ -129,7 +130,8 @@ export function CombatModeSelectView({
 
           <div className="flex flex-wrap items-center justify-between lg:justify-end gap-x-4 gap-y-2">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-mono tabular-nums text-slate-300">
-              <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+              <span className="inline-flex items-center gap-2 whitespace-nowrap">
+                <PixelAvatar avatarId={collection.avatarId} size="sm" />
                 <span className="text-slate-400">博士</span>
                 <strong className="text-white font-bold">{activeName}</strong>
               </span>

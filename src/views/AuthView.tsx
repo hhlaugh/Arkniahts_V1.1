@@ -3,6 +3,7 @@ import { Panel } from '../components/ui/Panel';
 import { Button } from '../components/ui/Button';
 import { OrundumIcon } from '../components/ui/OrundumIcon';
 import { ScenicBackdrop, ScenicBannerLayer } from '../components/ui/ScenicBackdrop';
+import { PixelAvatar } from '../components/avatar/PixelAvatar';
 import {
   listLoginableAccounts,
   loginAccount,
@@ -406,6 +407,7 @@ export function AuthView({ onAuthenticated, onOpenSettings }: AuthViewProps) {
                           : 'bg-[#12171d] border-[#313b45] text-slate-300 hover:border-slate-500'
                       }`}
                     >
+                      <PixelAvatar avatarId={acc.avatarId} size="xs" />
                       <span>{acc.name}</span>
                       <span className="inline-flex items-center gap-1 text-amber-300 tabular-nums">
                         <OrundumIcon size="xs" />

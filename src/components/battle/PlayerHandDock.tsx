@@ -4,6 +4,7 @@ import { CardView, cardDefinitionOf } from '../cards/CardView';
 import { Button } from '../ui/Button';
 import { ScenicBannerLayer } from '../ui/ScenicBackdrop';
 import { BaseHpBar } from './BaseHpBar';
+import { PixelAvatar } from '../avatar/PixelAvatar';
 import type { HoveredCardPreview } from './CardPreviewPopover';
 import { getPendingChoicePromptText } from './tacticalSelectors';
 import titaniumHudSurface from '../../assets/images/titanium_hud_surface_1795070730280.jpg';
@@ -26,6 +27,7 @@ interface PlayerHandDockProps {
   readonly layoutMode?: 'bottom' | 'side-rail';
   readonly selection: CardInstanceId | null;
   readonly draggingCardId: CardInstanceId | null;
+  readonly allyAvatarId?: string | null;
   readonly allyBaseDamageDelta?: number | null;
   readonly disableMotion?: boolean;
   readonly selectionPrompt?: React.ReactNode;
@@ -42,6 +44,7 @@ interface PlayerHandDockProps {
     layoutMode: 'bottom' | 'side-rail',
   ) => void;
   readonly onEndActionPhase: () => void;
+  readonly footerExtra?: React.ReactNode;
 }
 
 const CP_CAP_GAUGE = 10;
@@ -70,6 +73,7 @@ export function PlayerHandDock({
   layoutMode = 'bottom',
   selection,
   draggingCardId,
+  allyAvatarId = null,
   allyBaseDamageDelta = null,
   disableMotion = false,
   selectionPrompt,
@@ -82,6 +86,7 @@ export function PlayerHandDock({
   onDragEndCard,
   onTouchStartCardCandidate,
   onEndActionPhase,
+  footerExtra,
 }: PlayerHandDockProps) {
   const playerAlly = state.players[bottomPlayer];
   const isAllyTurn = actor === bottomPlayer;
@@ -139,6 +144,9 @@ export function PlayerHandDock({
         >
           <div className="flex items-center justify-between gap-1.5">
             <div className="relative flex items-center gap-1.5 font-mono tabular-nums">
+              {!isHotseat && allyAvatarId && (
+                <PixelAvatar avatarId={allyAvatarId} size="xs" tone="cyan" />
+              )}
               <span className="px-1 py-0.2 bg-sky-500 text-slate-950 font-black text-[10px] tracking-wider uppercase shrink-0">
                 {isHotseat ? (bottomPlayer === 'player_a' ? 'A方' : 'B方') : '我方'}
               </span>
@@ -303,6 +311,7 @@ export function PlayerHandDock({
             </div>
           )}
         </div>
+        {footerExtra}
       </section>
     );
   }
@@ -373,6 +382,9 @@ export function PlayerHandDock({
         <div className="flex items-center gap-1.5 sm:gap-3 min-w-0">
           {/* 阵营与基地 HP */}
           <div className="relative flex items-center gap-1 sm:gap-2 shrink-0">
+            {!isHotseat && allyAvatarId && (
+              <PixelAvatar avatarId={allyAvatarId} size="sm" tone="cyan" className="hidden sm:inline-flex" />
+            )}
             <span className="px-1 sm:px-1.5 py-0.5 bg-sky-500 text-slate-950 font-black text-[10px] sm:text-xs tracking-wider uppercase shrink-0 whitespace-nowrap">
               {isHotseat ? (
                 <>
@@ -560,6 +572,7 @@ export function PlayerHandDock({
           })
         )}
       </div>
+      {footerExtra}
     </section>
   );
 }

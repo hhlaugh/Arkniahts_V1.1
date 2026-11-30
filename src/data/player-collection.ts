@@ -4,6 +4,7 @@ import { GACHA_CONFIG, DEFAULT_POOL } from './load-gacha-data';
 import type { PullOutcome } from './recruitment';
 import { DECK_MODES } from './gacha-schema';
 import type { CardDefinition, CardId, DeckDefinition } from '../game/types';
+import { DEFAULT_AVATAR_ID, isValidAvatarId } from '../components/avatar/pixelAvatars';
 
 /**
  * 账户存档层（GACHA_PLAN_v0.3 §6 方案 A）：
@@ -45,6 +46,8 @@ export interface PullRecord {
 
 export interface Collection {
   readonly isTest?: boolean;
+  /** 博士头像 ID（卫戍协议像素科技风预设）；缺省时回退 DEFAULT_AVATAR_ID。 */
+  readonly avatarId?: string;
   /** cardId → 持有数量；上限 economy.ownedLimit，超出部分寻访时自动转化为合成玉。 */
   readonly owned: Readonly<Record<string, number>>;
   readonly currency: { readonly originite: number };
@@ -65,6 +68,7 @@ export interface AccountSummary {
   readonly isTest: boolean;
   readonly originite: number;
   readonly ownedKinds: number;
+  readonly avatarId: string;
 }
 
 const demoLoad = loadDemoData(cardPoolJson);
@@ -140,6 +144,7 @@ export function buildInitialCollection(cardPool: readonly CardDefinition[] = VAL
     if (card.card_type !== 'operator' || card.rarity < 4) owned[card.card_id] = limit;
   }
   return {
+    avatarId: DEFAULT_AVATAR_ID,
     owned,
     currency: { originite: GACHA_CONFIG.economy.initialOriginite },
     pity: { [DEFAULT_POOL.poolId]: { since6Star: 0 } },
@@ -155,6 +160,7 @@ export function buildTestCollection(cardPool: readonly CardDefinition[] = VALID_
   for (const card of cardPool) owned[card.card_id] = limit;
   return {
     isTest: true,
+    avatarId: DEFAULT_AVATAR_ID,
     owned,
     currency: { originite: GACHA_CONFIG.economy.testAccountOriginite },
     pity: { [DEFAULT_POOL.poolId]: { since6Star: 0 } },
@@ -194,6 +200,7 @@ function validateDeckShape(value: unknown): boolean {
 function validateCollection(value: unknown): boolean {
   if (!isRecord(value)) return false;
   if (value.isTest !== undefined && typeof value.isTest !== 'boolean') return false;
+  if (value.avatarId !== undefined && typeof value.avatarId !== 'string') return false;
   if (!isRecord(value.owned)) return false;
   const limit = GACHA_CONFIG.economy.ownedLimit;
   for (const count of Object.values(value.owned)) {
@@ -392,6 +399,21 @@ export function isTestAccount(name: string = getActiveAccountName()): boolean {
   return ensureAccountsStore().accounts[name]?.isTest === true;
 }
 
+export function getActiveAvatarId(): string {
+  const avatarId = getActiveCollection().avatarId;
+  return isValidAvatarId(avatarId) ? avatarId : DEFAULT_AVATAR_ID;
+}
+
+export function setActiveAccountAvatar(avatarId: string): Collection {
+  if (!isValidAvatarId(avatarId)) {
+    throw new Error(`未知头像标识：${String(avatarId)}`);
+  }
+  return mutateActiveCollection((collection) => ({
+    ...collection,
+    avatarId,
+  }));
+}
+
 export function listAccounts(): AccountSummary[] {
   const store = ensureAccountsStore();
   return Object.entries(store.accounts).map(([name, collection]) => ({
@@ -399,6 +421,7 @@ export function listAccounts(): AccountSummary[] {
     isTest: collection.isTest === true,
     originite: collection.currency.originite,
     ownedKinds: Object.keys(collection.owned).length,
+    avatarId: isValidAvatarId(collection.avatarId) ? collection.avatarId : DEFAULT_AVATAR_ID,
   }));
 }
 

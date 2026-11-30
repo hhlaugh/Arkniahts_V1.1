@@ -42,6 +42,7 @@ function createMockOnlineController(): OnlineMatchController {
     selectDeck: noop,
     setReady: noop,
     startMatch: noop,
+    sendEmote: () => true,
     leaveRoom: noop,
     clearError: noop,
     setError: noop,
@@ -70,6 +71,7 @@ function createIdleOnlineSnapshot(overrides?: Partial<OnlineMatchSnapshot>): Onl
     hostDeckId: null,
     guestDeckId: null,
     rttMs: null,
+    latestEmote: null,
     ...overrides,
   };
 }
@@ -237,6 +239,10 @@ describe('Phase 7 全面回归验收测试套件', () => {
     expect(startHtml).toContain('holo-frame');
     expect(startHtml).toContain('data-testid="orundum-icon"');
     expect(startHtml).toContain('orundum.png');
+    expect(startHtml).toContain('data-testid="pixel-avatar"');
+    expect(startHtml).toContain('sp_cooperate.png');
+    expect(startHtml).toContain('data-testid="open-avatar-picker-btn"');
+    expect(startHtml).toContain('更换头像');
     expect(startHtml).not.toContain('干员收录进度');
     expect(startHtml).not.toContain('收录进度');
     expect(startHtml).not.toContain('出击接入');
@@ -275,6 +281,7 @@ describe('Phase 7 全面回归验收测试套件', () => {
     expect(modeSelectHtml).toContain('LINK-01 · P2P WEBRTC');
     expect(modeSelectHtml).toContain('bg_rhodes_command.png');
     expect(modeSelectHtml).toContain('bg_lungmen_night.png');
+    expect(modeSelectHtml).toContain('data-testid="pixel-avatar"');
     expect(modeSelectHtml).not.toContain('干员收录进度');
     expect(modeSelectHtml).not.toContain('收录 ');
     expect(modeSelectHtml).not.toContain('本地热座');
@@ -458,18 +465,74 @@ describe('Phase 7 全面回归验收测试套件', () => {
     expect(finishedBattleHtml).toContain('data-testid="mission-panel"');
     expect(finishedBattleHtml).toContain('本局演习任务结算');
     expect(finishedBattleHtml).toContain('额外奖励 +');
+    expect(finishedBattleHtml).not.toContain('data-testid="battle-emote-bar"');
 
     const battleOnlineHtml = renderToString(
       <BattleView
         snapshot={battleSnap}
         controller={controller}
         humanPlayer="player_a"
-        networkStatus={{ isOnline: true, roomCode: 'ABCD2345', seat: 'host', opponentConnected: true }}
+        networkStatus={{
+          isOnline: true,
+          roomCode: 'ABCD2345',
+          seat: 'host',
+          opponentConnected: true,
+          allyAvatarId: 'sp-cooperate',
+          opponentAvatarId: 'sp-thinking',
+          latestEmote: { id: 'emo-1', emoteId: 'think', senderSeat: 'guest', sentAt: Date.now() },
+          onSendEmote: noop,
+        }}
         onExit={noop}
       />,
-    );
+    ).replace(/<!-- -->/g, '');
     expect(battleOnlineHtml).toContain('data-scenic-scene="lungmen-night"');
     expect(battleOnlineHtml).toContain('bg_lungmen_night.png');
+    expect(battleOnlineHtml).toContain('data-avatar-id="sp-cooperate"');
+    expect(battleOnlineHtml).toContain('data-avatar-id="sp-thinking"');
+    expect(battleOnlineHtml).toContain('sp_cooperate.png');
+    expect(battleOnlineHtml).toContain('sp_thinking.png');
+    expect(battleOnlineHtml).toContain('data-testid="battle-emote-bar"');
+    expect(battleOnlineHtml).toContain('👍');
+    expect(battleOnlineHtml).toContain('🤔');
+    expect(battleOnlineHtml).toContain('😮');
+    expect(battleOnlineHtml).toContain('🤝');
+    expect(battleOnlineHtml).toContain('Nice!');
+    expect(battleOnlineHtml).toContain('Think!');
+    expect(battleOnlineHtml).toContain('Whoa!');
+    expect(battleOnlineHtml).toContain('GG!');
+    expect(battleOnlineHtml).toContain('data-testid="battle-emote-banner"');
+    expect(battleOnlineHtml).toContain('data-testid="battle-emote-float"');
+    expect(battleOnlineHtml).toContain('data-sender="enemy"');
+    expect(battleOnlineHtml).toContain('data-zone="opponent-zone"');
+    expect(battleOnlineHtml).toContain('anim-emote-float');
+    expect(battleOnlineHtml).toContain('anim-emote-spark-left');
+    expect(battleOnlineHtml).toContain('anim-emote-spark-right');
+    expect(battleOnlineHtml).toContain('对手');
+    expect(battleOnlineHtml).toContain('容我想想');
+
+    // 发送者本端视角同样可见己方漂浮表情动画
+    const battleOnlineSenderHtml = renderToString(
+      <BattleView
+        snapshot={battleSnap}
+        controller={controller}
+        humanPlayer="player_b"
+        networkStatus={{
+          isOnline: true,
+          roomCode: 'ABCD2345',
+          seat: 'guest',
+          opponentConnected: true,
+          latestEmote: { id: 'emo-1', emoteId: 'think', senderSeat: 'guest', sentAt: Date.now() },
+          onSendEmote: noop,
+        }}
+        onExit={noop}
+      />,
+    ).replace(/<!-- -->/g, '');
+    expect(battleOnlineSenderHtml).toContain('data-testid="battle-emote-float"');
+    expect(battleOnlineSenderHtml).toContain('data-sender="ally"');
+    expect(battleOnlineSenderHtml).toContain('data-zone="ally-zone"');
+    expect(battleOnlineSenderHtml).toContain('anim-emote-float');
+    expect(battleOnlineSenderHtml).toContain('🤔');
+    expect(battleOnlineSenderHtml).toContain('己方');
 
     const sampleMissionReport = evaluateBattleMissions({
       state: finishedBattleSnap.state,
@@ -542,8 +605,8 @@ describe('Phase 7 全面回归验收测试套件', () => {
             code: 'ABCD2345',
             started: false,
             pausedForGuest: false,
-            host: { connected: true, ready: false, deckId: deckA.deck_id },
-            guest: { connected: true, ready: true, deckId: deckB.deck_id },
+            host: { connected: true, ready: false, deckId: deckA.deck_id, avatarId: 'sp-noproblem' },
+            guest: { connected: true, ready: true, deckId: deckB.deck_id, avatarId: 'sp-happy' },
           },
         })}
         onBackToTitle={noop}
@@ -552,6 +615,10 @@ describe('Phase 7 全面回归验收测试套件', () => {
     expect(lobbyWaitingHtml).toContain('ABCD2345');
     expect(lobbyWaitingHtml).toContain('ROOM LOBBY');
     expect(lobbyWaitingHtml).toContain('data-testid="lobby-rtt-indicator"');
+    expect(lobbyWaitingHtml).toContain('data-avatar-id="sp-noproblem"');
+    expect(lobbyWaitingHtml).toContain('data-avatar-id="sp-happy"');
+    expect(lobbyWaitingHtml).toContain('sp_noproblem.png');
+    expect(lobbyWaitingHtml).toContain('sp_happy.png');
     expect(lobbyWaitingHtml).toContain('42 ms');
     expect(lobbyWaitingHtml).toContain('极佳');
     expect(lobbyWaitingHtml).toContain('bg_lungmen_night.png');

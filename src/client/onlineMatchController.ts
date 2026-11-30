@@ -5,6 +5,13 @@ import { clientStateFromPlayerView, type PlayerView } from './playerView';
 import type { ActionAck, ActionRequest, OnlineRole, RoomStatePayload } from './protocol';
 import { DEMO_CARDS, DEMO_DECKS } from './gameData';
 import type { BoardProfile, CardInstanceId, DeckDefinition, GameAction, PlayerId } from '../game/types';
+import {
+  isValidBattleEmoteId,
+  type BattleEmoteEvent,
+  type BattleEmoteId,
+} from '../components/battle/emotePresets';
+import { DEFAULT_AVATAR_ID, isValidAvatarId } from '../components/avatar/pixelAvatars';
+import { getActiveAvatarId } from '../data/player-collection';
 
 export const PROTOCOL_VERSION = 1;
 export const RULES_VERSION = '1.1';
@@ -28,6 +35,7 @@ export interface OnlineMatchSnapshot {
   readonly hostDeckId: string | null;
   readonly guestDeckId: string | null;
   readonly rttMs: number | null;
+  readonly latestEmote: BattleEmoteEvent | null;
 }
 
 type Listener = () => void;
@@ -86,6 +94,8 @@ export class OnlineMatchController {
   private rttMs: number | null = null;
   private pendingPings = new Map<string, number>();
   private pingTimer: ReturnType<typeof setInterval> | null = null;
+  private latestEmote: BattleEmoteEvent | null = null;
+  private lastSentEmoteAt = 0;
 
   private readonly listeners = new Set<Listener>();
   private cachedSnapshot: OnlineMatchSnapshot;
@@ -119,6 +129,7 @@ export class OnlineMatchController {
       hostDeckId: this.hostDeckId,
       guestDeckId: this.guestDeckId,
       rttMs: this.rttMs,
+      latestEmote: this.latestEmote,
     };
   }
 
@@ -214,9 +225,26 @@ export class OnlineMatchController {
       return;
     }
 
+    if (event === 'battle:emote') {
+      if (this.inGame && this.seat && isValidBattleEmoteId(payload?.emoteId)) {
+        const senderSeat: OnlineRole = this.seat === 'host' ? 'guest' : 'host';
+        this.latestEmote = {
+          id: typeof payload?.id === 'string' && payload.id.length > 0 ? payload.id : randomUUID(),
+          emoteId: payload.emoteId,
+          senderSeat,
+          sentAt: typeof payload?.sentAt === 'number' ? payload.sentAt : Date.now(),
+        };
+        this.publish();
+      }
+      return;
+    }
+
     if (this.seat === 'host') {
       if (event === 'room:join_request') {
         if (this.roomState) {
+          const guestAvatarId = isValidAvatarId(payload?.avatarId)
+            ? payload.avatarId
+            : (this.roomState.guest?.avatarId ?? DEFAULT_AVATAR_ID);
           this.roomState = {
             ...this.roomState,
             boardProfile: this.boardProfile,
@@ -224,6 +252,7 @@ export class OnlineMatchController {
               connected: true,
               deckId: this.roomState.guest?.deckId ?? DEMO_DECKS[1]?.deck_id ?? 'PRESET-02',
               ready: this.roomState.guest?.ready ?? false,
+              avatarId: guestAvatarId,
             },
           };
           this.opponentConnected = true;
@@ -358,7 +387,12 @@ export class OnlineMatchController {
           started: false,
           pausedForGuest: false,
           boardProfile: this.boardProfile,
-          host: { connected: true, deckId: DEMO_DECKS[0]?.deck_id ?? 'PRESET-01', ready: false },
+          host: {
+            connected: true,
+            deckId: DEMO_DECKS[0]?.deck_id ?? 'PRESET-01',
+            ready: false,
+            avatarId: getActiveAvatarId(),
+          },
           guest: null,
         };
         this.publish();
@@ -377,6 +411,7 @@ export class OnlineMatchController {
                 connected: true,
                 deckId: this.roomState.guest?.deckId ?? DEMO_DECKS[1]?.deck_id ?? 'PRESET-02',
                 ready: false,
+                avatarId: this.roomState.guest?.avatarId ?? DEFAULT_AVATAR_ID,
               },
             };
           }
@@ -475,7 +510,7 @@ export class OnlineMatchController {
           try {
             conn.send({
               event: 'room:join_request',
-              payload: { code: formatted },
+              payload: { code: formatted, avatarId: getActiveAvatarId() },
             });
           } catch (e) {
             console.warn('向房主发送加入请求失败:', e);
@@ -599,6 +634,8 @@ export class OnlineMatchController {
     this.matchId = matchId;
     this.hostDeckId = this.roomState?.host.deckId ?? DEMO_DECKS[0]?.deck_id ?? null;
     this.guestDeckId = this.roomState?.guest?.deckId ?? DEMO_DECKS[1]?.deck_id ?? null;
+    this.latestEmote = null;
+    this.lastSentEmoteAt = 0;
     this.inGame = true;
     this.initHostGame(this.hostDeckId, this.guestDeckId);
     this.sendP2P('match:start', {
@@ -608,6 +645,23 @@ export class OnlineMatchController {
       boardProfile: this.boardProfile,
     });
     this.publish();
+  }
+
+  sendEmote(emoteId: BattleEmoteId): boolean {
+    if (!this.inGame || !this.seat || !isValidBattleEmoteId(emoteId)) return false;
+    const now = Date.now();
+    if (now - this.lastSentEmoteAt < 1000) return false;
+    this.lastSentEmoteAt = now;
+    const emoteEvent: BattleEmoteEvent = {
+      id: randomUUID(),
+      emoteId,
+      senderSeat: this.seat,
+      sentAt: now,
+    };
+    this.latestEmote = emoteEvent;
+    this.sendP2P('battle:emote', emoteEvent);
+    this.publish();
+    return true;
   }
 
   submitMulligan(selections: readonly CardInstanceId[]): ActionResult {
@@ -697,6 +751,8 @@ export class OnlineMatchController {
     this.opponentConnected = false;
     this.closedReason = null;
     this.errorMessage = null;
+    this.latestEmote = null;
+    this.lastSentEmoteAt = 0;
     this.pendingAcks.clear();
     this.cleanupPeer();
     this.publish();
