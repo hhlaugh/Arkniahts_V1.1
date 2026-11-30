@@ -6,7 +6,6 @@ import { RhodesWatermarkBackdrop } from '../components/ui/RhodesWatermark';
 import { ScenicBackdrop, ScenicBannerLayer } from '../components/ui/ScenicBackdrop';
 import { TacticalCornerBrackets, TacticalCornerSlashes } from '../components/ui/TacticalCornerBrackets';
 import { CORNER_CUTS } from '../components/ui/tokens';
-import { DEMO_CARDS } from '../client/gameData';
 import { getActiveAccountName, getActiveCollection, isTestAccount, isTestAccountName } from '../data/player-collection';
 
 interface CombatModeSelectViewProps {
@@ -72,7 +71,6 @@ export function CombatModeSelectView({
   const collection = getActiveCollection();
   const activeIsTest = isTestVersion ?? (isTestAccountName(activeName) || isTestAccount(activeName));
   const showHotseatMode = activeIsTest && Boolean(onSelectHotseat);
-  const ownedSpeciesCount = DEMO_CARDS.filter((c) => (collection.owned[c.card_id] ?? 0) > 0).length;
   const briefing = COMBAT_BRIEFINGS[activeBriefing === 'hotseat' && !showHotseatMode ? 'bot' : activeBriefing];
 
   return (
@@ -100,7 +98,7 @@ export function CombatModeSelectView({
 
       {/* 顶部终端栏 */}
       <header className="relative z-20 w-full bg-[#0f151c]/90 backdrop-blur-md">
-        <div className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5">
+        <div className="w-full max-w-[1180px] mx-auto px-4 sm:px-6 py-2.5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2">
           <div className="flex items-center gap-3 min-w-0">
             <Button
               variant="secondary"
@@ -139,10 +137,6 @@ export function CombatModeSelectView({
               <span className="inline-flex items-center gap-1.5 text-amber-300 font-bold whitespace-nowrap">
                 <OrundumIcon size="sm" />
                 <span>{collection.currency.originite}</span>
-              </span>
-              <span aria-hidden="true" className="text-slate-600">|</span>
-              <span className="text-slate-300 whitespace-nowrap">
-                收录 <strong className="text-sky-300 font-semibold">{ownedSpeciesCount}</strong>/{DEMO_CARDS.length}
               </span>
             </div>
 
@@ -191,7 +185,7 @@ export function CombatModeSelectView({
       </header>
 
       {/* 主选择工作区：左右双列（左：作战通道态势 + 模式简报 / 右：单人演习 + 联机对抗 [+ 热座]） */}
-      <main className="relative z-10 flex-1 w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-8 flex flex-col justify-center">
+      <main className="relative z-10 flex-1 w-full max-w-[1180px] mx-auto px-4 sm:px-6 py-4 sm:py-6 flex flex-col justify-center">
         <section
           aria-label="作战模式选择面板"
           className="holo-panel prts-panel-enter prts-grad-frame prts-grad-cyan relative bg-[#0c131a]/90 backdrop-blur-md overflow-hidden"
@@ -209,7 +203,7 @@ export function CombatModeSelectView({
           <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 items-stretch">
             {/* 左侧：场景态势图 + 实时模式简报 */}
             <div className="lg:col-span-6 flex flex-col justify-between">
-              <div className="relative flex-1 p-6 sm:p-8 flex flex-col justify-between gap-6 overflow-hidden min-h-[250px] sm:min-h-[310px]">
+              <div className="relative flex-1 p-5 sm:p-6 flex flex-col justify-between gap-4 overflow-hidden">
                 <ScenicBannerLayer
                   scene={briefing.scene}
                   fade="right"
@@ -229,11 +223,11 @@ export function CombatModeSelectView({
                   alt=""
                   aria-hidden="true"
                   referrerPolicy="no-referrer"
-                  className="pointer-events-none select-none hidden sm:block absolute right-8 top-1/2 -translate-y-1/2 w-48 h-48 object-contain opacity-[0.16] z-0"
+                  className="pointer-events-none select-none hidden sm:block absolute right-6 top-1/2 -translate-y-1/2 w-36 h-36 object-contain opacity-[0.15] z-0"
                 />
 
-                <div className="relative z-10 space-y-3">
-                  <div className="flex items-center justify-between gap-2 pb-2 border-b border-sky-400/20">
+                <div className="relative z-10 space-y-2.5">
+                  <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-sky-400/20">
                     <div className="flex items-center gap-2 text-[11px] font-mono tracking-[0.16em] text-sky-300">
                       <span className="prts-status-breath inline-block w-1.5 h-1.5 bg-[#e5a52b]" aria-hidden="true" />
                       <span>OPERATIONS · 作战通道确认</span>
@@ -241,8 +235,8 @@ export function CombatModeSelectView({
                     <span className="text-[11px] font-mono text-[#e5a52b] tabular-nums">{briefing.code}</span>
                   </div>
 
-                  <div className="space-y-2 pt-1">
-                    <h2 className="text-2xl sm:text-4xl font-black tracking-[0.06em] text-white m-0 leading-[1.15]">
+                  <div className="space-y-1.5 pt-0.5">
+                    <h2 className="text-2xl sm:text-3xl font-black tracking-[0.06em] text-white m-0 leading-[1.15]">
                       选择战术演习模式
                     </h2>
                     <p className="text-xs sm:text-sm text-slate-200/90 leading-relaxed max-w-lg m-0">
@@ -266,7 +260,7 @@ export function CombatModeSelectView({
 
               <div className="prts-grad-divider mx-4 sm:mx-6" aria-hidden="true" />
 
-              <div className="p-5 sm:px-8 sm:py-6 bg-[#090f15]/82 space-y-2">
+              <div className="p-4 sm:px-6 sm:py-4 bg-[#090f15]/82 space-y-1.5">
                 <div className="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-sky-400/15">
                   <span className="text-[11px] font-mono tracking-[0.16em] text-sky-300">
                     BRIEFING · 模式简报
@@ -290,7 +284,7 @@ export function CombatModeSelectView({
             </div>
 
             {/* 右侧：作战模式选项卡栈 */}
-            <div className="lg:col-span-6 flex flex-col border-t lg:border-t-0 lg:border-l border-sky-400/20 bg-[#0a1017]/82 p-5 sm:p-7 gap-4">
+            <div className="lg:col-span-6 flex flex-col border-t lg:border-t-0 lg:border-l border-sky-400/20 bg-[#0a1017]/82 p-4 sm:p-5 gap-3">
               <div className="flex items-center justify-between gap-2 pb-2 border-b border-sky-400/20">
                 <span className="text-[11px] font-mono tracking-[0.16em] text-sky-300">
                   COMBAT MODES · 作战模式
@@ -300,13 +294,13 @@ export function CombatModeSelectView({
                 </span>
               </div>
 
-              <div className="flex-1 flex flex-col justify-center gap-4">
+              <div className="flex-1 flex flex-col justify-center gap-3">
                 {/* 选项 1：单人战术演习 */}
                 <div
                   onMouseEnter={() => setActiveBriefing('bot')}
                   onFocus={() => setActiveBriefing('bot')}
                   onClick={onSelectBot}
-                  className="holo-frame prts-module-tile prts-grad-frame prts-grad-amber prts-grad-interactive group relative p-5 bg-gradient-to-br from-[#231b0e]/92 via-[#15181d]/92 to-[#0e1319]/95 cursor-pointer overflow-hidden"
+                  className="holo-frame prts-module-tile prts-grad-frame prts-grad-amber prts-grad-interactive group relative p-4 bg-gradient-to-br from-[#231b0e]/92 via-[#15181d]/92 to-[#0e1319]/95 cursor-pointer overflow-hidden"
                   style={{ clipPath: CORNER_CUTS.md }}
                 >
                   <TacticalCornerBrackets tone="amber" size="sm" />
@@ -317,7 +311,7 @@ export function CombatModeSelectView({
                     tint="radial-gradient(circle at 78% 45%, rgba(229,165,43,0.18) 0%, transparent 66%)"
                   />
 
-                  <div className="relative z-10 space-y-2.5">
+                  <div className="relative z-10 space-y-2">
                     <div className="flex items-center justify-between gap-2">
                       <TacticalCornerSlashes tone="amber" />
                       <span className="text-[10px] font-mono font-semibold text-[#e5a52b] tracking-wider">
@@ -334,7 +328,7 @@ export function CombatModeSelectView({
                       </p>
                     </div>
 
-                    <div className="pt-1 flex items-center justify-between gap-3">
+                    <div className="pt-0.5 flex items-center justify-between gap-3">
                       <span className="text-[11px] font-mono text-amber-200/85">单机模拟 · 即时部署</span>
                       <Button
                         variant="primary"
@@ -344,7 +338,7 @@ export function CombatModeSelectView({
                           e.stopPropagation();
                           onSelectBot();
                         }}
-                        className="min-h-[40px] px-5 font-black tracking-[0.1em] whitespace-nowrap"
+                        className="min-h-[38px] px-5 font-black tracking-[0.1em] whitespace-nowrap"
                       >
                         进入单人演习 →
                       </Button>
@@ -357,7 +351,7 @@ export function CombatModeSelectView({
                   onMouseEnter={() => setActiveBriefing('online')}
                   onFocus={() => setActiveBriefing('online')}
                   onClick={onSelectOnline}
-                  className="holo-frame prts-module-tile prts-grad-frame prts-grad-rose prts-grad-interactive group relative p-5 bg-gradient-to-br from-[#1b1218]/90 via-[#13171e]/92 to-[#0d1218]/95 cursor-pointer overflow-hidden"
+                  className="holo-frame prts-module-tile prts-grad-frame prts-grad-rose prts-grad-interactive group relative p-4 bg-gradient-to-br from-[#1b1218]/90 via-[#13171e]/92 to-[#0d1218]/95 cursor-pointer overflow-hidden"
                   style={{ clipPath: CORNER_CUTS.md }}
                 >
                   <TacticalCornerBrackets tone="rose" size="sm" />
@@ -368,7 +362,7 @@ export function CombatModeSelectView({
                     tint="radial-gradient(circle at 78% 45%, rgba(244,63,94,0.16) 0%, transparent 66%)"
                   />
 
-                  <div className="relative z-10 space-y-2.5">
+                  <div className="relative z-10 space-y-2">
                     <div className="flex items-center justify-between gap-2">
                       <TacticalCornerSlashes tone="rose" />
                       <span className="text-[10px] font-mono font-semibold text-rose-300 tracking-wider">
@@ -385,7 +379,7 @@ export function CombatModeSelectView({
                       </p>
                     </div>
 
-                    <div className="pt-1 flex items-center justify-between gap-3">
+                    <div className="pt-0.5 flex items-center justify-between gap-3">
                       <span className="text-[11px] font-mono text-rose-200/80">好友联机 · 房间码直连</span>
                       <Button
                         variant="outline"
@@ -395,7 +389,7 @@ export function CombatModeSelectView({
                           e.stopPropagation();
                           onSelectOnline();
                         }}
-                        className="min-h-[40px] px-5 border-rose-400/60 text-rose-200 hover:bg-rose-500/15 hover:border-rose-300 whitespace-nowrap"
+                        className="min-h-[38px] px-5 border-rose-400/60 text-rose-200 hover:bg-rose-500/15 hover:border-rose-300 whitespace-nowrap"
                       >
                         进入联机大厅 →
                       </Button>
@@ -409,7 +403,7 @@ export function CombatModeSelectView({
                     onMouseEnter={() => setActiveBriefing('hotseat')}
                     onFocus={() => setActiveBriefing('hotseat')}
                     onClick={onSelectHotseat}
-                    className="holo-frame prts-module-tile prts-grad-frame prts-grad-cyan prts-grad-interactive group relative p-4 sm:p-5 bg-gradient-to-br from-[#0e1b24]/90 via-[#121820]/92 to-[#0d1218]/95 cursor-pointer overflow-hidden"
+                    className="holo-frame prts-module-tile prts-grad-frame prts-grad-cyan prts-grad-interactive group relative p-4 bg-gradient-to-br from-[#0e1b24]/90 via-[#121820]/92 to-[#0d1218]/95 cursor-pointer overflow-hidden"
                     style={{ clipPath: CORNER_CUTS.md }}
                   >
                     <TacticalCornerBrackets tone="cyan" size="sm" />
@@ -461,7 +455,7 @@ export function CombatModeSelectView({
 
       <footer className="relative z-20 w-full bg-[#0d1217]/92">
         <div className="prts-grad-divider w-full" aria-hidden="true" />
-        <div className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-slate-400">
+        <div className="w-full max-w-[1180px] mx-auto px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-slate-400">
           <span>PRTS 战术演习终端 v1.1 · 作战模式接入终端</span>
           <span>RHODES ISLAND TACTICAL EXERCISE TERMINAL</span>
         </div>

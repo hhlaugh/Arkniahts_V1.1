@@ -8,6 +8,7 @@ import type { BoardProfile } from '../game/types';
 import { Panel } from '../components/ui/Panel';
 import { Button } from '../components/ui/Button';
 import { Badge } from '../components/ui/Badge';
+import { LatencyIndicator } from '../components/online/LatencyIndicator';
 import { ScenicBackdrop, ScenicBannerLayer } from '../components/ui/ScenicBackdrop';
 
 const ONLINE_BOARD_PRESETS: readonly { readonly id: string; readonly label: string; readonly profile: BoardProfile }[] = [
@@ -288,7 +289,12 @@ export function RoomLobbyView({ controller, snapshot, onBackToTitle }: RoomLobby
               好友对战大厅 · ROOM LOBBY
             </h1>
           </div>
-          <div className="relative z-10">
+          <div className="relative z-10 flex items-center gap-2 flex-wrap">
+            <LatencyIndicator
+              rttMs={snapshot.rttMs}
+              connected={snapshot.connected}
+              opponentConnected={isHost ? snapshot.opponentConnected || Boolean(roomState?.guest?.connected) : snapshot.opponentConnected}
+            />
             <Badge variant="ally">🌐 P2P 直连</Badge>
           </div>
         </div>

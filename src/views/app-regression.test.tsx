@@ -69,6 +69,7 @@ function createIdleOnlineSnapshot(overrides?: Partial<OnlineMatchSnapshot>): Onl
     latestPlayerView: null,
     hostDeckId: null,
     guestDeckId: null,
+    rttMs: null,
     ...overrides,
   };
 }
@@ -212,7 +213,6 @@ describe('Phase 7 全面回归验收测试套件', () => {
     expect(startHtml).toContain('PRTS · 罗德岛战术演习终端');
     expect(startHtml).toContain('博士，欢迎接入罗德岛舰桥战术演习终端');
     expect(startHtml).toContain('开始演习 · 进入作战');
-    expect(startHtml).toContain('干员收录进度');
     expect(startHtml).toContain('罗德岛干员图鉴');
     expect(startHtml).toContain('干员寻访');
     expect(startHtml).toContain('60000 合成玉');
@@ -221,8 +221,7 @@ describe('Phase 7 全面回归验收测试套件', () => {
     expect(startHtml).toContain('data-testid="scenic-banner-layer"');
     expect(startHtml).toContain('bg_rhodes_bridge.png');
     expect(startHtml).toContain('bg_rhodes_exterior.png');
-    expect(startHtml).toContain('bg_rhodes_command.png');
-    expect(startHtml).toContain('rhodes_island_light.png');
+    expect(startHtml).toContain('bg_terra_landscape.png');
     expect(startHtml).toContain('rhodes_island_dark.png');
     expect(startHtml).toContain('prts_badge.svg');
     expect(startHtml).toContain('aria-label="打开系统设置"');
@@ -238,6 +237,10 @@ describe('Phase 7 全面回归验收测试套件', () => {
     expect(startHtml).toContain('holo-frame');
     expect(startHtml).toContain('data-testid="orundum-icon"');
     expect(startHtml).toContain('orundum.png');
+    expect(startHtml).not.toContain('干员收录进度');
+    expect(startHtml).not.toContain('收录进度');
+    expect(startHtml).not.toContain('出击接入');
+    expect(startHtml).not.toContain('role="progressbar"');
     expect(startHtml).not.toContain('单人战术演习');
     expect(startHtml).not.toContain('博士联机演习');
     expect(startHtml).not.toContain('COMBAT MODES · 作战模式');
@@ -272,6 +275,8 @@ describe('Phase 7 全面回归验收测试套件', () => {
     expect(modeSelectHtml).toContain('LINK-01 · P2P WEBRTC');
     expect(modeSelectHtml).toContain('bg_rhodes_command.png');
     expect(modeSelectHtml).toContain('bg_lungmen_night.png');
+    expect(modeSelectHtml).not.toContain('干员收录进度');
+    expect(modeSelectHtml).not.toContain('收录 ');
     expect(modeSelectHtml).not.toContain('本地热座');
     expect(modeSelectHtml).not.toContain('TEST-01 · LOCAL');
     expect(modeSelectHtml).not.toContain('hhlaugh-1');
@@ -531,6 +536,8 @@ describe('Phase 7 全面回归验收测试套件', () => {
         snapshot={createIdleOnlineSnapshot({
           roomCode: 'ABCD2345',
           seat: 'host',
+          opponentConnected: true,
+          rttMs: 42,
           roomState: {
             code: 'ABCD2345',
             started: false,
@@ -544,9 +551,34 @@ describe('Phase 7 全面回归验收测试套件', () => {
     );
     expect(lobbyWaitingHtml).toContain('ABCD2345');
     expect(lobbyWaitingHtml).toContain('ROOM LOBBY');
+    expect(lobbyWaitingHtml).toContain('data-testid="lobby-rtt-indicator"');
+    expect(lobbyWaitingHtml).toContain('42 ms');
+    expect(lobbyWaitingHtml).toContain('极佳');
     expect(lobbyWaitingHtml).toContain('bg_lungmen_night.png');
     expect(lobbyWaitingHtml).toContain('bg_rhodes_bridge.png');
     expect(lobbyWaitingHtml).toContain('bg_rhodes_command.png');
+
+    const lobbyPoorRttHtml = renderToString(
+      <RoomLobbyView
+        controller={mockOnlineCtrl}
+        snapshot={createIdleOnlineSnapshot({
+          roomCode: 'ABCD2345',
+          seat: 'guest',
+          opponentConnected: true,
+          rttMs: 285,
+          roomState: {
+            code: 'ABCD2345',
+            started: false,
+            pausedForGuest: false,
+            host: { connected: true, ready: true, deckId: deckA.deck_id },
+            guest: { connected: true, ready: false, deckId: deckB.deck_id },
+          },
+        })}
+        onBackToTitle={noop}
+      />,
+    );
+    expect(lobbyPoorRttHtml).toContain('285 ms');
+    expect(lobbyPoorRttHtml).toContain('较差');
   });
 
   it('完整对局生命周期回归：选牌 → 换牌 → 双人/人机行动推进 → 战斗日志产出 → 新种子重开', () => {

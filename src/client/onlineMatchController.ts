@@ -27,6 +27,7 @@ export interface OnlineMatchSnapshot {
   readonly latestPlayerView: PlayerView | null;
   readonly hostDeckId: string | null;
   readonly guestDeckId: string | null;
+  readonly rttMs: number | null;
 }
 
 type Listener = () => void;
@@ -82,6 +83,9 @@ export class OnlineMatchController {
   private latestPlayerView: PlayerView | null = null;
   private guestSnapshot: LocalGameSnapshot | null = null;
   private pendingAcks = new Map<string, (ack: ActionAck) => void>();
+  private rttMs: number | null = null;
+  private pendingPings = new Map<string, number>();
+  private pingTimer: ReturnType<typeof setInterval> | null = null;
 
   private readonly listeners = new Set<Listener>();
   private cachedSnapshot: OnlineMatchSnapshot;
@@ -114,6 +118,7 @@ export class OnlineMatchController {
       latestPlayerView: this.latestPlayerView,
       hostDeckId: this.hostDeckId,
       guestDeckId: this.guestDeckId,
+      rttMs: this.rttMs,
     };
   }
 
@@ -136,6 +141,44 @@ export class OnlineMatchController {
     }
   }
 
+  private getNowMs(): number {
+    return typeof performance !== 'undefined' && typeof performance.now === 'function'
+      ? performance.now()
+      : Date.now();
+  }
+
+  private sendPing(): void {
+    if (!this.p2pConn || !this.p2pConn.open || !this.opponentConnected) return;
+    const pingId = randomUUID();
+    const sentAt = this.getNowMs();
+    for (const [id, ts] of this.pendingPings) {
+      if (sentAt - ts > 15000) {
+        this.pendingPings.delete(id);
+      }
+    }
+    this.pendingPings.set(pingId, sentAt);
+    this.sendP2P('net:ping', { pingId, sentAt });
+  }
+
+  private startPingLoop(): void {
+    this.stopPingLoop(false);
+    this.sendPing();
+    this.pingTimer = globalThis.setInterval(() => {
+      this.sendPing();
+    }, 2500);
+  }
+
+  private stopPingLoop(clearRtt = true): void {
+    if (this.pingTimer !== null) {
+      globalThis.clearInterval(this.pingTimer);
+      this.pingTimer = null;
+    }
+    this.pendingPings.clear();
+    if (clearRtt) {
+      this.rttMs = null;
+    }
+  }
+
   private sendP2P(event: string, payload: unknown): void {
     if (this.p2pConn && this.p2pConn.open) {
       try {
@@ -149,6 +192,27 @@ export class OnlineMatchController {
   private handleP2PMessage(data: unknown): void {
     if (typeof data !== 'object' || data === null) return;
     const { event, payload } = data as { event: string; payload: any };
+
+    if (event === 'net:ping') {
+      if (typeof payload?.pingId === 'string' && typeof payload?.sentAt === 'number') {
+        this.sendP2P('net:pong', { pingId: payload.pingId, sentAt: payload.sentAt });
+      }
+      return;
+    }
+
+    if (event === 'net:pong') {
+      const pingId = typeof payload?.pingId === 'string' ? payload.pingId : null;
+      if (pingId && this.pendingPings.has(pingId)) {
+        const sentAt = this.pendingPings.get(pingId)!;
+        this.pendingPings.delete(pingId);
+        const rtt = Math.max(1, Math.round(this.getNowMs() - sentAt));
+        if (this.rttMs !== rtt) {
+          this.rttMs = rtt;
+          this.publish();
+        }
+      }
+      return;
+    }
 
     if (this.seat === 'host') {
       if (event === 'room:join_request') {
@@ -171,6 +235,9 @@ export class OnlineMatchController {
             reconnected: false,
             roomState: this.roomState,
           });
+          if (this.pingTimer === null) {
+            this.startPingLoop();
+          }
         }
       } else if (event === 'room:selectDeck') {
         if (this.roomState?.guest) {
@@ -225,6 +292,9 @@ export class OnlineMatchController {
         this.closedReason = null;
         this.errorMessage = null;
         this.publish();
+        if (this.pingTimer === null) {
+          this.startPingLoop();
+        }
       } else if (event === 'room:state') {
         this.roomState = payload;
         if (payload?.boardProfile) {
@@ -326,6 +396,7 @@ export class OnlineMatchController {
           } catch (e) {
             console.warn('向访客同步房间信息失败:', e);
           }
+          this.startPingLoop();
         };
 
         if (conn.open) {
@@ -339,6 +410,7 @@ export class OnlineMatchController {
         });
 
         conn.on('close', () => {
+          this.stopPingLoop(true);
           this.opponentConnected = false;
           if (this.roomState?.guest) {
             this.roomState = {
@@ -397,6 +469,7 @@ export class OnlineMatchController {
 
         const onConnOpen = () => {
           this.connected = true;
+          this.opponentConnected = true;
           this.errorMessage = null;
           this.publish();
           try {
@@ -407,6 +480,7 @@ export class OnlineMatchController {
           } catch (e) {
             console.warn('向房主发送加入请求失败:', e);
           }
+          this.startPingLoop();
         };
 
         if (conn.open) {
@@ -420,6 +494,7 @@ export class OnlineMatchController {
         });
 
         conn.on('close', () => {
+          this.stopPingLoop(true);
           this.opponentConnected = false;
           if (this.seat === 'guest' && this.roomCode) {
             this.closedReason = 'HOST_LEFT';
@@ -578,6 +653,7 @@ export class OnlineMatchController {
   }
 
   private cleanupPeer(): void {
+    this.stopPingLoop(true);
     if (this.p2pConn) {
       try {
         (this.p2pConn as any).removeAllListeners?.();
@@ -604,6 +680,7 @@ export class OnlineMatchController {
   }
 
   private resetRoom(): void {
+    this.stopPingLoop(true);
     if (this.hostUnsubscribe) {
       this.hostUnsubscribe();
       this.hostUnsubscribe = null;

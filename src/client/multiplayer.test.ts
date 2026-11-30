@@ -50,3 +50,61 @@ describe('clientStateFromPlayerView projection', () => {
     expect(Array.isArray(guestActions)).toBe(true);
   });
 });
+
+describe('P2P 延迟 (RTT) 质量分级与心跳计算', () => {
+  it('getConnectionQuality maps RTT thresholds and connection states accurately', async () => {
+    const { getConnectionQuality } = await import('../components/online/LatencyIndicator');
+
+    expect(getConnectionQuality(35, false, false).tier).toBe('offline');
+    expect(getConnectionQuality(null, true, false).tier).toBe('waiting');
+    expect(getConnectionQuality(null, true, true).tier).toBe('measuring');
+    expect(getConnectionQuality(28, true, true)).toMatchObject({ tier: 'excellent', label: '极佳', activeBars: 4 });
+    expect(getConnectionQuality(95, true, true)).toMatchObject({ tier: 'good', label: '良好', activeBars: 3 });
+    expect(getConnectionQuality(180, true, true)).toMatchObject({ tier: 'fair', label: '一般', activeBars: 2 });
+    expect(getConnectionQuality(310, true, true)).toMatchObject({ tier: 'poor', label: '较差', activeBars: 1 });
+  });
+
+  it('OnlineMatchController exchanges net:ping / net:pong and updates rttMs in snapshot', async () => {
+    const { OnlineMatchController } = await import('./onlineMatchController');
+    const ctrl = new OnlineMatchController();
+    const sent: Array<{ event: string; payload: any }> = [];
+
+    (ctrl as any).p2pConn = {
+      open: true,
+      send: (msg: any) => sent.push(msg),
+      close: () => {},
+    };
+    (ctrl as any).opponentConnected = true;
+
+    // 1. Incoming ping from peer triggers immediate pong echo
+    (ctrl as any).handleP2PMessage({
+      event: 'net:ping',
+      payload: { pingId: 'peer-ping-1', sentAt: 1000 },
+    });
+    expect(sent).toContainEqual({
+      event: 'net:pong',
+      payload: { pingId: 'peer-ping-1', sentAt: 1000 },
+    });
+
+    // 2. Outgoing ping + matching pong populates rttMs
+    (ctrl as any).sendPing();
+    const outboundPing = sent.find((m) => m.event === 'net:ping');
+    expect(outboundPing).toBeDefined();
+
+    // Simulate 36ms elapsed since outboundPing was recorded
+    (ctrl as any).pendingPings.set(outboundPing!.payload.pingId, (ctrl as any).getNowMs() - 36);
+    (ctrl as any).handleP2PMessage({
+      event: 'net:pong',
+      payload: outboundPing!.payload,
+    });
+
+    const snap = ctrl.getSnapshot();
+    expect(snap.rttMs).toBeGreaterThanOrEqual(35);
+    expect(snap.rttMs).toBeLessThanOrEqual(100);
+
+    // 3. Disconnecting resets rttMs back to null
+    ctrl.disconnect();
+    expect(ctrl.getSnapshot().rttMs).toBeNull();
+  });
+});
+
