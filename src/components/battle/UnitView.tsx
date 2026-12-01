@@ -1,7 +1,7 @@
 import React from 'react';
 import { getEffectiveAttackProfile, getEntityKind, getEntityStats, isFacilityDisabled } from '../../game/range';
 import type { CardInstance, GameState } from '../../game/types';
-import { STATUS_LABEL } from '../../client/gameData';
+import { CARD_BY_ID, STATUS_LABEL } from '../../client/gameData';
 import { getCardPresentation, getSummonPresentation } from '../../data/card-presentation';
 import { useLongPress } from '../../hooks/useLongPress';
 import { HOVER_INTENT_DELAY_MS, useHoverIntent } from '../../hooks/useHoverIntent';
@@ -129,7 +129,20 @@ export function UnitView({
   const isInRange = highlight === 'in_range';
   const isHealTarget = highlight === 'heal_target';
   const isHealRange = highlight === 'heal_range';
-  const hasEquipped = Boolean(combat.equipped_package || combat.equipment_ids.length > 0);
+  const equippedNames = (() => {
+    const names = new Set<string>();
+    if (combat.equipped_package?.card_name_zh) {
+      names.add(combat.equipped_package.card_name_zh);
+    }
+    for (const eqId of combat.equipment_ids) {
+      const eqInst = state.card_instances[eqId];
+      if (!eqInst) continue;
+      const eqDef = state.card_definitions[eqInst.card_id] ?? CARD_BY_ID.get(eqInst.card_id);
+      if (eqDef?.card_name_zh) names.add(eqDef.card_name_zh);
+    }
+    return Array.from(names);
+  })();
+  const hasEquipped = equippedNames.length > 0;
   const hasStatuses = combat.statuses.length > 0 || hasEquipped;
   const hasCornerBadge =
     isDragLocked ||
@@ -397,8 +410,8 @@ export function UnitView({
               )}
               {hasEquipped && (
                 <span
-                  title={combat.equipped_package ? `已安装：${combat.equipped_package.card_name_zh}` : '已安装装备'}
-                  className="text-[8px] px-0.5 sm:px-1 bg-emerald-950 text-emerald-300 border border-emerald-500/60 font-mono leading-tight"
+                  title={`已附着装备：${equippedNames.join('、')}`}
+                  className="text-[8px] px-0.5 sm:px-1 bg-cyan-950 text-cyan-200 border border-cyan-500/60 font-mono leading-tight"
                 >
                   装
                 </span>
@@ -554,13 +567,17 @@ export function UnitView({
               <span className="text-[8px] sm:text-[9px]">⚔</span>
               <span>{atk}</span>
             </span>
-            {entityKind === 'summon' ? (
+            {hasEquipped ? (
+              <span
+                data-testid="unit-equipped-name"
+                title={`已附着装备：${equippedNames.join('、')}`}
+                className="text-cyan-300 font-bold text-[9px] truncate max-w-[68%]"
+              >
+                🔧 {equippedNames.join('、')}
+              </span>
+            ) : entityKind === 'summon' ? (
               <span className="text-emerald-300 font-bold text-[9px] truncate">
                 {instance.summon_state?.taunt_scope !== 'none' ? '🛡 嘲讽' : '可召回'}
-              </span>
-            ) : combat.equipped_package ? (
-              <span className="text-emerald-300 font-bold text-[9px] truncate max-w-[68%]">
-                🔧 {combat.equipped_package.card_name_zh}
               </span>
             ) : (
               <span className="text-slate-300 font-bold text-[9px] leading-none">

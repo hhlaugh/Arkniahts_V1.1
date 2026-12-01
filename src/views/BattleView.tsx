@@ -1,6 +1,7 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { ActionResult, LocalGameController, LocalGameSnapshot } from '../client/localGameController';
 import { PLAYER_LABEL } from '../client/gameData';
+import { getEffectiveDeployCost } from '../game/engine';
 import { cardDefinitionOf } from '../components/cards/CardView';
 import { UnitView } from '../components/battle/UnitView';
 import type { UnitHighlight } from '../components/battle/UnitView';
@@ -1313,6 +1314,10 @@ export function BattleView({ snapshot, controller, onDispatch, humanPlayer = nul
       canDirectPlay,
     });
 
+    const cardCost =
+      cardDef?.card_type === 'operator'
+        ? getEffectiveDeployCost(state, actor, cardDef.cost).finalCost
+        : (cardDef?.cost ?? 0);
     let statusText = '松手返回手牌区（取消操作）';
     if (resolution.kind === 'slot') {
       if (resolution.slot.isValidDeploy) {
@@ -1322,13 +1327,13 @@ export function BattleView({ snapshot, controller, onDispatch, humanPlayer = nul
           resolution.slot.position,
           resolution.slot.slotIndex ?? 1,
         );
-        statusText = `松手部署${isFacilityCard ? '设施' : ''} · ${cellLabel} (-${cardDef?.cost ?? 0} CP)`;
+        statusText = `松手部署${isFacilityCard ? '设施' : ''} · ${cellLabel} (-${cardCost} CP)`;
       } else {
         const targetDef = resolution.slot.unitId ? cardDefinitionOf(state, resolution.slot.unitId) : undefined;
         statusText = `松手施放 · 目标【${targetDef?.card_name_zh ?? '单位'}】`;
       }
     } else if (resolution.kind === 'direct_play') {
-      statusText = `松手直接施放 · ${cardDef?.card_name_zh ?? '战术指令'} (-${cardDef?.cost ?? 0} CP)`;
+      statusText = `松手直接施放 · ${cardDef?.card_name_zh ?? '战术指令'} (-${cardCost} CP)`;
     } else if (resolution.kind === 'invalid_slot') {
       if (cardDef?.card_type === 'operator' || isFacilityCard) {
         statusText =
@@ -1818,7 +1823,7 @@ export function BattleView({ snapshot, controller, onDispatch, humanPlayer = nul
                     {isMoveDestSlot
                       ? posName
                       : (isTouchLockedSlot || isSlotHovered) && activeHandDef
-                        ? `-${activeHandDef.cost} CP · ${posName}`
+                        ? `-${activeHandDef.card_type === 'operator' ? getEffectiveDeployCost(state, actor, activeHandDef.cost).finalCost : activeHandDef.cost} CP · ${posName}`
                         : posName}
                   </span>
                 </div>
@@ -2024,7 +2029,11 @@ export function BattleView({ snapshot, controller, onDispatch, humanPlayer = nul
                 selectedDeployActions.length > 0 || selectedFacilityActions.length > 0 ? (
                   <span className="text-slate-200">
                     {' '}· {isMobile ? (useSideRail ? '左拖或点黄格部署' : '上拖或点黄格部署') : '点黄格部署'}
-                    {activeHandIsFacility ? '设施' : ''}（{selectedDefinition?.cost ?? 0} CP）
+                    {activeHandIsFacility ? '设施' : ''}（
+                    {selectedDefinition?.card_type === 'operator'
+                      ? getEffectiveDeployCost(state, actor, selectedDefinition.cost).finalCost
+                      : (selectedDefinition?.cost ?? 0)}{' '}
+                    CP）
                     {selectedHealRangeLabel && (
                       <span className="text-emerald-300 ml-1.5">· ✚ 治疗范围：{selectedHealRangeLabel}</span>
                     )}
@@ -2387,9 +2396,9 @@ export function BattleView({ snapshot, controller, onDispatch, humanPlayer = nul
                   ◀ 收起
                 </Button>
               }
-              className="flex-1 border-0 flex flex-col overflow-hidden"
+              className="flex-1 min-h-0 border-0 flex flex-col overflow-hidden"
             >
-              <div className="flex-1 overflow-y-auto p-2">
+              <div className="flex-1 min-h-0 flex flex-col p-2 overflow-hidden">
                 <LogView history={snapshot.logHistory} state={snapshot.state} viewerPlayer={humanPlayer} />
               </div>
             </Panel>
@@ -2703,7 +2712,9 @@ export function BattleView({ snapshot, controller, onDispatch, humanPlayer = nul
           codeName="SYS.LOG"
           maxHeight={isLandscape ? 'max-h-[92dvh]' : 'max-h-[85dvh]'}
         >
-          <LogView history={snapshot.logHistory} state={snapshot.state} viewerPlayer={humanPlayer} />
+          <div className="h-[62dvh] min-h-[260px] flex flex-col overflow-hidden">
+            <LogView history={snapshot.logHistory} state={snapshot.state} viewerPlayer={humanPlayer} />
+          </div>
         </BottomSheet>
       )}
 
@@ -2792,17 +2803,25 @@ export function BattleView({ snapshot, controller, onDispatch, humanPlayer = nul
         </div>
       )}
       {/* 11. 移动端触控拖拽悬浮预览、瞄准虚线与磁吸准星 */}
-      {touchDragState && cardDefinitionOf(state, touchDragState.cardId) && (
-        <CardTouchDragOverlay
-          definition={cardDefinitionOf(state, touchDragState.cardId)!}
-          pointer={touchDragState.pointer}
-          aimPoint={touchDragState.aimPoint}
-          resolution={touchDragState.resolution}
-          statusText={touchDragState.statusText}
-          viewportWidth={typeof window !== 'undefined' ? window.innerWidth : width}
-          viewportHeight={typeof window !== 'undefined' ? window.innerHeight : height}
-        />
-      )}
+      {touchDragState && cardDefinitionOf(state, touchDragState.cardId) && (() => {
+        const dragDef = cardDefinitionOf(state, touchDragState.cardId)!;
+        const dragEffectiveCost =
+          dragDef.card_type === 'operator'
+            ? getEffectiveDeployCost(state, actor, dragDef.cost).finalCost
+            : dragDef.cost;
+        return (
+          <CardTouchDragOverlay
+            definition={dragDef}
+            effectiveCost={dragEffectiveCost}
+            pointer={touchDragState.pointer}
+            aimPoint={touchDragState.aimPoint}
+            resolution={touchDragState.resolution}
+            statusText={touchDragState.statusText}
+            viewportWidth={typeof window !== 'undefined' ? window.innerWidth : width}
+            viewportHeight={typeof window !== 'undefined' ? window.innerHeight : height}
+          />
+        );
+      })()}
 
       {activeEmote && (
         <EmoteToastBanner

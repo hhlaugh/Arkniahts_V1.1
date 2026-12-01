@@ -235,7 +235,7 @@ export function createInitialGameState(options: InitialGameOptions): GameState {
     turn_start_prepared: false,
   };
 
-  for (const playerId of PLAYER_IDS) state = drawCards(state, playerId, OPENING_HAND_SIZE).state;
+  for (const playerId of PLAYER_IDS) state = drawCards(state, playerId, OPENING_HAND_SIZE, { log: false }).state;
   return state;
 }
 
@@ -258,7 +258,7 @@ export function mulligan(
   const remainingHand = player.hand.filter((id) => !selected.has(id));
   const basePlayer = { ...player, hand: remainingHand };
   let nextState = setPlayer(state, playerId, basePlayer);
-  const replacementDraw = drawCards(nextState, playerId, selectedCardInstanceIds.length);
+  const replacementDraw = drawCards(nextState, playerId, selectedCardInstanceIds.length, { log: false });
   nextState = replacementDraw.state;
   const updatedPlayer = nextState.players[playerId];
   const shuffled = shuffleDeck([...updatedPlayer.deck, ...selectedCardInstanceIds], nextState.random_state, randomSource);
@@ -338,7 +338,7 @@ function hasActiveLogisticsStation(state: GameState, playerId: PlayerId): boolea
   });
 }
 
-function getEffectiveDeployCost(
+export function getEffectiveDeployCost(
   state: GameState,
   actorId: PlayerId,
   baseCost: number,
@@ -450,6 +450,18 @@ function deployOperator(
   nextState = setInstances(nextState, { [cardInstanceId]: deployed });
 
   const cellDesc = formatCellLabel(nextState.board_profile, canonicalLane, position, slotIndex);
+  const discountDetails: string[] = [];
+  if (finalCost < definition.cost) {
+    discountDetails.push(`基础费用：${definition.cost} CP → 实付 ${finalCost} CP`);
+    for (const d of player.next_deploy_discounts) {
+      if (d.expires_player === actorId) {
+        discountDetails.push(`减费来源：【${d.source}】(-${d.amount} CP)`);
+      }
+    }
+    if (logisticsUsed) {
+      discountDetails.push('减费来源：设施【后勤调度台】(-1 CP)');
+    }
+  }
   nextState = addCombatLog(nextState, {
     type: 'unit_deployed',
     source_instance_id: cardInstanceId,
@@ -461,6 +473,8 @@ function deployOperator(
     amount: finalCost,
     action_type: 'deploy',
     detail: `${playerLabel(actorId)} 部署了【${definition.card_name_zh}】于 [${cellDesc}]（消耗 ${finalCost} CP${finalCost < definition.cost ? `，原价 ${definition.cost}` : ''}）。`,
+    hover_detail: discountDetails.length > 0 ? discountDetails.join('；') : undefined,
+    detail_items: discountDetails.length > 0 ? discountDetails : undefined,
   });
 
   if (triggersAssault) {
@@ -474,6 +488,8 @@ function deployOperator(
       target_name: definition.card_name_zh,
       action_type: 'assault',
       detail: `${playerLabel(actorId)} 后手首个干员【${definition.card_name_zh}】获得【突击】，本回合可直接参与交锋。`,
+      hover_detail: '后手首回合首个部署干员获得【突击】，可在部署当回合参与交锋',
+      detail_items: ['来源：后手首部署突击规则', '效果：部署当回合即可参与交锋'],
     });
   }
 
@@ -483,15 +499,25 @@ function deployOperator(
       source_player_id: actorId,
       source_name: '后勤调度台',
       action_type: 'deploy_discount',
+      trigger_phase: 'facility',
       amount: 1,
       detail: `${playerLabel(actorId)}【后勤调度台】触发，本次部署费用 -1 CP。`,
+      hover_detail: '设施【后勤调度台】：每回合首次部署干员费用 -1 CP',
+      detail_items: ['来源：设施【后勤调度台】', '效果：本回合首次部署费用 -1 CP'],
     });
   }
 
   // V1.1 skill_effects on_deploy
   if (definition.skill_effects && definition.skill_effects.length > 0) {
     nextState = triggerUnitEventBlocks(nextState, cardInstanceId, 'on_deploy', {
-      onDrawCards: (s, pid, count) => drawCards(s, pid, count).state,
+      onDrawCards: (s, pid, count, meta) =>
+        drawCards(s, pid, count, {
+          log: true,
+          sourceId: meta?.sourceId ?? cardInstanceId,
+          sourceName: meta?.sourceName ?? definition.card_name_zh,
+          actionType: 'battlecry_draw',
+          triggerPhase: meta?.triggerPhase ?? 'on_deploy',
+        }).state,
     }).state;
   } else if (definition.effect_trigger === 'on_deploy' && definition.effect_json?.actions?.length) {
     // 兼容旧测试夹具中未填写 skill_effects 的干员
@@ -725,6 +751,7 @@ function playFacilityCard(
     facility_ids: [...p.facility_ids, cardInstanceId],
   }));
   next = setInstances(next, { [cardInstanceId]: placedFacility });
+  const facCellLabel = formatCellLabel(next.board_profile, laneId, pos, slotIdx);
   next = addCombatLog(next, {
     type: 'facility_deployed',
     source_instance_id: cardInstanceId,
@@ -734,7 +761,10 @@ function playFacilityCard(
     position: pos,
     slot_index: slotIdx,
     amount: definition.cost,
-    detail: `${playerLabel(actorId)} 部署了设施【${definition.card_name_zh}】于 [${formatCellLabel(next.board_profile, laneId, pos, slotIdx)}]（${facilityHp} HP，每回合自身扣除 1 HP）。`,
+    trigger_phase: 'facility',
+    detail: `${playerLabel(actorId)} 部署了设施【${definition.card_name_zh}】于 [${facCellLabel}]（${facilityHp} HP，每回合自身扣除 1 HP）。`,
+    hover_detail: `部署位置：[${facCellLabel}]；初始耐久 ${facilityHp} HP（每回合开始维护 -1 HP）`,
+    detail_items: [`部署位置：[${facCellLabel}]`, `设施耐久：${facilityHp} HP（每回合开始损耗 1 HP）`],
   });
 
   if (definition.skill_effects?.some((b) => b.trigger === 'on_deploy')) {
@@ -796,6 +826,7 @@ function playCard(
     slot_index: null,
   }));
 
+  const rulesTextZh = (definition as { readonly rules_text_zh?: string }).rules_text_zh;
   next = addCombatLog(next, {
     type: 'effect_triggered',
     source_instance_id: cardInstanceId,
@@ -803,8 +834,11 @@ function playCard(
     source_player_id: actorId,
     source_name: definition.card_name_zh,
     action_type: definition.card_type === 'support' ? 'play_equipment' : 'play_tactic',
+    trigger_phase: definition.card_type === 'support' ? 'equipment' : 'on_play',
     amount: definition.cost,
     detail: `${playerLabel(actorId)} 使用了${definition.card_type === 'support' ? '支援卡' : '战术卡'}【${definition.card_name_zh}】（消耗 ${definition.cost} CP）。`,
+    hover_detail: rulesTextZh || undefined,
+    detail_items: rulesTextZh ? [`效果说明：${rulesTextZh}`] : undefined,
   });
 
   const blocks = definition.skill_effects ?? definition.effect_json?.v1_1_blocks ?? [];
@@ -815,6 +849,7 @@ function playCard(
       sourceName: definition.card_name_zh,
       actorId,
       triggerName: 'on_play',
+      triggerPhase: definition.card_type === 'support' ? 'equipment' : 'on_play',
       selectedTargetId: action.target_instance_id,
       secondaryTargetId: action.secondary_target_instance_id,
       selectedLane: action.target_lane,
@@ -823,7 +858,14 @@ function playCard(
       selectedSlotIndex: action.target_slot_index,
       onImmediateAttack: (s, uid, focusBonus, consume) =>
         executeImmediateAttackForUnit(s, uid, focusBonus, consume, { noRetaliationIfDefeated: true }),
-      onDrawCards: (s, pid, count) => drawCards(s, pid, count).state,
+      onDrawCards: (s, pid, count, meta) =>
+        drawCards(s, pid, count, {
+          log: true,
+          sourceId: meta?.sourceId ?? cardInstanceId,
+          sourceName: meta?.sourceName ?? definition.card_name_zh,
+          actionType: definition.card_type === 'support' ? 'support_draw' : 'tactic_draw',
+          triggerPhase: meta?.triggerPhase ?? 'on_play',
+        }).state,
     });
     next = res.state;
   }
@@ -928,7 +970,11 @@ function resolveTurnStart(state: GameState): GameState {
   next = { ...next, phase: 'turn_start', turn_start_prepared: true, state_version: next.state_version + 1 };
 
   // 2. 回合开始抽 1 张牌
-  next = drawCards(next, playerId, 1).state;
+  next = drawCards(next, playerId, 1, {
+    log: true,
+    actionType: 'turn_start_draw',
+    triggerPhase: 'turn_start',
+  }).state;
   if (next.winner) {
     return { ...next, phase: 'finished', turn_start_prepared: false };
   }
@@ -954,7 +1000,15 @@ function resolveTurnStart(state: GameState): GameState {
           actorId: playerId,
           sourceLane: live.lane,
           triggerName: 'turn_start',
-          onDrawCards: (s, pid, count) => drawCards(s, pid, count).state,
+          triggerPhase: getEntityKind(next, live) === 'facility' ? 'facility' : 'turn_start',
+          onDrawCards: (s, pid, count, meta) =>
+            drawCards(s, pid, count, {
+              log: true,
+              sourceId: meta?.sourceId ?? live.card_instance_id,
+              sourceName: meta?.sourceName ?? entityName(s, live),
+              actionType: 'effect_draw',
+              triggerPhase: meta?.triggerPhase ?? 'turn_start',
+            }).state,
         }).state;
         if (next.winner) {
           return { ...next, phase: 'finished', turn_start_prepared: false };
@@ -979,6 +1033,7 @@ function resolveTurnStart(state: GameState): GameState {
           actorId: playerId,
           sourceLane: live.lane,
           triggerName: 'turn_start',
+          triggerPhase: 'turn_start',
         }).state;
       }
     }
@@ -1025,7 +1080,15 @@ function resolveTurnStart(state: GameState): GameState {
         actorId: playerId,
         sourceLane: live.lane,
         triggerName: 'turn_start',
-        onDrawCards: (s, pid, count) => drawCards(s, pid, count).state,
+        triggerPhase: getEntityKind(next, live) === 'facility' ? 'facility' : 'turn_start',
+        onDrawCards: (s, pid, count, meta) =>
+          drawCards(s, pid, count, {
+            log: true,
+            sourceId: meta?.sourceId ?? live.card_instance_id,
+            sourceName: meta?.sourceName ?? entityName(s, live),
+            actionType: 'effect_draw',
+            triggerPhase: meta?.triggerPhase ?? 'turn_start',
+          }).state,
       }).state;
     }
   }
@@ -1049,17 +1112,21 @@ function resolveTurnStart(state: GameState): GameState {
         remaining_turns: nextHp,
       },
     }));
+    const facName = entityName(next, fac);
     next = addCombatLog(next, {
       type: 'damage_resolved',
       source_instance_id: facId,
       target_instance_id: facId,
       source_player_id: playerId,
       target_player_id: playerId,
-      source_name: entityName(next, fac),
-      target_name: entityName(next, fac),
+      source_name: facName,
+      target_name: facName,
       amount: 1,
       action_type: 'facility_self_hp_loss',
-      detail: `${playerLabel(playerId)} 的设施【${entityName(next, fac)}】回合维护扣除自身 1 点 HP（剩余 ${nextHp} HP）。`,
+      trigger_phase: 'facility',
+      detail: `${playerLabel(playerId)} 的设施【${facName}】回合维护扣除自身 1 点 HP（剩余 ${nextHp} HP）。`,
+      hover_detail: `设施寿命损耗：${fac.operator_combat.current_hp} → ${nextHp} HP`,
+      detail_items: [`设施：【${facName}】`, `寿命损耗：${fac.operator_combat.current_hp} → ${nextHp} HP`],
     });
     if (nextHp <= 0) {
       next = removeEntityByDefeatOrDestroy(next, facId, {
@@ -1145,6 +1212,8 @@ function resolvePendingChoice(
         return { ok: false, value: state, reason: '必须从手牌中选择一张卡牌弃置。' };
       }
       const discardedDef = defOf(next, next.card_instances[discardId]);
+      const discardedName = discardedDef?.card_name_zh ?? discardId;
+      const srcName = entityName(next, source);
       next = updatePlayer(next, actorId, (p) => ({
         ...p,
         hand: p.hand.filter((id) => id !== discardId),
@@ -1152,13 +1221,18 @@ function resolvePendingChoice(
       }));
       next = updateInstance(next, discardId, (c) => ({ ...c, zone: 'discard' }));
       next = addCombatLog(next, {
-        type: 'effect_triggered',
+        type: 'cards_discarded',
         source_instance_id: sourceId,
         target_instance_id: discardId,
         source_player_id: actorId,
-        source_name: entityName(next, source),
-        target_name: discardedDef?.card_name_zh,
-        detail: `${playerLabel(actorId)}【${entityName(next, source)}】弃置了手牌【${discardedDef?.card_name_zh ?? discardId}】。`,
+        target_player_id: actorId,
+        source_name: srcName,
+        target_name: discardedName,
+        amount: 1,
+        action_type: 'effect_discard',
+        detail: `${playerLabel(actorId)}【${srcName}】弃置了手牌【${discardedName}】。`,
+        hover_detail: `效果来源：【${srcName}】；弃置手牌：【${discardedName}】`,
+        detail_items: [`来源：【${srcName}】`, `弃置手牌：【${discardedName}】`],
       });
     }
   }

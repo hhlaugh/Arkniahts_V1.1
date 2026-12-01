@@ -20,6 +20,8 @@ import {
   CardPreviewPopover,
 } from './CardPreviewPopover';
 import { PlayerHandDock } from './PlayerHandDock';
+import { CardView } from '../cards/CardView';
+import { CardFrame } from '../cards/CardFrame';
 import { TacticalDetailPanel } from './TacticalDetailPanel';
 import { TacticalBattleHud, getTurnPhaseDisplay } from './TacticalBattleHud';
 import { KeywordGlossary } from '../cards/KeywordGlossary';
@@ -1318,13 +1320,14 @@ describe('Phase 5: 桌面与移动端交互体验测试', () => {
     }
   });
 
-  it('无目标手牌双击直发 + 战术分析抽一弃一明确提示与手牌高亮 + 推进行动敌方半区跨路目标', () => {
+  it('无目标手牌双击直发 + 战术分析一费抽一张不触发弃牌 + 手牌弃置高亮UI + 推进行动敌方半区跨路目标', () => {
     const baseState = createActionPhaseState(909);
     const actor = baseState.active_player_id;
     const enemy = actor === 'player_a' ? 'player_b' : 'player_a';
 
-    // 1. 构造手牌包含「战术分析」(DEMO-TAC-V2-021)、「紧急治疗」(需指定目标) 与 1 名干员
+    // 1. 构造手牌包含「战术分析」(DEMO-TAC-V2-021) 与 1 名干员
     const tacDef = DEMO_CARDS.find((c) => c.card_id === ('DEMO-TAC-V2-021' as CardId))!;
+    expect(tacDef.cost).toBe(1);
     const tacInstId = 'tac-analysis-1' as CardInstanceId;
     const extraOpId =
       baseState.players[actor].hand.find(
@@ -1363,35 +1366,43 @@ describe('Phase 5: 桌面与移动端交互体验测试', () => {
     // 需要指定目标的干员/卡牌不应误触发双击直发
     expect(findDirectPlayAction(legal, extraOpId)).toBeUndefined();
 
-    // 2. 打出「战术分析」后产生 choose_discard 待决选择，PlayerHandDock 必须显式提示且手牌保持可点击高亮
+    // 2. 打出「战术分析」后直接抽 1 张牌（花费 1 CP），不再产生 choose_discard 卡手待决选择
+    const handCountBefore = stagedState.players[actor].hand.length;
+    const costBefore = stagedState.players[actor].cost;
     const afterPlay = reduceGameAction(stagedState, actor, directTac!);
     expect(afterPlay.ok).toBe(true);
-    const pendingState = afterPlay.value;
-    expect(pendingState.pending_effect_choices[0]?.effect).toBe('choose_discard');
+    const nextState = afterPlay.value;
+    expect(nextState.pending_effect_choices).toHaveLength(0);
+    expect(nextState.players[actor].cost).toBe(costBefore - 1);
+    // 手牌数量：打出 1 张消耗掉 tacInstId (-1)，抽 1 张 (+1)，净变化为 0
+    expect(nextState.players[actor].hand.length).toBe(handCountBefore);
 
-    const promptText = getPendingChoicePromptText(pendingState, pendingState.pending_effect_choices[0]);
-    expect(promptText).toContain('战术分析');
+    // 3. PlayerHandDock 显式弃置高亮UI验证（使用合成待决弃牌状态）
+    const syntheticDiscardChoice = {
+      choice_id: 'synthetic-discard-1',
+      player_id: actor,
+      source_instance_id: extraOpId,
+      effect: 'choose_discard' as const,
+      amount: 1,
+    };
+    const syntheticPendingState: GameState = {
+      ...stagedState,
+      pending_effect_choices: [syntheticDiscardChoice],
+    };
+    const promptText = getPendingChoicePromptText(syntheticPendingState, syntheticDiscardChoice);
     expect(promptText).toContain('弃置');
 
-    const pendingLegal = enumerateLegalActions(pendingState, actor);
-    const discardCandidates = new Set(
-      pendingLegal
-        .filter((a): a is Extract<typeof a, { type: 'resolve_pending_choice' }> => a.type === 'resolve_pending_choice')
-        .map((a) => a.target_instance_id)
-        .filter((id): id is CardInstanceId => id !== undefined),
-    );
-    expect(discardCandidates.size).toBe(pendingState.players[actor].hand.length);
-
+    const discardCandidates = new Set<CardInstanceId>([tacInstId, extraOpId]);
     for (const layoutMode of ['bottom', 'side-rail'] as const) {
       const dockHtml = renderToString(
         <PlayerHandDock
-          state={pendingState}
+          state={syntheticPendingState}
           bottomPlayer={actor}
           actor={actor}
           canAct
           isActionPhase
           hasPending
-          pendingChoice={pendingState.pending_effect_choices[0]}
+          pendingChoice={syntheticDiscardChoice}
           pendingPromptText={promptText}
           discardCandidateIds={discardCandidates}
           isHotseat={false}
@@ -1414,7 +1425,7 @@ describe('Phase 5: 桌面与移动端交互体验测试', () => {
       expect(dockHtml).toContain('data-interactive="true"');
     }
 
-    // 3. 推进行动 (DEMO-TAC-V2-016): 目标在敌方前排时必须能选到敌方相邻路线
+    // 4. 推进行动 (DEMO-TAC-V2-016): 目标在敌方前排时必须能选到敌方相邻路线
     const pushDef = DEMO_CARDS.find((c) => c.card_id === ('DEMO-TAC-V2-016' as CardId))!;
     const pushId = 'tac-push-1' as CardInstanceId;
     const enemyOpInst = Object.values(stagedState.card_instances).find(
@@ -1468,5 +1479,289 @@ describe('Phase 5: 桌面与移动端交互体验测试', () => {
           a.target_lane === 'L2',
       ),
     ).toBe(true);
+  });
+
+  it('空降部署减费后，手牌卡面与悬停详情 UI 必须同步显示折后费用与原价删除线', () => {
+    const baseState = createActionPhaseState(915);
+    const actor = baseState.active_player_id;
+    const airdropDef = DEMO_CARDS.find((c) => c.card_id === ('DEMO-TAC-V2-002' as CardId))!;
+    const opDef = DEMO_CARDS.find((c) => c.card_type === 'operator' && c.cost >= 3)!;
+
+    const airdropId = 'tac-airdrop-ui' as CardInstanceId;
+    const opId = 'op-discount-ui' as CardInstanceId;
+    const stagedState: GameState = {
+      ...baseState,
+      card_definitions: {
+        ...baseState.card_definitions,
+        [airdropDef.card_id]: airdropDef,
+        [opDef.card_id]: opDef,
+      },
+      card_instances: {
+        ...baseState.card_instances,
+        [airdropId]: {
+          card_instance_id: airdropId,
+          card_id: airdropDef.card_id,
+          owner_id: actor,
+          controller_id: actor,
+          zone: 'hand',
+          board_half: null,
+          lane: null,
+          position: null,
+          slot_index: null,
+        },
+        [opId]: {
+          card_instance_id: opId,
+          card_id: opDef.card_id,
+          owner_id: actor,
+          controller_id: actor,
+          zone: 'hand',
+          board_half: null,
+          lane: null,
+          position: null,
+          slot_index: null,
+        },
+      },
+      players: {
+        ...baseState.players,
+        [actor]: {
+          ...baseState.players[actor],
+          cost: 6 as Cost,
+          hand: [airdropId, opId],
+        },
+      },
+    };
+
+    const played = reduceGameAction(stagedState, actor, {
+      type: 'play_card',
+      card_instance_id: airdropId,
+    });
+    expect(played.ok).toBe(true);
+    const discountedState = played.value;
+    const expectedDiscountedCost = Math.max(0, opDef.cost - 2);
+
+    const cardHtml = renderToString(
+      <CardView state={discountedState} instanceId={opId} interactive />,
+    ).replace(/<!-- -->/g, '');
+    expect(cardHtml).toContain(`data-effective-cost="${expectedDiscountedCost}"`);
+    expect(cardHtml).toContain('data-discounted="true"');
+    expect(cardHtml).toContain('data-testid="card-dp-badge"');
+    expect(cardHtml).toContain(`>${expectedDiscountedCost}<`);
+    expect(cardHtml).toContain('line-through');
+
+    const popoverHtml = renderToString(
+      <CardPreviewPopover
+        state={discountedState}
+        hovered={{
+          instanceId: opId,
+          rect: { left: 200, top: 620, right: 316, bottom: 774, width: 116, height: 154 },
+        }}
+      />,
+    ).replace(/<!-- -->/g, '');
+    expect(popoverHtml).toContain('data-testid="card-cost-badge"');
+    expect(popoverHtml).toContain(`data-effective-cost="${expectedDiscountedCost}"`);
+    expect(popoverHtml).toContain('>CP</span>');
+    expect(popoverHtml).toContain(`>${expectedDiscountedCost}<`);
+    expect(popoverHtml).toContain('line-through');
+    expect(popoverHtml).toContain(`>${opDef.cost}<`);
+  });
+
+  it('再部署冷却中的手牌渲染冷却遮罩、保持 disabled 态（即使选中）且禁用拖拽', () => {
+    const baseState = createActionPhaseState(916);
+    const actor = baseState.active_player_id;
+    const opDef = DEMO_CARDS.find((c) => c.card_type === 'operator')!;
+    const cdOpId = 'op-cd-ui' as CardInstanceId;
+    const cdState: GameState = {
+      ...baseState,
+      card_definitions: { ...baseState.card_definitions, [opDef.card_id]: opDef },
+      card_instances: {
+        ...baseState.card_instances,
+        [cdOpId]: {
+          card_instance_id: cdOpId,
+          card_id: opDef.card_id,
+          owner_id: actor,
+          controller_id: actor,
+          zone: 'hand',
+          board_half: null,
+          lane: null,
+          position: null,
+          slot_index: null,
+          operator_lifecycle: {
+            redeploy_cd_remaining: 2,
+            has_deployed_before: true,
+          },
+        },
+      },
+      players: {
+        ...baseState.players,
+        [actor]: {
+          ...baseState.players[actor],
+          cost: 10 as Cost,
+          hand: [cdOpId],
+        },
+      },
+    };
+
+    const cardHtml = renderToString(
+      <CardView state={cdState} instanceId={cdOpId} interactive selected draggable />,
+    ).replace(/<!-- -->/g, '');
+    expect(cardHtml).toContain('data-testid="redeploy-cd-overlay"');
+    expect(cardHtml).toContain('再部署冷却');
+    expect(cardHtml).toContain('2 回合后可用');
+    expect(cardHtml).toContain('data-redeploy-cd="2"');
+    expect(cardHtml).toContain('data-state="disabled"');
+    expect(cardHtml).toContain('draggable="false"');
+
+    const directFrameHtml = renderToString(
+      <CardFrame
+        cardId={opDef.card_id}
+        definition={opDef}
+        redeployCd={3}
+        selected
+        draggable
+        interactive
+      />,
+    ).replace(/<!-- -->/g, '');
+    expect(directFrameHtml).toContain('data-state="disabled"');
+    expect(directFrameHtml).toContain('draggable="false"');
+    expect(directFrameHtml).toContain('data-testid="redeploy-cd-overlay"');
+    expect(directFrameHtml).toContain('3 回合后可用');
+  });
+
+  it('附着装备名称在 CardFrame、TacticalDetailPanel、CardPreviewPopover 与 UnitView（含召唤物）上均正确展示', () => {
+    const baseState = createActionPhaseState(920);
+    const actor = baseState.active_player_id;
+    const opDef = DEMO_CARDS.find((c) => c.card_type === 'operator')!;
+    const eqDef = DEMO_CARDS.find((c) => c.card_id === ('DEMO-SUP-V2-011' as CardId))!;
+
+    const unitId = 'op-equipped-ui' as CardInstanceId;
+    const summonId = 'summon-equipped-ui' as CardInstanceId;
+    const eqInstId = 'eq-inst-ui' as CardInstanceId;
+
+    const eqState: GameState = {
+      ...baseState,
+      card_definitions: {
+        ...baseState.card_definitions,
+        [opDef.card_id]: opDef,
+        [eqDef.card_id]: eqDef,
+      },
+      card_instances: {
+        ...baseState.card_instances,
+        [eqInstId]: {
+          card_instance_id: eqInstId,
+          card_id: eqDef.card_id,
+          owner_id: actor,
+          controller_id: actor,
+          zone: 'board',
+          board_half: null,
+          lane: null,
+          position: null,
+          slot_index: null,
+        },
+        [unitId]: {
+          card_instance_id: unitId,
+          card_id: opDef.card_id,
+          owner_id: actor,
+          controller_id: actor,
+          zone: 'board',
+          board_half: actor,
+          lane: 'L1',
+          position: 'front',
+          slot_index: 1,
+          operator_combat: {
+            current_hp: (opDef.hp ?? 4) as HpValue,
+            current_atk_modifiers: [],
+            current_sp: 0 as SpValue,
+            shield: 0,
+            statuses: [],
+            equipment_ids: [eqInstId],
+            equipped_package: {
+              card_id: eqDef.card_id,
+              card_name_zh: eqDef.card_name_zh,
+              effect_id: 'eq-test',
+              modifiers: [{ stat: 'attack', amount: 1 }],
+              triggers: [],
+            },
+          },
+        },
+        [summonId]: {
+          card_instance_id: summonId,
+          card_id: opDef.card_id,
+          owner_id: actor,
+          controller_id: actor,
+          entity_kind: 'summon',
+          zone: 'board',
+          board_half: actor,
+          lane: 'L2',
+          position: 'front',
+          slot_index: 1,
+          summon_state: {
+            token_id: 'meebo',
+            source_instance_id: unitId,
+            atk: 2,
+            max_hp: 2,
+            attack_type: 'melee',
+            damage_type: 'physical',
+            taunt_scope: 'none',
+            recallable_by_controller: true,
+          },
+          operator_combat: {
+            current_hp: 2 as HpValue,
+            current_atk_modifiers: [],
+            current_sp: 0 as SpValue,
+            shield: 0,
+            statuses: [],
+            equipment_ids: [eqInstId],
+            equipped_package: null,
+          },
+        },
+      },
+    };
+
+    const frameHtml = renderToString(
+      <CardFrame cardId={opDef.card_id} definition={opDef} variant="preview" equippedName={eqDef.card_name_zh} />,
+    ).replace(/<!-- -->/g, '');
+    expect(frameHtml).toContain('data-testid="card-frame-equipped"');
+    expect(frameHtml).toContain(`装备：${eqDef.card_name_zh}`);
+
+    const detailHtml = renderToString(
+      <TacticalDetailPanel
+        state={eqState}
+        selection={unitId}
+        onDeselect={() => {}}
+        canAct
+        isActionPhase
+        hasPending={false}
+        legalActions={[]}
+        onDispatch={() => {}}
+      />,
+    ).replace(/<!-- -->/g, '');
+    expect(detailHtml).toContain('data-testid="card-frame-equipped"');
+    expect(detailHtml).toContain(eqDef.card_name_zh);
+    expect(detailHtml).toContain('🔧 已附着装备');
+
+    const popoverHtml = renderToString(
+      <CardPreviewPopover
+        state={eqState}
+        hovered={{
+          instanceId: unitId,
+          rect: { left: 300, top: 400, right: 420, bottom: 500, width: 120, height: 100 },
+        }}
+      />,
+    ).replace(/<!-- -->/g, '');
+    expect(popoverHtml).toContain('data-testid="card-equipped-badge"');
+    expect(popoverHtml).toContain(`🔧 已附着装备：${eqDef.card_name_zh}`);
+    expect(popoverHtml).toContain('攻击 +1');
+
+    const unitHtml = renderToString(
+      <UnitView state={eqState} instance={eqState.card_instances[unitId]} highlight="none" />,
+    ).replace(/<!-- -->/g, '');
+    expect(unitHtml).toContain('data-testid="unit-equipped-name"');
+    expect(unitHtml).toContain(`🔧 ${eqDef.card_name_zh}`);
+
+    const summonWithEqHtml = renderToString(
+      <UnitView state={eqState} instance={eqState.card_instances[summonId]} highlight="none" />,
+    ).replace(/<!-- -->/g, '');
+    expect(summonWithEqHtml).toContain('data-testid="unit-equipped-name"');
+    expect(summonWithEqHtml).toContain(`🔧 ${eqDef.card_name_zh}`);
   });
 });

@@ -21,6 +21,7 @@ import {
 import {
   canEntityPerformBasicAttack,
   canTriggerOwnEffects,
+  getContinuousTraitAtkBonus,
   getEffectiveAttackProfile,
   getEligibleLanes,
   getEntityKind,
@@ -115,14 +116,97 @@ function countAttackDebuffPenalty(attacker: CardInstance): number {
   return penalty;
 }
 
+function buildAttackerModifierBreakdown(
+  state: GameState,
+  attacker: CardInstance,
+  opts: {
+    readonly extraBeforeAttackDetails?: readonly string[];
+    readonly focusFireBonus: number;
+    readonly immediateFocusFireBonus?: number;
+    readonly finalFirstHitDamage: number;
+    readonly damageType: 'physical' | 'arts';
+    readonly pattern?: string;
+    readonly hitCount?: number;
+    readonly hitDamage?: number;
+  },
+): string[] {
+  const lines: string[] = [];
+  const combat = attacker.operator_combat;
+  const def = defOf(state, attacker);
+  const kind = getEntityKind(state, attacker);
+  const baseAtk = kind === 'summon' ? (attacker.summon_state?.atk ?? 0) : (def?.atk ?? 0);
+  lines.push(`基础攻击力：${baseAtk}`);
+
+  const permBonus = combat?.permanent_atk_bonus ?? 0;
+  if (permBonus !== 0) {
+    lines.push(`永久强化（鼓舞/成长）：${permBonus >= 0 ? '+' : ''}${permBonus}`);
+  }
+
+  const modSum = (combat?.current_atk_modifiers ?? []).reduce((acc, v) => acc + v, 0);
+  if (modSum !== 0) {
+    lines.push(`常驻修正：${modSum >= 0 ? '+' : ''}${modSum}`);
+  }
+
+  if (combat?.equipped_package) {
+    const eqAtk = combat.equipped_package.modifiers
+      .filter((m) => m.stat === 'attack')
+      .reduce((acc, m) => acc + (m.amount ?? 0), 0);
+    if (eqAtk !== 0) {
+      lines.push(`装备【${combat.equipped_package.card_name_zh}】：${eqAtk >= 0 ? '+' : ''}${eqAtk}`);
+    }
+  }
+
+  for (const mod of combat?.temp_modifiers ?? []) {
+    if (mod.kind === 'stat' && mod.stat === 'attack' && mod.amount) {
+      const sign = mod.amount >= 0 ? '+' : '';
+      lines.push(`临时增益${mod.source_name ? `【${mod.source_name}】` : ''}：${sign}${mod.amount}`);
+    }
+  }
+
+  const continuousBonus = getContinuousTraitAtkBonus(state, attacker);
+  if (continuousBonus !== 0) {
+    lines.push(`固有特性加成：+${continuousBonus}`);
+  }
+
+  if (opts.focusFireBonus > 0) {
+    const focusModNames = (combat?.temp_modifiers ?? [])
+      .filter((m) => m.kind === 'focus_fire' && (m.amount ?? 0) > 0 && m.source_name)
+      .map((m) => `【${m.source_name}】`);
+    const srcLabel =
+      focusModNames.length > 0
+        ? focusModNames.join('、')
+        : opts.immediateFocusFireBonus
+          ? '【先发制人】'
+          : '';
+    lines.push(`首击/标记增伤${srcLabel}：+${opts.focusFireBonus}`);
+  }
+
+  for (const note of opts.extraBeforeAttackDetails ?? []) {
+    if (!lines.includes(note)) lines.push(note);
+  }
+
+  if (hasStatus(attacker, 'suppressed')) lines.push('减益【压制】：攻击力 -1');
+  if (hasStatus(attacker, 'chilled')) lines.push('减益【寒冷】：攻击力 -1');
+  if (hasStatus(attacker, 'slow')) lines.push('减益【减速】：攻击力 -1');
+
+  if (opts.pattern === 'multi_hit' && opts.hitCount) {
+    lines.push(`攻击模式：连击 ×${opts.hitCount}（每击基础 ${opts.hitDamage ?? opts.finalFirstHitDamage}）`);
+  }
+  lines.push(
+    `输出汇总：${opts.finalFirstHitDamage} 点${opts.damageType === 'arts' ? '法术伤害（无视掩护）' : '物理伤害'}`,
+  );
+  return lines;
+}
+
 function runLegacyOnAttackedReaction(
   state: GameState,
   targetId: CardInstanceId,
   attackerId: CardInstanceId,
   initialDamage: number,
-): { readonly state: GameState; readonly damage: number } {
+): { readonly state: GameState; readonly damage: number; readonly reactionNotes: readonly string[] } {
   let next = state;
   let currentDamage = initialDamage;
+  const reactionNotes: string[] = [];
   const entries = [{ payload: { source: targetId, attackerId }, depth: 0 }];
   const queueResult = drainTriggerQueue(
     entries,
@@ -161,6 +245,9 @@ function runLegacyOnAttackedReaction(
         action_type: 'reaction',
         detail: `${playerLabel(target.controller_id)}【${targetDef.card_name_zh}】触发技能【受击减伤反应】，减免 ${reactionValue} 点受击伤害！`,
       });
+      if (reactionValue > 0) {
+        reactionNotes.push(`受击反应【${targetDef.card_name_zh}】：减免 ${reactionValue} 点伤害`);
+      }
       currentDamage = Math.max(0, currentDamage - reactionValue);
       return [];
     },
@@ -176,7 +263,7 @@ function runLegacyOnAttackedReaction(
       detail: `触发队列达到安全阀 ${MAX_TRIGGER_DEPTH}，余下效果停止。`,
     });
   }
-  return { state: next, damage: currentDamage };
+  return { state: next, damage: currentDamage, reactionNotes };
 }
 
 function triggerOnDamagedHooks(
@@ -270,15 +357,30 @@ function resolveSupportHealingStep(state: GameState, healerId: CardInstanceId): 
 
   for (const target of candidates.slice(0, limit)) {
     let healAmount = baseHeal;
+    const healDetails: string[] = [`基础治疗量：${baseHeal} 点`];
     const latestHealer = next.card_instances[healerId];
+    if (latestHealer?.operator_combat?.equipped_package) {
+      const eqAtk = latestHealer.operator_combat.equipped_package.modifiers
+        .filter((m) => m.stat === 'attack')
+        .reduce((acc, m) => acc + (m.amount ?? 0), 0);
+      if (eqAtk > 0) {
+        healDetails.push(`装备【${latestHealer.operator_combat.equipped_package.card_name_zh}】攻击力加成：+${eqAtk}`);
+      }
+    }
     if (latestHealer && canTriggerOwnEffects(next, latestHealer)) {
       const bhRes = triggerUnitEventBlocks(next, healerId, 'before_heal', { healAmountModifier: 0 });
       next = bhRes.state;
-      healAmount += bhRes.context.healAmountModifier ?? 0;
+      const bonusHeal = bhRes.context.healAmountModifier ?? 0;
+      if (bonusHeal !== 0) {
+        healAmount += bonusHeal;
+        healDetails.push(`治疗前加成【${entityName(next, latestHealer)}】：+${bonusHeal}`);
+      }
     }
     next = healEntity(next, target.card_instance_id, healAmount, {
       sourceId: healerId,
       sourceName: entityName(next, healer),
+      triggerPhase: 'combat_heal',
+      detailItems: healDetails,
     }).state;
   }
 
@@ -367,7 +469,35 @@ function resolveSingleAttackerTurn(
       });
       return next;
     }
-    const baseAttackDamage = Math.max(0, stats.atk - debuffPenalty + focusFireBonus);
+    let basePreAttackDelta = 0;
+    const directBeforeDetails: string[] = [];
+    if (canTriggerOwnEffects(next, freshAttacker)) {
+      const beforeRes = triggerUnitEventBlocks(next, attackerId, 'before_attack', {
+        primaryTargetId: undefined,
+        primaryTargetRow: undefined,
+        primaryTargetWasSuppressed: false,
+        currentAttackPowerDelta: 0,
+        focusFireBonus: 0,
+        beforeAttackDetails: [],
+      });
+      next = beforeRes.state;
+      basePreAttackDelta += beforeRes.context.currentAttackPowerDelta ?? 0;
+      const beforeFocus = beforeRes.context.focusFireBonus ?? 0;
+      if (beforeFocus > 0) {
+        basePreAttackDelta += Math.max(0, Math.max(focusFireBonus, beforeFocus) - focusFireBonus);
+      }
+      if (beforeRes.context.beforeAttackDetails?.length) {
+        directBeforeDetails.push(...beforeRes.context.beforeAttackDetails);
+      }
+    }
+    const baseAttackDamage = Math.max(0, stats.atk - debuffPenalty + basePreAttackDelta + focusFireBonus);
+    const directBreakdown = buildAttackerModifierBreakdown(next, freshAttacker, {
+      extraBeforeAttackDetails: directBeforeDetails,
+      focusFireBonus,
+      immediateFocusFireBonus: options.immediateFocusFireBonus,
+      finalFirstHitDamage: baseAttackDamage,
+      damageType: profile.damage_type === 'arts' ? 'arts' : 'physical',
+    });
     next = consumePostAttackDebuffs(next, attackerId);
     next = consumeFirstAttackModifiers(next, attackerId);
     next = addCombatLog(next, {
@@ -381,6 +511,8 @@ function resolveSingleAttackerTurn(
       amount: baseAttackDamage,
       action_type: 'attack',
       detail: `${playerLabel(freshAttacker.controller_id)}【${attackerName}】(${posLabel}) 发起普通攻击（攻击力 ${baseAttackDamage}）。`,
+      hover_detail: directBreakdown.join('；'),
+      detail_items: directBreakdown,
     });
 
     const defender: PlayerId = freshAttacker.controller_id === 'player_a' ? 'player_b' : 'player_a';
@@ -400,6 +532,8 @@ function resolveSingleAttackerTurn(
       amount: baseAttackDamage,
       action_type: 'attack',
       detail: `${playerLabel(freshAttacker.controller_id)}【${attackerName}】[${laneLabel}] 直击 ${playerLabel(defender)} 基地，造成 ${baseAttackDamage} 点伤害！`,
+      hover_detail: directBreakdown.join('；'),
+      detail_items: directBreakdown,
     });
     next = updateInstance(next, attackerId, (u) => ({
       ...u,
@@ -413,6 +547,7 @@ function resolveSingleAttackerTurn(
 
   const primaryTarget = targets[0];
   let preAttackDelta = 0;
+  const beforeAttackDetails: string[] = [];
 
   // before_attack 钩子（玫兰莎、流星、白金、黑、阿米娅、狙击瞄准镜、源石增幅模块等）
   if (canTriggerOwnEffects(next, freshAttacker)) {
@@ -422,6 +557,7 @@ function resolveSingleAttackerTurn(
       primaryTargetWasSuppressed: hasStatus(primaryTarget, 'suppressed'),
       currentAttackPowerDelta: 0,
       focusFireBonus: 0,
+      beforeAttackDetails: [],
     });
     next = beforeRes.state;
     preAttackDelta += beforeRes.context.currentAttackPowerDelta ?? 0;
@@ -430,16 +566,39 @@ function resolveSingleAttackerTurn(
       // 源石增幅模块的 +1 focus_fire
       preAttackDelta += Math.max(0, Math.max(focusFireBonus, beforeFocus) - focusFireBonus);
     }
+    if (beforeRes.context.beforeAttackDetails?.length) {
+      beforeAttackDetails.push(...beforeRes.context.beforeAttackDetails);
+    }
 
     // OP-CAS-007 夜魔：当主目标已处于压制时获得 +1 临时伤害加成
     if (attackerDef?.card_id === ('OP-CAS-007' as CardId) && hasStatus(primaryTarget, 'suppressed')) {
       preAttackDelta += 1;
+      beforeAttackDetails.push('特性【夜魔】：目标处于压制，伤害 +1');
     }
   }
 
   const firstHitRawAtk = Math.max(0, stats.atk - debuffPenalty + preAttackDelta + focusFireBonus);
   const nonFocusRawAtk = Math.max(0, stats.atk - debuffPenalty + preAttackDelta);
   const damageType = profile.damage_type === 'arts' ? 'arts' : 'physical';
+  const multiHitCount = profile.pattern === 'multi_hit' ? Math.max(2, Number(profile.hit_count ?? 2)) : undefined;
+  const multiHitBase =
+    profile.pattern === 'multi_hit'
+      ? Math.max(1, stats.atk - debuffPenalty + preAttackDelta - 1)
+      : undefined;
+
+  const attackerBreakdown = buildAttackerModifierBreakdown(next, freshAttacker, {
+    extraBeforeAttackDetails: beforeAttackDetails,
+    focusFireBonus,
+    immediateFocusFireBonus: options.immediateFocusFireBonus,
+    finalFirstHitDamage:
+      profile.pattern === 'multi_hit' && multiHitBase !== undefined
+        ? Math.max(1, multiHitBase + focusFireBonus)
+        : firstHitRawAtk,
+    damageType,
+    pattern: profile.pattern,
+    hitCount: multiHitCount,
+    hitDamage: multiHitBase,
+  });
 
   next = addCombatLog(next, {
     type: 'attack_declared',
@@ -454,6 +613,8 @@ function resolveSingleAttackerTurn(
     amount: firstHitRawAtk,
     action_type: 'attack',
     detail: `${playerLabel(freshAttacker.controller_id)}【${attackerName}】(${posLabel}) 攻击 ${playerLabel(primaryTarget.controller_id)}【${entityName(next, primaryTarget)}】（预期伤害 ${firstHitRawAtk}）。`,
+    hover_detail: attackerBreakdown.join('；'),
+    detail_items: attackerBreakdown,
   });
 
   let primaryLostHp = false;
@@ -461,7 +622,11 @@ function resolveSingleAttackerTurn(
   const damagedTargetIds: CardInstanceId[] = [];
   const primaryWasSuppressed = hasStatus(primaryTarget, 'suppressed');
 
-  const resolveHitOnTarget = (targetSnapshot: CardInstance, rawHitDamage: number): { readonly stopped: boolean } => {
+  const resolveHitOnTarget = (
+    targetSnapshot: CardInstance,
+    rawHitDamage: number,
+    hitLabel?: string,
+  ): { readonly stopped: boolean } => {
     const liveTarget = next.card_instances[targetSnapshot.card_instance_id];
     if (!liveTarget || liveTarget.zone !== 'board' || !liveTarget.operator_combat) {
       return { stopped: true };
@@ -473,6 +638,12 @@ function resolveSingleAttackerTurn(
       return { stopped: true };
     }
 
+    const hitDetailItems = [
+      ...(hitLabel ? [`分段命中：${hitLabel}`] : []),
+      ...attackerBreakdown,
+      ...legacyReaction.reactionNotes,
+    ];
+
     const dmgRes = resolveDamagePipeline(next, {
       sourceId: attackerId,
       sourceControllerId: freshAttacker.controller_id,
@@ -481,6 +652,7 @@ function resolveSingleAttackerTurn(
       rawDamage: legacyReaction.damage,
       damageType,
       isBasicAttack: true,
+      detailItems: hitDetailItems,
       onPreventLethal: (s, tgt) => {
         if (!canTriggerOwnEffects(s, tgt)) return { state: s, prevented: false };
         const lethalRes = triggerUnitEventBlocks(s, tgt.card_instance_id, 'on_lethal', {
@@ -517,12 +689,10 @@ function resolveSingleAttackerTurn(
     return { stopped: dmgRes.defeated };
   };
 
-  if (profile.pattern === 'multi_hit') {
-    const hitCount = Math.max(2, Number(profile.hit_count ?? 2));
-    const baseHit = Math.max(1, stats.atk - debuffPenalty + preAttackDelta - 1);
-    for (let hitIdx = 0; hitIdx < hitCount; hitIdx += 1) {
-      const hitDamage = hitIdx === 0 ? Math.max(1, baseHit + focusFireBonus) : baseHit;
-      const hitRes = resolveHitOnTarget(primaryTarget, hitDamage);
+  if (profile.pattern === 'multi_hit' && multiHitCount !== undefined && multiHitBase !== undefined) {
+    for (let hitIdx = 0; hitIdx < multiHitCount; hitIdx += 1) {
+      const hitDamage = hitIdx === 0 ? Math.max(1, multiHitBase + focusFireBonus) : multiHitBase;
+      const hitRes = resolveHitOnTarget(primaryTarget, hitDamage, `第 ${hitIdx + 1}/${multiHitCount} 击`);
       if (hitRes.stopped) break;
     }
   } else if (profile.pattern === 'multi_target' || profile.pattern === 'line') {
@@ -536,7 +706,7 @@ function resolveSingleAttackerTurn(
       } else {
         hitDamage = nonFocusRawAtk;
       }
-      resolveHitOnTarget(tgt, hitDamage);
+      resolveHitOnTarget(tgt, hitDamage, idx === 0 ? undefined : `溅射/贯穿目标（伤害 ${hitDamage}）`);
     }
   } else {
     resolveHitOnTarget(primaryTarget, firstHitRawAtk);
@@ -596,18 +766,7 @@ export function resolveCombat(state: GameState): GameState {
   const actor = state.active_player_id;
   let next: GameState = { ...state, combat_log: [] };
 
-  // 0. 清空上一场战斗残留的 per_combat_trigger_counts
-  const clearedCounts: Record<CardInstanceId, CardInstance> = { ...next.card_instances };
-  for (const [id, inst] of Object.entries(clearedCounts) as [CardInstanceId, CardInstance][]) {
-    if (inst.operator_combat?.per_combat_trigger_counts) {
-      clearedCounts[id] = {
-        ...inst,
-        operator_combat: { ...inst.operator_combat, per_combat_trigger_counts: {} },
-      };
-    }
-  }
-  next = { ...next, card_instances: clearedCounts };
-
+  // 0. 保留在场干员的 per_combat_trigger_counts（含「本场首次攻击 / 本场首次治疗 / 医疗无人机计数」），仅在离场/重新部署时重置
   // 1. 战斗开始节点（主动玩家的干员、非失效设施按稳定位置顺序结算 combat_start）
   const combatStartSources = Object.values(next.card_instances)
     .filter((i) => i.zone === 'board' && i.controller_id === actor)
@@ -706,6 +865,8 @@ export function expireStatusesAtTurnStart(state: GameState, playerId: PlayerId):
       damageType: 'poison',
       isBasicAttack: false,
       ignoreCover: true,
+      triggerPhase: 'turn_start',
+      detailItems: [`状态【中毒】：当前 ${dmg} 层 → 造成 ${dmg} 点中毒伤害（无视掩护）`],
       onEntityDestroyed: triggerEntityDestroyedEffects,
     });
     next = dmgRes.state;

@@ -67,6 +67,13 @@ export class LocalGameController {
     );
   }
 
+  static restore(setup: LocalGameSetup, snapshot: LocalGameSnapshot): LocalGameController {
+    const controller = new LocalGameController(setup, snapshot.state);
+    controller.logHistory = [...snapshot.logHistory];
+    controller.snapshot = { state: snapshot.state, logHistory: controller.logHistory };
+    return controller;
+  }
+
   getSetup(): LocalGameSetup {
     return this.setup;
   }

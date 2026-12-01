@@ -1047,7 +1047,7 @@
           "operatorClass": "",
           "subclass": "",
           "synergyTags": "过牌",
-          "abilityText": "抽1张牌，再弃1张。"
+          "abilityText": "抽1张牌。"
         },
         {
           "cardId": "DEMO-SUP-V2-005",
@@ -1059,7 +1059,7 @@
           "operatorClass": "",
           "subclass": "",
           "synergyTags": "设施;伤害",
-          "abilityText": "战斗开始，对敌方路序最靠前且有敌方单位的路线全体造成1点伤害。"
+          "abilityText": "战斗结束，对敌方路序最靠前且有敌方单位的路线全体造成1点伤害。"
         },
         {
           "cardId": "DEMO-SUP-V2-008",
@@ -1849,7 +1849,7 @@
           "operatorClass": "",
           "subclass": "",
           "synergyTags": "过牌",
-          "abilityText": "抽1张牌，再弃1张。"
+          "abilityText": "抽1张牌。"
         },
         {
           "cardId": "DEMO-SUP-V2-005",
@@ -1861,7 +1861,7 @@
           "operatorClass": "",
           "subclass": "",
           "synergyTags": "设施;伤害",
-          "abilityText": "战斗开始，对敌方路序最靠前且有敌方单位的路线全体造成1点伤害。"
+          "abilityText": "战斗结束，对敌方路序最靠前且有敌方单位的路线全体造成1点伤害。"
         },
         {
           "cardId": "DEMO-SUP-V2-009",

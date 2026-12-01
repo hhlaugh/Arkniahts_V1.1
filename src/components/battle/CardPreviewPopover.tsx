@@ -1,8 +1,9 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { GameState, CardInstanceId } from '../../game/types';
 import { formatCellLabel } from '../../game/board';
+import { getEffectiveDeployCost } from '../../game/engine';
 import { getEffectiveAttackProfile, getEntityKind, getEntityStats, isFacilityDisabled } from '../../game/range';
-import { CLASS_COLOR, CLASS_LABEL, STATUS_LABEL } from '../../client/gameData';
+import { CARD_BY_ID, CLASS_COLOR, CLASS_LABEL, STATUS_LABEL } from '../../client/gameData';
 import { cardDefinitionOf, effectSummary } from '../cards/CardView';
 import { getCardPresentation, getSummonPresentation } from '../../data/card-presentation';
 import { extractCardKeywords } from '../../data/keywords';
@@ -248,6 +249,11 @@ export function CardPreviewPopover({ state, hovered, invalidReason, onDismiss }:
   const isSummon = entityKind === 'summon';
   const hasCombatStats = isOperator || isSummon;
   const redeployCd = instance.operator_lifecycle?.redeploy_cd_remaining ?? 0;
+  const effectiveCost =
+    instance.zone === 'hand' && isOperator
+      ? getEffectiveDeployCost(state, instance.owner_id, definition.cost).finalCost
+      : definition.cost;
+  const isDiscounted = effectiveCost < definition.cost;
 
   // V1.1 卡牌仅保留单份效果描述（不重复渲染 active_skill_text_zh）
   const rulesText = definition.rules_text_zh || effectSummary(definition);
@@ -256,6 +262,35 @@ export function CardPreviewPopover({ state, hovered, invalidReason, onDismiss }:
     isBoardUnit && instance.position === 'back' && attackProfile?.mode === 'melee',
   );
   const liveCombat = isBoardUnit ? instance.operator_combat : undefined;
+  const equippedNames = (() => {
+    if (!liveCombat) return [] as string[];
+    const names = new Set<string>();
+    if (liveCombat.equipped_package?.card_name_zh) {
+      names.add(liveCombat.equipped_package.card_name_zh);
+    }
+    for (const eqId of liveCombat.equipment_ids) {
+      const eqInst = state.card_instances[eqId];
+      if (!eqInst) continue;
+      const eqDef = state.card_definitions[eqInst.card_id] ?? CARD_BY_ID.get(eqInst.card_id);
+      if (eqDef?.card_name_zh) names.add(eqDef.card_name_zh);
+    }
+    return Array.from(names);
+  })();
+  const equippedModifierSummary = (() => {
+    const mods = liveCombat?.equipped_package?.modifiers;
+    if (!mods || mods.length === 0) return '';
+    const parts: string[] = [];
+    for (const mod of mods) {
+      if (mod.stat === 'attack' && typeof mod.amount === 'number' && mod.amount !== 0) {
+        parts.push(`${mod.ordinary_attack_only ? '普攻' : '攻击'} ${mod.amount > 0 ? `+${mod.amount}` : mod.amount}`);
+      } else if (mod.stat === 'max_hp' && typeof mod.amount === 'number' && mod.amount !== 0) {
+        parts.push(`生命上限 ${mod.amount > 0 ? `+${mod.amount}` : mod.amount}`);
+      } else if (mod.stat === 'ordinary_attack_route_scope') {
+        parts.push('射程调整');
+      }
+    }
+    return parts.join(' / ');
+  })();
   const baseAtk = definition.atk ?? 0;
   const effectiveAtk = entityStats?.atk ?? baseAtk;
   const baseHp = definition.hp ?? 0;
@@ -410,15 +445,21 @@ export function CardPreviewPopover({ state, hovered, invalidReason, onDismiss }:
               <div className="absolute top-2 left-2 flex items-center gap-1.5">
                 <div
                   data-testid="card-cost-badge"
+                  data-effective-cost={String(effectiveCost)}
                   className={`flex items-baseline gap-0.5 px-2 py-0.5 font-mono font-black shadow-lg ${
                     invalidReason && !isBoardUnit
                       ? 'bg-slate-900 text-rose-300 border border-rose-500/75'
-                      : 'bg-[#e5a52b] text-slate-950'
+                      : isDiscounted
+                        ? 'bg-emerald-400 text-slate-950 ring-1 ring-emerald-200/80'
+                        : 'bg-[#e5a52b] text-slate-950'
                   }`}
                   style={{ clipPath: 'polygon(12% 0, 100% 0, 88% 100%, 0 100%)' }}
                 >
                   <span className="text-[9px] font-sans">CP</span>
-                  <span className="text-sm sm:text-base leading-none tabular-nums">{definition.cost}</span>
+                  <span className="text-sm sm:text-base leading-none tabular-nums">{effectiveCost}</span>
+                  {isDiscounted && (
+                    <span className="text-[10px] leading-none line-through opacity-75 ml-0.5">{definition.cost}</span>
+                  )}
                 </div>
                 {redeployCd > 0 && (
                   <span className="px-1.5 py-0.5 bg-amber-950/90 border border-amber-500/70 text-[9px] font-mono font-bold text-amber-300 leading-none">
@@ -493,9 +534,15 @@ export function CardPreviewPopover({ state, hovered, invalidReason, onDismiss }:
                   </div>
                 )}
 
-                {liveCombat?.equipped_package && (
-                  <div className="pt-1 border-t border-[#222c3a] text-[10px] font-mono text-emerald-300 text-center">
-                    🔧 已装备：{liveCombat.equipped_package.card_name_zh}
+                {equippedNames.length > 0 && (
+                  <div
+                    data-testid="card-equipped-badge"
+                    className="pt-1 border-t border-cyan-500/35 text-[10px] font-mono text-cyan-200 text-center space-y-0.5"
+                  >
+                    <div className="font-bold">🔧 已附着装备：{equippedNames.join('、')}</div>
+                    {equippedModifierSummary && (
+                      <div className="text-[9px] text-cyan-300/85">（{equippedModifierSummary}）</div>
+                    )}
                   </div>
                 )}
 

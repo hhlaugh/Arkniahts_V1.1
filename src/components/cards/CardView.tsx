@@ -1,5 +1,6 @@
 import type React from 'react';
 import type { CardInstanceId, GameState } from '../../game/types';
+import { getEffectiveDeployCost } from '../../game/engine';
 import type { UiCardDefinition } from '../../client/gameData';
 import { useLongPress } from '../../hooks/useLongPress';
 import { HOVER_INTENT_DELAY_MS, useHoverIntent } from '../../hooks/useHoverIntent';
@@ -104,8 +105,12 @@ export function CardView({
 
   if (!instance || !definition) return null;
   const cd = instance.operator_lifecycle?.redeploy_cd_remaining ?? 0;
+  const effectiveCost =
+    instance.zone === 'hand' && definition.card_type === 'operator'
+      ? getEffectiveDeployCost(state, instance.owner_id, definition.cost).finalCost
+      : definition.cost;
   const ownerCost = state.players[instance.owner_id]?.cost ?? 0;
-  const affordable = ownerCost >= definition.cost;
+  const affordable = ownerCost >= effectiveCost;
   const isUnplayable = instance.zone === 'hand' && !selectable && !discardCandidate && interactive && !affordable && cd === 0;
   const touchPanClass = isTouchDragging ? 'touch-none' : touchActionMode === 'pan-y' ? 'touch-pan-y' : 'touch-pan-x';
 
@@ -118,6 +123,7 @@ export function CardView({
       holding={longPressHandlers.isHolding}
       interactive={interactive}
       unplayable={isUnplayable}
+      effectiveCost={effectiveCost}
       checked={checked}
       discardCandidate={discardCandidate}
       redeployCd={cd}

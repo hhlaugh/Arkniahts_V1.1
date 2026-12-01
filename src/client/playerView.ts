@@ -85,12 +85,14 @@ export interface PlayerViewSide {
   readonly focusTargetId: CardInstanceId | null;
   readonly focusTargetChangesThisTurn: number;
   readonly nextDeployDiscounts: readonly DeployDiscount[];
+  readonly facilityFirstDeployDiscountUsedTurn?: number | null;
   readonly facilities: readonly PlayerViewFacility[];
 }
 
 export interface PlayerViewHandCard {
   readonly instanceId: CardInstanceId;
   readonly cardId: CardId;
+  readonly redeployCdRemaining?: number;
 }
 
 export interface PlayerViewPendingChoice {
@@ -126,6 +128,19 @@ export interface PlayerViewOptions {
   readonly logHistory?: readonly CombatLogEvent[];
 }
 
+function sanitizeCombatLogForViewer(log: readonly CombatLogEvent[], viewerId: PlayerId): CombatLogEvent[] {
+  return log.map((event) => {
+    const isPrivateDraw =
+      event.type === 'cards_drawn' ||
+      (event.type === 'effect_triggered' && event.action_type === 'supply');
+    if (isPrivateDraw && event.source_player_id && event.source_player_id !== viewerId) {
+      const { hover_detail: _hd, detail_items: _di, ...rest } = event;
+      return rest;
+    }
+    return event;
+  });
+}
+
 export function toPlayerView(state: GameState, viewerId: PlayerId, options: PlayerViewOptions = {}): PlayerView {
   const viewer = state.players[viewerId];
   if (!viewer) throw new Error(`toPlayerView：未知 viewer ${viewerId}。`);
@@ -145,6 +160,7 @@ export function toPlayerView(state: GameState, viewerId: PlayerId, options: Play
       focusTargetId: player.focus_target_id,
       focusTargetChangesThisTurn: player.focus_target_changes_this_turn,
       nextDeployDiscounts: [...player.next_deploy_discounts],
+      facilityFirstDeployDiscountUsedTurn: player.facility_first_deploy_discount_used_turn,
       facilities: player.facility_ids.map((facilityId) => {
         const instance = state.card_instances[facilityId];
         return {
@@ -212,11 +228,15 @@ export function toPlayerView(state: GameState, viewerId: PlayerId, options: Play
     viewerId,
     mulliganCompleted: { ...state.mulligan_completed },
     players,
-    hand: viewer.hand.map((id) => ({ instanceId: id, cardId: state.card_instances[id]?.card_id ?? ('' as CardId) })),
+    hand: viewer.hand.map((id) => ({
+      instanceId: id,
+      cardId: state.card_instances[id]?.card_id ?? ('' as CardId),
+      redeployCdRemaining: state.card_instances[id]?.operator_lifecycle?.redeploy_cd_remaining ?? 0,
+    })),
     ownDeck: [...viewer.deck],
     ownDiscard: [...viewer.discard],
     units,
-    combatLog: [...(options.logHistory ?? state.combat_log)],
+    combatLog: sanitizeCombatLogForViewer(options.logHistory ?? state.combat_log, viewerId),
     pendingEffectChoices: isActing
       ? state.pending_effect_choices.map((choice) => ({
           sourceInstanceId: choice.source_instance_id,
@@ -323,9 +343,9 @@ export function clientStateFromPlayerView(view: PlayerView): GameState {
       slot_index: null,
       zone: 'hand',
       operator_lifecycle: {
-        redeploy_cd_remaining: 0,
+        redeploy_cd_remaining: handCard.redeployCdRemaining ?? 0,
         redeploy_cd_applied_owner_turn_index: null,
-        has_deployed_before: false,
+        has_deployed_before: (handCard.redeployCdRemaining ?? 0) > 0,
         entered_battle_this_owner_turn: false,
         paid_deploy_cost: 0 as PaidDeployCost,
         once_per_game_flags: {},
@@ -350,7 +370,7 @@ export function clientStateFromPlayerView(view: PlayerView): GameState {
       focus_target_id: side.focusTargetId,
       focus_target_changes_this_turn: side.focusTargetChangesThisTurn,
       next_deploy_discounts: [...side.nextDeployDiscounts],
-      facility_first_deploy_discount_used_turn: null,
+      facility_first_deploy_discount_used_turn: side.facilityFirstDeployDiscountUsedTurn ?? null,
       facility_ids: side.facilities.map((facility) => facility.instanceId),
     };
   };

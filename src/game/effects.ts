@@ -62,6 +62,8 @@ export interface EffectExecutionContext {
   readonly actorId: PlayerId;
   readonly sourceLane?: LaneId | null;
   readonly triggerName?: string;
+  readonly triggerPhase?: string;
+  readonly beforeAttackDetails?: readonly string[];
   readonly selectedTargetId?: CardInstanceId;
   readonly secondaryTargetId?: CardInstanceId;
   readonly selectedLane?: LaneId;
@@ -89,7 +91,12 @@ export interface EffectExecutionContext {
     focusFireBonus: number,
     consumeNormalAttack: boolean,
   ) => GameState;
-  readonly onDrawCards?: (state: GameState, playerId: PlayerId, count: number) => GameState;
+  readonly onDrawCards?: (
+    state: GameState,
+    playerId: PlayerId,
+    count: number,
+    meta?: { readonly sourceId?: CardInstanceId; readonly sourceName?: string; readonly triggerPhase?: string },
+  ) => GameState;
 }
 
 export interface EffectExecutionResult {
@@ -200,6 +207,7 @@ export function createSummonTokenInstance(
     lane,
     position,
     slot_index: slotIndex,
+    trigger_phase: 'on_deploy',
     detail: `${playerLabel(controllerId)} 召唤了【${entityName(next, tokenInstance)}】于 [${lane}·${position === 'front' ? 'F' : 'R'}${slotIndex}]。`,
   });
   return { state: next, tokenId: tokenInstanceId };
@@ -247,6 +255,7 @@ export function triggerEntityDestroyedEffects(state: GameState, destroyedEntity:
       actorId: destroyedEntity.controller_id,
       sourceLane: destroyedEntity.lane,
       triggerName: 'on_entity_destroyed',
+      triggerPhase: 'on_entity_destroyed',
     });
     next = res.state;
   }
@@ -576,7 +585,7 @@ function resolveTargets(state: GameState, targetSpec: unknown, ctx: EffectExecut
     case 'enemy_units_in_lowest_laneId_containing_enemy_unit': {
       for (const lane of sortedLanes(state.board_profile)) {
         const units = allBoard.filter(
-          (u) => u.controller_id !== actorId && sameLane(u, lane.laneId),
+          (u) => u.controller_id !== actorId && isUnitInstance(state, u) && sameLane(u, lane.laneId),
         );
         if (units.length > 0) return units;
       }
@@ -741,8 +750,27 @@ export function executeEffectOps(
 
       case 'grant_supply': {
         const count = Math.max(1, Number(op.amount ?? 1));
-        const drawRes = drawCards(state, ctx.actorId, count);
+        const phase = ctx.triggerPhase ?? ctx.triggerName;
+        const drawRes = drawCards(state, ctx.actorId, count, { log: false });
         state = drawRes.state;
+        const drawnNames = drawRes.drawn.map((id) => {
+          const inst = state.card_instances[id];
+          return inst ? entityName(state, inst) : id;
+        });
+        const discardedNames = drawRes.discardedAtHandLimit.map((id) => {
+          const inst = state.card_instances[id];
+          return inst ? entityName(state, inst) : id;
+        });
+        const detailItems: string[] = [];
+        for (const name of drawnNames) {
+          detailItems.push(`补给抽牌：【${name}】`);
+        }
+        for (const name of discardedNames) {
+          detailItems.push(`手牌已满弃置：【${name}】`);
+        }
+        if (drawRes.fatigueDamage > 0) {
+          detailItems.push(`牌库为空受到疲劳伤害：${drawRes.fatigueDamage} 点`);
+        }
         const outcomeText =
           drawRes.drawn.length > 0
             ? `抽取 ${drawRes.drawn.length} 张牌`
@@ -757,25 +785,32 @@ export function executeEffectOps(
           source_name: ctx.sourceName,
           amount: drawRes.drawn.length,
           action_type: 'supply',
+          trigger_phase: phase,
           detail: `${playerLabel(ctx.actorId)}【${ctx.sourceName}】触发【补给】，${outcomeText}。`,
+          hover_detail: detailItems.join('；') || outcomeText,
+          detail_items: detailItems.length > 0 ? detailItems : [outcomeText],
         });
         break;
       }
 
       case 'grant_shield': {
         const amount = Number(op.amount ?? 1);
+        const phase = ctx.triggerPhase ?? ctx.triggerName;
         const targets = resolveTargets(state, op.target ?? (ctx.defaultTargetToSelected ? undefined : 'self'), ctx);
         for (const t of targets) {
-          state = grantShieldToEntity(state, t.card_instance_id, amount, ctx.sourceName, ctx.sourceId);
+          state = grantShieldToEntity(state, t.card_instance_id, amount, ctx.sourceName, ctx.sourceId, phase);
         }
         break;
       }
 
       case 'grant_cover': {
+        const phase = ctx.triggerPhase ?? ctx.triggerName;
         const targets = resolveTargets(state, op.target ?? (ctx.defaultTargetToSelected ? undefined : 'self'), ctx);
         for (const t of targets) {
           state = applyStatusToInstance(state, t.card_instance_id, 'cover', 1, {
             sourceInstanceId: ctx.sourceId,
+            sourceName: ctx.sourceName,
+            triggerName: phase,
             expireAtNode: 'until_removed',
           });
         }
@@ -783,6 +818,7 @@ export function executeEffectOps(
       }
 
       case 'heal': {
+        const phase = ctx.triggerPhase ?? ctx.triggerName;
         const targets = resolveTargets(state, op.target ?? 'self', ctx);
         for (const t of targets) {
           let amount =
@@ -809,6 +845,7 @@ export function executeEffectOps(
             sourceId: ctx.sourceId,
             sourceName: ctx.sourceName,
             allowSelfHealOverride: op.target === 'self' || op.target === 'host',
+            triggerPhase: phase,
           });
           state = res.state;
         }
@@ -816,6 +853,7 @@ export function executeEffectOps(
       }
 
       case 'heal_and_shield': {
+        const phase = ctx.triggerPhase ?? ctx.triggerName;
         const targets = resolveTargets(state, op.target, ctx);
         const healAmt = Number(op.heal_amount ?? 1);
         const shieldAmt = Number(op.shield_amount ?? 1);
@@ -823,8 +861,9 @@ export function executeEffectOps(
           state = healEntity(state, t.card_instance_id, healAmt, {
             sourceId: ctx.sourceId,
             sourceName: ctx.sourceName,
+            triggerPhase: phase,
           }).state;
-          state = grantShieldToEntity(state, t.card_instance_id, shieldAmt, ctx.sourceName, ctx.sourceId);
+          state = grantShieldToEntity(state, t.card_instance_id, shieldAmt, ctx.sourceName, ctx.sourceId, phase);
         }
         break;
       }
@@ -838,6 +877,7 @@ export function executeEffectOps(
       }
 
       case 'apply_status': {
+        const phase = ctx.triggerPhase ?? ctx.triggerName;
         const statusKind = String(op.status_id ?? op.status ?? 'suppressed');
         const targets = resolveTargets(state, op.target ?? (ctx.defaultTargetToSelected ? undefined : 'primary_target'), ctx);
         const rawDur = String(op.duration ?? '');
@@ -850,6 +890,8 @@ export function executeEffectOps(
         for (const t of targets) {
           state = applyStatusToInstance(state, t.card_instance_id, statusKind, 1, {
             sourceInstanceId: ctx.sourceId,
+            sourceName: ctx.sourceName,
+            triggerName: phase,
             expireAtNode,
             stacks: typeof op.stacks === 'number' ? op.stacks : undefined,
             bonusDamage: typeof op.bonus_damage === 'number' ? op.bonus_damage : undefined,
@@ -859,10 +901,13 @@ export function executeEffectOps(
       }
 
       case 'apply_cold_or_freeze': {
+        const phase = ctx.triggerPhase ?? ctx.triggerName;
         const targets = resolveTargets(state, op.target ?? 'primary_target', ctx);
         for (const t of targets) {
           state = applyStatusToInstance(state, t.card_instance_id, 'chilled', 1, {
             sourceInstanceId: ctx.sourceId,
+            sourceName: ctx.sourceName,
+            triggerName: phase,
           });
         }
         break;
@@ -926,6 +971,7 @@ export function executeEffectOps(
       case 'deal_damage_to_all':
       case 'deal_damage_and_status':
       case 'deal_damage_and_suppression': {
+        const phase = ctx.triggerPhase ?? ctx.triggerName;
         const targets = resolveTargets(state, op.target ?? (ctx.defaultTargetToSelected ? undefined : 'primary_target'), ctx);
         const amount = Number(op.amount ?? op.damage ?? 1);
         const dmgType =
@@ -934,6 +980,20 @@ export function executeEffectOps(
             : op.damage_type === 'facility_effect_damage'
               ? 'facility_effect_damage'
               : 'effect_damage';
+        const phaseLabel =
+          phase === 'on_deploy'
+            ? '战吼效果'
+            : phase === 'after_attack' || phase === 'on_attack_resolved'
+              ? '攻击后效果'
+              : phase === 'facility'
+                ? '设施效果'
+                : phase === 'equipment'
+                  ? '装备效果'
+                  : '效果触发';
+        const detailItems = [
+          `来源：【${ctx.sourceName}】（${phaseLabel}）`,
+          `原始伤害：${amount} 点${dmgType === 'arts' ? '法术伤害' : dmgType === 'facility_effect_damage' ? '设施伤害' : '效果伤害'}`,
+        ];
         for (const t of targets) {
           const res = resolveDamagePipeline(state, {
             sourceId: ctx.sourceId,
@@ -943,6 +1003,8 @@ export function executeEffectOps(
             rawDamage: amount,
             damageType: dmgType,
             isBasicAttack: false,
+            triggerPhase: dmgType === 'facility_effect_damage' ? 'facility' : phase,
+            detailItems,
             onEntityDestroyed: triggerEntityDestroyedEffects,
           });
           state = res.state;
@@ -950,10 +1012,14 @@ export function executeEffectOps(
             if (op.op === 'deal_damage_and_suppression') {
               state = applyStatusToInstance(state, t.card_instance_id, 'suppressed', 1, {
                 sourceInstanceId: ctx.sourceId,
+                sourceName: ctx.sourceName,
+                triggerName: phase,
               });
             } else if (op.op === 'deal_damage_and_status' && (op.status || op.status_id)) {
               state = applyStatusToInstance(state, t.card_instance_id, String(op.status_id ?? op.status), 1, {
                 sourceInstanceId: ctx.sourceId,
+                sourceName: ctx.sourceName,
+                triggerName: phase,
               });
             } else if (op.then_if_survives && typeof op.then_if_survives === 'object') {
               const subRes = executeEffectOps(state, [op.then_if_survives as SkillEffectOp], {
@@ -987,8 +1053,14 @@ export function executeEffectOps(
       }
 
       case 'deal_damage_to_snapshot': {
+        const phase = ctx.triggerPhase ?? ctx.triggerName;
         const amount = Number(op.amount ?? 1);
         const targets = ctx.snapshotTargets ?? [];
+        const dmgType = op.damage_type === 'arts' ? 'arts' : 'effect_damage';
+        const detailItems = [
+          `来源：【${ctx.sourceName}】`,
+          `原始伤害：${amount} 点${dmgType === 'arts' ? '法术伤害' : '效果伤害'}`,
+        ];
         for (const tid of targets) {
           const inst = state.card_instances[tid];
           if (!inst || inst.zone !== 'board') continue;
@@ -998,8 +1070,10 @@ export function executeEffectOps(
             sourceName: ctx.sourceName,
             targetId: tid,
             rawDamage: amount,
-            damageType: op.damage_type === 'arts' ? 'arts' : 'effect_damage',
+            damageType: dmgType,
             isBasicAttack: false,
+            triggerPhase: phase,
+            detailItems,
             onEntityDestroyed: triggerEntityDestroyedEffects,
           });
           state = res.state;
@@ -1077,12 +1151,14 @@ export function executeEffectOps(
       }
 
       case 'apply_stat_modifier': {
+        const phase = ctx.triggerPhase ?? ctx.triggerName;
         const targets = resolveTargets(state, op.target, ctx);
         const amount = Number(op.amount ?? 1);
         const mod: TemporaryAttackModifier = {
           kind: 'stat',
           stat: 'attack',
           amount,
+          source_name: ctx.sourceName,
           expires: 'turn_end',
           owner_id: ctx.actorId,
         };
@@ -1095,6 +1171,28 @@ export function executeEffectOps(
               temp_modifiers: [...(i.operator_combat!.temp_modifiers ?? []), mod],
             },
           }));
+          const tgtName = entityName(state, t);
+          const sign = amount >= 0 ? '+' : '';
+          const detailItems = [
+            `增益来源：【${ctx.sourceName}】`,
+            `属性变化：攻击力 ${sign}${amount}`,
+            '持续时间：至本回合结束',
+          ];
+          state = addCombatLog(state, {
+            type: 'effect_triggered',
+            source_instance_id: ctx.sourceId,
+            target_instance_id: t.card_instance_id,
+            source_player_id: ctx.actorId,
+            target_player_id: t.controller_id,
+            source_name: ctx.sourceName,
+            target_name: tgtName,
+            amount,
+            action_type: 'attack_buff',
+            trigger_phase: phase,
+            detail: `【${ctx.sourceName}】使 ${playerLabel(t.controller_id)}【${tgtName}】本回合攻击力 ${sign}${amount}。`,
+            hover_detail: detailItems.join('；'),
+            detail_items: detailItems,
+          });
         }
         break;
       }
@@ -1102,21 +1200,71 @@ export function executeEffectOps(
       case 'modify_current_attack_damage':
       case 'modify_current_attack_power': {
         const amount = Number(op.amount ?? 0);
+        const isEquip = ctx.triggerPhase === 'equipment';
+        const labelPrefix = isEquip ? '装备触发' : '攻击前效果';
         if (op.source_modifier === 'focus_fire') {
           ctx = {
             ...ctx,
             focusFireBonus: Math.max(ctx.focusFireBonus ?? 0, amount),
+            beforeAttackDetails: [
+              ...(ctx.beforeAttackDetails ?? []),
+              `${labelPrefix}【${ctx.sourceName}】：标记/首击增伤 +${amount}`,
+            ],
           };
+          if (isEquip && amount !== 0) {
+            const host = ctx.sourceId ? state.card_instances[ctx.sourceId] : undefined;
+            const hostName = host ? entityName(state, host) : ctx.sourceName;
+            state = addCombatLog(state, {
+              type: 'effect_triggered',
+              source_instance_id: ctx.sourceId,
+              target_instance_id: ctx.sourceId,
+              source_player_id: ctx.actorId,
+              target_player_id: ctx.actorId,
+              source_name: ctx.sourceName,
+              target_name: hostName,
+              amount,
+              action_type: 'equipment_before_attack',
+              trigger_phase: 'equipment',
+              detail: `装备【${ctx.sourceName}】触发，使【${hostName}】本次首击伤害 +${amount}。`,
+              hover_detail: `装备触发：【${ctx.sourceName}】赋予 +${amount} 首击增伤`,
+              detail_items: [`装备：【${ctx.sourceName}】`, `触发效果：首次攻击伤害 +${amount}`],
+            });
+          }
         } else {
+          const sign = amount >= 0 ? '+' : '';
           ctx = {
             ...ctx,
             currentAttackPowerDelta: (ctx.currentAttackPowerDelta ?? 0) + amount,
+            beforeAttackDetails: [
+              ...(ctx.beforeAttackDetails ?? []),
+              `${labelPrefix}【${ctx.sourceName}】：本次攻击力 ${sign}${amount}`,
+            ],
           };
+          if (isEquip && amount !== 0) {
+            const host = ctx.sourceId ? state.card_instances[ctx.sourceId] : undefined;
+            const hostName = host ? entityName(state, host) : ctx.sourceName;
+            state = addCombatLog(state, {
+              type: 'effect_triggered',
+              source_instance_id: ctx.sourceId,
+              target_instance_id: ctx.sourceId,
+              source_player_id: ctx.actorId,
+              target_player_id: ctx.actorId,
+              source_name: ctx.sourceName,
+              target_name: hostName,
+              amount,
+              action_type: 'equipment_before_attack',
+              trigger_phase: 'equipment',
+              detail: `装备【${ctx.sourceName}】触发，使【${hostName}】本次攻击伤害 ${sign}${amount}。`,
+              hover_detail: `装备触发：【${ctx.sourceName}】对后排目标攻击伤害 ${sign}${amount}`,
+              detail_items: [`装备：【${ctx.sourceName}】`, `触发效果：本次攻击伤害 ${sign}${amount}`],
+            });
+          }
         }
         break;
       }
 
       case 'grant_first_attack_modifier': {
+        const phase = ctx.triggerPhase ?? ctx.triggerName;
         const targets = resolveTargets(state, op.target, ctx);
         const amount = Number(op.amount ?? 1);
         const expires: TemporaryAttackModifier['expires'] =
@@ -1124,6 +1272,7 @@ export function executeEffectOps(
         const mod: TemporaryAttackModifier = {
           kind: 'focus_fire',
           amount,
+          source_name: ctx.sourceName,
           expires,
           owner_id: ctx.actorId,
         };
@@ -1136,15 +1285,38 @@ export function executeEffectOps(
               temp_modifiers: [...(i.operator_combat!.temp_modifiers ?? []), mod],
             },
           }));
+          const tgtName = entityName(state, t);
+          const detailItems = [
+            `增益来源：【${ctx.sourceName}】`,
+            `效果：下次普通攻击伤害 +${amount}`,
+            expires === 'first_basic_attack_this_combat' ? '持续：至本场首次攻击或战斗结束' : '持续：至下次普通攻击或回合结束',
+          ];
+          state = addCombatLog(state, {
+            type: 'effect_triggered',
+            source_instance_id: ctx.sourceId,
+            target_instance_id: t.card_instance_id,
+            source_player_id: ctx.actorId,
+            target_player_id: t.controller_id,
+            source_name: ctx.sourceName,
+            target_name: tgtName,
+            amount,
+            action_type: 'focus_fire_buff',
+            trigger_phase: phase,
+            detail: `【${ctx.sourceName}】使 ${playerLabel(t.controller_id)}【${tgtName}】下次普通攻击伤害 +${amount}。`,
+            hover_detail: detailItems.join('；'),
+            detail_items: detailItems,
+          });
         }
         break;
       }
 
       case 'set_attack_profile_modifier':
       case 'apply_attack_profile_modifier': {
+        const phase = ctx.triggerPhase ?? ctx.triggerName;
         const targets = resolveTargets(state, op.target, ctx);
         const mod: TemporaryAttackModifier = {
           kind: 'attack_profile',
+          source_name: ctx.sourceName,
           modifier_id: typeof op.modifier_id === 'string' ? op.modifier_id : undefined,
           route_scope: typeof op.route_scope === 'string' ? op.route_scope : undefined,
           target_priority: typeof op.target_priority === 'string' ? op.target_priority : undefined,
@@ -1155,6 +1327,14 @@ export function executeEffectOps(
           expires: op.duration === 'this_combat' ? 'combat_end' : 'turn_end',
           owner_id: ctx.actorId,
         };
+        const modTraits: string[] = [];
+        if (mod.route_scope === 'all_lanes') modTraits.push('射程扩展至全路');
+        else if (mod.route_scope === 'same_and_adjacent_lane') modTraits.push('射程扩展至同路及相邻路');
+        if (mod.ignore_front_interception) modTraits.push('无视前排阻挡');
+        if (mod.target_priority === 'back_first') modTraits.push('优先攻击后排');
+        if (mod.pattern === 'line') modTraits.push('贯穿同路前后排');
+        else if (mod.pattern === 'multi_target') modTraits.push('同时攻击多目标');
+        const modDesc = modTraits.join('、') || '攻击弹道强化';
         for (const t of targets) {
           if (!t.operator_combat || isFacilityInstance(state, t)) continue;
           state = updateInstance(state, t.card_instance_id, (i) => ({
@@ -1164,11 +1344,32 @@ export function executeEffectOps(
               temp_modifiers: [...(i.operator_combat!.temp_modifiers ?? []), mod],
             },
           }));
+          const tgtName = entityName(state, t);
+          const detailItems = [
+            `来源：【${ctx.sourceName}】`,
+            `弹道强化：${modDesc}`,
+            mod.expires === 'combat_end' ? '持续：至本场战斗结束' : '持续：至本回合结束',
+          ];
+          state = addCombatLog(state, {
+            type: 'effect_triggered',
+            source_instance_id: ctx.sourceId,
+            target_instance_id: t.card_instance_id,
+            source_player_id: ctx.actorId,
+            target_player_id: t.controller_id,
+            source_name: ctx.sourceName,
+            target_name: tgtName,
+            action_type: 'attack_profile_buff',
+            trigger_phase: phase,
+            detail: `【${ctx.sourceName}】为 ${playerLabel(t.controller_id)}【${tgtName}】附加弹道强化（${modDesc}）。`,
+            hover_detail: detailItems.join('；'),
+            detail_items: detailItems,
+          });
         }
         break;
       }
 
       case 'grant_next_deploy_discount': {
+        const phase = ctx.triggerPhase ?? ctx.triggerName;
         const amount = Number(op.amount ?? 1);
         state = updatePlayer(state, ctx.actorId, (p) => ({
           ...p,
@@ -1177,6 +1378,20 @@ export function executeEffectOps(
             { amount, expires_player: ctx.actorId, source: ctx.sourceName },
           ],
         }));
+        const detailItems = [`来源：【${ctx.sourceName}】`, `减费幅度：下次部署干员费用 -${amount} CP`, '有效期：本回合内'];
+        state = addCombatLog(state, {
+          type: 'effect_triggered',
+          source_instance_id: ctx.sourceId,
+          source_player_id: ctx.actorId,
+          target_player_id: ctx.actorId,
+          source_name: ctx.sourceName,
+          amount,
+          action_type: 'deploy_discount',
+          trigger_phase: phase,
+          detail: `${playerLabel(ctx.actorId)}【${ctx.sourceName}】触发，本回合下次部署费用 -${amount} CP。`,
+          hover_detail: detailItems.join('；'),
+          detail_items: detailItems,
+        });
         break;
       }
 
@@ -1537,10 +1752,21 @@ export function executeEffectOps(
 
       case 'draw_cards': {
         const count = Number(op.count ?? 1);
+        const phase = ctx.triggerPhase ?? ctx.triggerName;
         if (ctx.onDrawCards) {
-          state = ctx.onDrawCards(state, ctx.actorId, count);
+          state = ctx.onDrawCards(state, ctx.actorId, count, {
+            sourceId: ctx.sourceId,
+            sourceName: ctx.sourceName,
+            triggerPhase: phase,
+          });
         } else {
-          state = drawCards(state, ctx.actorId, count).state;
+          state = drawCards(state, ctx.actorId, count, {
+            log: true,
+            sourceId: ctx.sourceId,
+            sourceName: ctx.sourceName,
+            actionType: 'effect_draw',
+            triggerPhase: phase,
+          }).state;
         }
         break;
       }
@@ -1713,6 +1939,7 @@ export function triggerOnKillEffects(
         actorId: killer.controller_id,
         sourceLane: killer.lane,
         triggerName: 'on_kill',
+        triggerPhase: 'on_kill',
         primaryTargetId: killedId,
         killerId,
       });
@@ -1745,6 +1972,7 @@ export function triggerOnKillEffects(
           actorId: ally.controller_id,
           sourceLane: ally.lane,
           triggerName: 'on_kill',
+          triggerPhase: 'on_kill',
           killerId,
           primaryTargetId: killedId,
         });
@@ -1755,6 +1983,21 @@ export function triggerOnKillEffects(
 
   void killed;
   return next;
+}
+
+function stampNewLogsTriggerPhase(
+  state: GameState,
+  startIdx: number,
+  phase: string,
+): GameState {
+  if (state.combat_log.length <= startIdx) return state;
+  let changed = false;
+  const updated = state.combat_log.map((entry, idx) => {
+    if (idx < startIdx || entry.trigger_phase) return entry;
+    changed = true;
+    return { ...entry, trigger_phase: phase };
+  });
+  return changed ? { ...state, combat_log: updated } : state;
 }
 
 export function triggerUnitEventBlocks(
@@ -1777,6 +2020,7 @@ export function triggerUnitEventBlocks(
     };
   }
   const def = defOf(state, unit);
+  const unitPhase = getEntityKind(state, unit) === 'facility' ? 'facility' : triggerName;
   let next = state;
   let ctx: EffectExecutionContext = {
     sourceId: unitId,
@@ -1784,10 +2028,12 @@ export function triggerUnitEventBlocks(
     actorId: unit.controller_id,
     sourceLane: unit.lane,
     triggerName,
+    triggerPhase: extraCtx.triggerPhase ?? unitPhase,
     ...extraCtx,
   };
 
   if (def) {
+    const startIdx = next.combat_log.length;
     const blocks: readonly SkillEffectBlock[] = def.skill_effects ?? def.effect_json?.v1_1_blocks ?? [];
     for (const block of blocks) {
       if (block.trigger !== triggerName) continue;
@@ -1802,6 +2048,7 @@ export function triggerUnitEventBlocks(
         ctx = res.context;
       }
     }
+    next = stampNewLogsTriggerPhase(next, startIdx, ctx.triggerPhase ?? unitPhase);
   }
 
   // 检查装备效果包触发器 (V1.1 6件装备中的触发型装备：狙击瞄准镜 / 源石增幅模块 / 急救组件)
@@ -1811,11 +2058,13 @@ export function triggerUnitEventBlocks(
     for (const tr of pkg.triggers) {
       if (tr.trigger !== triggerName) continue;
       if (tr.condition && !checkCondition(next, tr.condition, ctx)) continue;
+      const eqStartIdx = next.combat_log.length;
       const res = executeEffectOps(next, tr.effects, {
         ...ctx,
         sourceName: pkg.card_name_zh,
+        triggerPhase: 'equipment',
       });
-      next = res.state;
+      next = stampNewLogsTriggerPhase(res.state, eqStartIdx, 'equipment');
       ctx = res.context;
       if (tr.reset === 'controller_turn_start') {
         next = updateInstance(next, unitId, (u) => ({

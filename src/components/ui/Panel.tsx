@@ -127,7 +127,7 @@ export const Panel = React.forwardRef<HTMLDivElement, PanelProps>(
         )}
 
         {/* Content Body */}
-        <div className="relative z-10 flex-1">{children}</div>
+        <div className="relative z-10 flex-1 min-h-0 flex flex-col">{children}</div>
       </div>
     );
   },

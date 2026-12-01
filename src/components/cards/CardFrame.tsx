@@ -18,7 +18,9 @@ export interface CardFrameProps {
   readonly disabled?: boolean;
   readonly dimmed?: boolean;
   readonly unplayable?: boolean;
+  readonly effectiveCost?: number;
   readonly redeployCd?: number;
+  readonly equippedName?: string | readonly string[];
   readonly checked?: boolean;
   readonly discardCandidate?: boolean;
   readonly interactive?: boolean;
@@ -199,7 +201,9 @@ export function CardFrame({
   disabled = false,
   dimmed = false,
   unplayable = false,
+  effectiveCost,
   redeployCd = 0,
+  equippedName,
   checked = false,
   discardCandidate = false,
   interactive = true,
@@ -248,7 +252,9 @@ export function CardFrame({
       ? '🔧 支援'
       : CLASS_LABEL[p.profession] ?? p.profession;
 
-  const cost = definition?.cost ?? 0;
+  const baseCost = definition?.cost ?? 0;
+  const cost = effectiveCost ?? baseCost;
+  const isDiscounted = effectiveCost !== undefined && effectiveCost < baseCost;
   const isOperator =
     (definition?.card_type ??
       (p.profession !== 'tactic' && p.profession !== 'support' && p.profession !== 'facility'
@@ -258,16 +264,22 @@ export function CardFrame({
 
   const uiDef = definition as UiCardDefinition | undefined;
   const rulesSummary = uiDef?.rules_text_zh || '';
+  const equippedNames = Array.isArray(equippedName)
+    ? equippedName.filter((name): name is string => typeof name === 'string' && name.trim().length > 0)
+    : typeof equippedName === 'string' && equippedName.trim().length > 0
+      ? [equippedName.trim()]
+      : [];
 
-  const visualState = selected
-    ? 'selected'
-    : disabled || dimmed || redeployCd > 0
+  const visualState =
+    disabled || dimmed || redeployCd > 0
       ? 'disabled'
-      : unplayable
-        ? 'unplayable'
-        : inDeckCount && inDeckCount > 0
-          ? 'in-deck'
-          : 'default';
+      : selected
+        ? 'selected'
+        : unplayable
+          ? 'unplayable'
+          : inDeckCount && inDeckCount > 0
+            ? 'in-deck'
+            : 'default';
 
   const isClickable = Boolean(interactive && !disabled && onClick);
 
@@ -294,10 +306,13 @@ export function CardFrame({
       aria-label={`${nameZh}，${classLabelZh}，${rarity}星，费用${cost}`}
       data-rarity={String(rarity)}
       data-state={visualState}
+      data-effective-cost={String(cost)}
+      data-discounted={isDiscounted ? 'true' : undefined}
+      data-redeploy-cd={redeployCd > 0 ? String(redeployCd) : undefined}
       data-support-subtype={supportSubtype || undefined}
       data-discard-candidate={discardCandidate ? 'true' : undefined}
       data-interactive={isClickable ? 'true' : 'false'}
-      draggable={draggable && !disabled}
+      draggable={draggable && !disabled && redeployCd <= 0}
       onDragStart={onDragStart}
       onDragEnd={onDragEnd}
       onMouseEnter={onMouseEnter}
@@ -314,11 +329,13 @@ export function CardFrame({
       onClick={disabled ? undefined : (e) => onClick?.(e)}
       onKeyDown={handleKeyDown}
       className={`card-frame touch-gesture-surface group relative flex flex-col justify-between text-slate-100 select-none overflow-hidden transition-all duration-150 border ${
-        isClickable
-          ? 'cursor-pointer hover:-translate-y-1.5 hover:border-amber-400/75 hover:shadow-[0_10px_24px_rgba(0,0,0,0.65)] hover:z-20'
-          : variant === 'hand' || variant === 'compact'
-            ? 'hover:-translate-y-1 hover:border-sky-400/60 hover:shadow-[0_8px_18px_rgba(0,0,0,0.55)] hover:z-20'
-            : ''
+        redeployCd > 0
+          ? 'cursor-not-allowed grayscale-[65%] opacity-75 border-slate-600/80'
+          : isClickable
+            ? 'cursor-pointer hover:-translate-y-1.5 hover:border-amber-400/75 hover:shadow-[0_10px_24px_rgba(0,0,0,0.65)] hover:z-20'
+            : variant === 'hand' || variant === 'compact'
+              ? 'hover:-translate-y-1 hover:border-sky-400/60 hover:shadow-[0_8px_18px_rgba(0,0,0,0.55)] hover:z-20'
+              : ''
       } ${discardCandidate ? 'ring-2 ring-cyan-400 border-cyan-300 shadow-[0_0_16px_rgba(34,211,238,0.38)]' : ''} ${holding ? 'ring-2 ring-amber-400/80 border-amber-400' : ''} ${sizeClasses} ${className}`}
       style={{
         clipPath: CORNER_CUTS.md,
@@ -375,13 +392,21 @@ export function CardFrame({
         {/* DP 费用切角标记与可选持有量标签 */}
         <div className="flex flex-col items-start gap-1">
           <div
+            data-testid="card-dp-badge"
             className={`flex items-baseline gap-0.5 px-1.5 py-0.5 font-mono font-black shadow-md ${
-              unplayable ? 'bg-slate-800 text-rose-300 border border-rose-500/60' : 'bg-[#e5a52b] text-slate-950'
+              unplayable
+                ? 'bg-slate-800 text-rose-300 border border-rose-500/60'
+                : isDiscounted
+                  ? 'bg-emerald-400 text-slate-950 ring-1 ring-emerald-200/80 shadow-[0_0_10px_rgba(52,211,153,0.45)]'
+                  : 'bg-[#e5a52b] text-slate-950'
             }`}
             style={{ clipPath: 'polygon(0 0, 100% 0, 86% 100%, 0 100%)' }}
           >
             <span className="text-[8px] font-sans tracking-tight">DP</span>
             <span className="text-xs sm:text-sm leading-none">{cost}</span>
+            {isDiscounted && (
+              <span className="text-[9px] leading-none line-through opacity-75 ml-0.5">{baseCost}</span>
+            )}
           </div>
           {unplayable && redeployCd === 0 && (
             <span className="px-1 py-0.2 bg-[#0f1318]/92 border border-rose-500/75 text-[8px] sm:text-[9px] font-bold text-rose-300 leading-tight pointer-events-none shadow-sm">
@@ -454,6 +479,18 @@ export function CardFrame({
 
         {/* TypeAndStatsLayer：炉石布局 — 效果描述居中在上，底部左攻右血（无 SP） */}
         <div className={`flex flex-col gap-0.5 sm:gap-1 w-full pt-0.5 sm:pt-1 border-t border-slate-700/75 bg-[#10151b]/90 px-0.5 sm:px-1 ${variant === 'hand' || variant === 'compact' ? 'pb-0.5' : 'pb-1'}`}>
+          {equippedNames.length > 0 && (
+            <div
+              data-testid="card-frame-equipped"
+              title={`已附着装备：${equippedNames.join('、')}`}
+              className={`flex items-center justify-center gap-1 px-1.5 py-0.5 bg-cyan-950/90 border border-cyan-400/65 text-cyan-200 font-mono font-bold leading-tight truncate ${
+                variant === 'compact' || variant === 'hand' ? 'text-[8px] sm:text-[9px]' : 'text-[10px]'
+              }`}
+            >
+              <span className="shrink-0">🔧</span>
+              <span className="truncate">装备：{equippedNames.join('、')}</span>
+            </div>
+          )}
           {/* 效果描述框 */}
           {variant !== 'compact' && rulesSummary && (
             <p
@@ -601,9 +638,19 @@ export function CardFrame({
 
       {/* 再部署 CD 遮罩覆层 */}
       {redeployCd > 0 && (
-        <div className="absolute inset-0 z-30 flex flex-col items-center justify-center bg-black/80 text-center p-2">
-          <span className="text-[11px] text-amber-400 font-bold tracking-wide">再部署冷却</span>
-          <span className="text-2xl font-black font-mono text-white mt-0.5">{redeployCd}</span>
+        <div
+          data-testid="redeploy-cd-overlay"
+          className="absolute inset-0 z-30 flex flex-col items-center justify-center bg-[#06090e]/85 border-2 border-amber-500/75 text-center p-1.5 pointer-events-none"
+        >
+          <span className="px-1.5 py-0.5 bg-amber-950/95 border border-amber-400/70 text-[9px] sm:text-[10px] text-amber-300 font-bold tracking-wide leading-none">
+            再部署冷却
+          </span>
+          <span className="text-xl sm:text-2xl font-black font-mono text-white mt-1 leading-none drop-shadow">
+            {redeployCd}
+          </span>
+          <span className="text-[8px] sm:text-[9px] font-mono text-slate-300 mt-0.5 leading-none">
+            {redeployCd} 回合后可用
+          </span>
         </div>
       )}
 

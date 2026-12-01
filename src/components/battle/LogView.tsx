@@ -85,6 +85,7 @@ export function LogView({ history, state, viewerPlayer = null }: LogViewProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [filter, setFilter] = useState<FilterCategory>('all');
   const [autoScroll, setAutoScroll] = useState(true);
+  const [inspectedSeq, setInspectedSeq] = useState<number | null>(null);
 
   const isPlayerView = viewerPlayer !== null;
   const allySide: PlayerId | null = viewerPlayer;
@@ -233,6 +234,8 @@ export function LogView({ history, state, viewerPlayer = null }: LogViewProps) {
           'facility_disabled',
           'focus_target_set',
           'cp_updated',
+          'cards_drawn',
+          'cards_discarded',
         ].includes(event.type);
       }
       if (filter === 'moves') {
@@ -293,8 +296,61 @@ export function LogView({ history, state, viewerPlayer = null }: LogViewProps) {
     </span>
   );
 
+  const getPhaseBadge = (event: CombatLogEvent) => {
+    const phase = event.trigger_phase;
+    if (!phase) return null;
+    if (phase === 'on_deploy' && event.type !== 'effect_triggered' && event.type !== 'status_applied') {
+      return (
+        <span className="text-[9px] font-bold px-1 py-0.5 rounded-[2px] bg-violet-950/75 text-violet-200 border border-violet-500/45 shrink-0">
+          📣 战吼
+        </span>
+      );
+    }
+    if (phase === 'equipment' && event.type !== 'equipment_installed' && event.type !== 'effect_triggered' && event.type !== 'status_applied') {
+      return (
+        <span className="text-[9px] font-bold px-1 py-0.5 rounded-[2px] bg-teal-950/75 text-teal-200 border border-teal-500/45 shrink-0">
+          🔧 装备
+        </span>
+      );
+    }
+    if (phase === 'facility' && event.type !== 'facility_deployed' && event.type !== 'effect_triggered' && event.type !== 'status_applied') {
+      return (
+        <span className="text-[9px] font-bold px-1 py-0.5 rounded-[2px] bg-amber-950/75 text-amber-200 border border-amber-500/45 shrink-0">
+          🏗️ 设施
+        </span>
+      );
+    }
+    if ((phase === 'after_attack' || phase === 'on_attack_resolved') && event.type !== 'status_applied') {
+      return (
+        <span className="text-[9px] font-bold px-1 py-0.5 rounded-[2px] bg-fuchsia-950/75 text-fuchsia-200 border border-fuchsia-500/45 shrink-0">
+          🔻 战后
+        </span>
+      );
+    }
+    if ((phase === 'on_entity_destroyed' || phase === 'on_kill') && event.type !== 'unit_defeated' && event.type !== 'entity_destroyed') {
+      return (
+        <span className="text-[9px] font-bold px-1 py-0.5 rounded-[2px] bg-rose-950/75 text-rose-200 border border-rose-500/45 shrink-0">
+          💀 {phase === 'on_kill' ? '击杀触发' : '离场触发'}
+        </span>
+      );
+    }
+    return null;
+  };
+
   const getEventBadge = (event: CombatLogEvent) => {
     switch (event.type) {
+      case 'cards_drawn':
+        return (
+          <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-[2px] bg-sky-950/80 text-sky-200 border border-sky-500/45 shrink-0">
+            🃏 抽牌
+          </span>
+        );
+      case 'cards_discarded':
+        return (
+          <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-[2px] bg-slate-800/90 text-amber-200 border border-amber-500/40 shrink-0">
+            🗑️ 弃牌
+          </span>
+        );
       case 'damage_resolved':
         return (
           <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-[2px] bg-rose-950/70 text-rose-300 border border-rose-600/40 shrink-0">
@@ -326,7 +382,69 @@ export function LogView({ history, state, viewerPlayer = null }: LogViewProps) {
             🛡️ 反应
           </span>
         );
+      case 'status_applied':
+        if (event.action_type === 'after_attack_debuff' || event.trigger_phase === 'after_attack' || event.trigger_phase === 'on_attack_resolved') {
+          return (
+            <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-[2px] bg-fuchsia-950/80 text-fuchsia-200 border border-fuchsia-500/50 shrink-0">
+              🔻 战后减益
+            </span>
+          );
+        }
+        if (event.trigger_phase === 'on_deploy') {
+          return (
+            <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-[2px] bg-violet-950/80 text-violet-200 border border-violet-500/50 shrink-0">
+              📣 战吼状态
+            </span>
+          );
+        }
+        if (event.trigger_phase === 'equipment') {
+          return (
+            <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-[2px] bg-teal-950/80 text-teal-200 border border-teal-500/50 shrink-0">
+              🔧 装备状态
+            </span>
+          );
+        }
+        if (event.trigger_phase === 'facility') {
+          return (
+            <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-[2px] bg-amber-950/80 text-amber-200 border border-amber-500/50 shrink-0">
+              🏗️ 设施状态
+            </span>
+          );
+        }
+        return (
+          <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-[2px] bg-amber-950/70 text-amber-200 border border-amber-500/45 shrink-0">
+            ⏳ 状态
+          </span>
+        );
       case 'effect_triggered':
+        if (event.trigger_phase === 'on_deploy') {
+          return (
+            <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-[2px] bg-violet-950/80 text-violet-200 border border-violet-500/50 shrink-0">
+              📣 战吼
+            </span>
+          );
+        }
+        if (event.trigger_phase === 'equipment') {
+          return (
+            <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-[2px] bg-teal-950/80 text-teal-200 border border-teal-500/50 shrink-0">
+              🔧 装备效果
+            </span>
+          );
+        }
+        if (event.trigger_phase === 'facility') {
+          return (
+            <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-[2px] bg-amber-950/80 text-amber-200 border border-amber-500/50 shrink-0">
+              🏗️ 设施效果
+            </span>
+          );
+        }
+        if (event.action_type === 'supply') {
+          return (
+            <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-[2px] bg-sky-950/80 text-sky-200 border border-sky-500/45 shrink-0">
+              📦 补给
+            </span>
+          );
+        }
         return (
           <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-[2px] bg-amber-950/60 text-amber-300 border border-amber-500/40 shrink-0">
             ✨ 效果
@@ -418,6 +536,22 @@ export function LogView({ history, state, viewerPlayer = null }: LogViewProps) {
           </span>
         );
     }
+  };
+
+  const getEventDetails = (event: CombatLogEvent): string[] => {
+    const rawItems =
+      event.detail_items && event.detail_items.length > 0
+        ? event.detail_items
+        : event.hover_detail
+          ? [event.hover_detail]
+          : [];
+    return rawItems
+      .map((item) =>
+        isPlayerView
+          ? stripFactionText(item)
+          : item.replace(/player_a/g, '玩家 A').replace(/player_b/g, '玩家 B'),
+      )
+      .filter((item) => item.length > 0);
   };
 
   // 玩家视角精简战报格式化（仅用蓝/红代表敌我，不输出文字阵营标签）
@@ -959,13 +1093,20 @@ export function LogView({ history, state, viewerPlayer = null }: LogViewProps) {
     );
   };
 
+  const handleContainerScroll = () => {
+    const el = containerRef.current;
+    if (!el) return;
+    const isNearBottom = el.scrollHeight - el.scrollTop - el.clientHeight <= 24;
+    setAutoScroll((prev) => (prev === isNearBottom ? prev : isNearBottom));
+  };
+
   return (
-    <div className="log-container flex flex-col h-full bg-[#11151e] rounded-[3px] border border-[#232b3b] overflow-hidden text-xs shadow-inner">
+    <div className="log-container flex flex-col flex-1 min-h-0 h-full bg-[#11151e] rounded-[3px] border border-[#232b3b] overflow-hidden text-xs shadow-inner">
       {/* Log Header with Filter Tabs & Auto-Scroll Toggle */}
       <div className="flex items-center justify-between p-1.5 bg-[#171c27] border-b border-[#232b3b] gap-1 shrink-0">
         <div className="flex items-center gap-1 overflow-x-auto text-[11px]">
           <button
-            className={`px-2 py-0.5 rounded-[2px] font-medium cursor-pointer transition ${
+            className={`px-2 py-0.5 rounded-[2px] font-medium cursor-pointer transition shrink-0 ${
               filter === 'all' ? 'bg-[#29354a] text-white font-bold' : 'text-slate-400 hover:text-slate-200'
             }`}
             onClick={() => setFilter('all')}
@@ -976,7 +1117,7 @@ export function LogView({ history, state, viewerPlayer = null }: LogViewProps) {
           {isPlayerView ? (
             <>
               <button
-                className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-[2px] font-bold cursor-pointer transition border ${
+                className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-[2px] font-bold cursor-pointer transition border shrink-0 ${
                   filter === 'ally'
                     ? 'bg-sky-950 text-sky-300 border-sky-500'
                     : 'text-sky-400/85 border-transparent hover:bg-sky-950/40'
@@ -987,7 +1128,7 @@ export function LogView({ history, state, viewerPlayer = null }: LogViewProps) {
                 己方
               </button>
               <button
-                className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-[2px] font-bold cursor-pointer transition border ${
+                className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-[2px] font-bold cursor-pointer transition border shrink-0 ${
                   filter === 'enemy'
                     ? 'bg-rose-950 text-rose-300 border-rose-500'
                     : 'text-rose-400/85 border-transparent hover:bg-rose-950/40'
@@ -998,7 +1139,7 @@ export function LogView({ history, state, viewerPlayer = null }: LogViewProps) {
                 敌方
               </button>
               <button
-                className={`px-1.5 py-0.5 rounded-[2px] cursor-pointer transition ${
+                className={`px-1.5 py-0.5 rounded-[2px] cursor-pointer transition shrink-0 ${
                   filter === 'combat'
                     ? 'bg-amber-950/70 text-amber-300 font-bold border border-amber-600/40'
                     : 'text-slate-400 hover:text-slate-200'
@@ -1008,17 +1149,17 @@ export function LogView({ history, state, viewerPlayer = null }: LogViewProps) {
                 ⚔️ 攻击结算
               </button>
               <button
-                className={`px-1.5 py-0.5 rounded-[2px] cursor-pointer transition ${
+                className={`px-1.5 py-0.5 rounded-[2px] cursor-pointer transition shrink-0 ${
                   filter === 'skills'
                     ? 'bg-cyan-950/70 text-cyan-300 font-bold border border-cyan-600/40'
                     : 'text-slate-400 hover:text-slate-200'
                 }`}
                 onClick={() => setFilter('skills')}
               >
-                ✨ 效果/支援
+                ✨ 效果/抽弃
               </button>
               <button
-                className={`px-1.5 py-0.5 rounded-[2px] cursor-pointer transition ${
+                className={`px-1.5 py-0.5 rounded-[2px] cursor-pointer transition shrink-0 ${
                   filter === 'moves'
                     ? 'bg-emerald-950/70 text-emerald-300 font-bold border border-emerald-600/40'
                     : 'text-slate-400 hover:text-slate-200'
@@ -1031,7 +1172,7 @@ export function LogView({ history, state, viewerPlayer = null }: LogViewProps) {
           ) : (
             <>
               <button
-                className={`px-1.5 py-0.5 rounded font-bold cursor-pointer transition border ${
+                className={`px-1.5 py-0.5 rounded font-bold cursor-pointer transition border shrink-0 ${
                   filter === 'player_a'
                     ? 'bg-sky-950 text-sky-300 border-sky-500'
                     : 'text-sky-400/80 border-transparent hover:bg-sky-950/40'
@@ -1041,7 +1182,7 @@ export function LogView({ history, state, viewerPlayer = null }: LogViewProps) {
                 🔵 玩家 A
               </button>
               <button
-                className={`px-1.5 py-0.5 rounded font-bold cursor-pointer transition border ${
+                className={`px-1.5 py-0.5 rounded font-bold cursor-pointer transition border shrink-0 ${
                   filter === 'player_b'
                     ? 'bg-rose-950 text-rose-300 border-rose-500'
                     : 'text-rose-400/80 border-transparent hover:bg-rose-950/40'
@@ -1051,7 +1192,7 @@ export function LogView({ history, state, viewerPlayer = null }: LogViewProps) {
                 🔴 玩家 B
               </button>
               <button
-                className={`px-1.5 py-0.5 rounded cursor-pointer transition ${
+                className={`px-1.5 py-0.5 rounded cursor-pointer transition shrink-0 ${
                   filter === 'combat'
                     ? 'bg-amber-950/70 text-amber-300 font-bold border border-amber-600/40'
                     : 'text-slate-400 hover:text-slate-200'
@@ -1061,17 +1202,17 @@ export function LogView({ history, state, viewerPlayer = null }: LogViewProps) {
                 ⚔️ 战斗
               </button>
               <button
-                className={`px-1.5 py-0.5 rounded cursor-pointer transition ${
+                className={`px-1.5 py-0.5 rounded cursor-pointer transition shrink-0 ${
                   filter === 'skills'
                     ? 'bg-cyan-950/70 text-cyan-300 font-bold border border-cyan-600/40'
                     : 'text-slate-400 hover:text-slate-200'
                 }`}
                 onClick={() => setFilter('skills')}
               >
-                ⚡ 技能
+                ⚡ 效果/抽弃
               </button>
               <button
-                className={`px-1.5 py-0.5 rounded cursor-pointer transition ${
+                className={`px-1.5 py-0.5 rounded cursor-pointer transition shrink-0 ${
                   filter === 'moves'
                     ? 'bg-emerald-950/70 text-emerald-300 font-bold border border-emerald-600/40'
                     : 'text-slate-400 hover:text-slate-200'
@@ -1088,9 +1229,17 @@ export function LogView({ history, state, viewerPlayer = null }: LogViewProps) {
           className={`text-[10px] px-1.5 py-0.5 rounded-[2px] cursor-pointer transition shrink-0 ${
             autoScroll
               ? 'text-cyan-400 bg-cyan-950/60 border border-cyan-500/40'
-              : 'text-slate-500 hover:text-slate-300'
+              : 'text-slate-400 bg-slate-800/70 border border-slate-600/50 hover:text-slate-200'
           }`}
-          onClick={() => setAutoScroll((v) => !v)}
+          onClick={() => {
+            setAutoScroll((v) => {
+              const next = !v;
+              if (next && containerRef.current) {
+                containerRef.current.scrollTop = containerRef.current.scrollHeight;
+              }
+              return next;
+            });
+          }}
           title="点击切换自动滚动到底部"
         >
           {autoScroll ? '⬇ 自动滚动' : '⏸ 暂停滚动'}
@@ -1098,90 +1247,167 @@ export function LogView({ history, state, viewerPlayer = null }: LogViewProps) {
       </div>
 
       {/* Log Events List */}
-      <div
-        className="log-view flex-1 overflow-y-auto p-2 flex flex-col gap-1.5 select-text"
-        ref={containerRef}
-        style={{ maxHeight: '68vh' }}
-      >
-        {filteredEvents.length > MAX_RENDERED_EVENTS && (
-          <div className="log-omitted text-slate-500 text-[10px] text-center py-1">
-            （仅显示最近 {MAX_RENDERED_EVENTS} 条记录，共 {filteredEvents.length} 条）
-          </div>
-        )}
-
-        {visibleEvents.map((event) => {
-          const { primarySide, targetSide } = getEventSides(event);
-          const isBluePrimary = isPlayerView ? primarySide === allySide : primarySide === 'player_a';
-          const isRedPrimary = isPlayerView ? primarySide === enemySide : primarySide === 'player_b';
-
-          const rowTone =
-            event.type === 'unit_defeated'
-              ? 'bg-red-950/30 border-red-700/50 shadow-sm'
-              : event.type === 'damage_resolved'
-                ? isBluePrimary
-                  ? 'bg-sky-950/20 border-sky-800/45'
-                  : isRedPrimary
-                    ? 'bg-rose-950/20 border-rose-800/45'
-                    : 'bg-rose-950/20 border-rose-900/40'
-                : event.type === 'skill_activated' || event.type === 'reaction_triggered'
-                  ? 'bg-purple-950/20 border-purple-900/40'
-                  : event.type === 'unit_withdrawn'
-                    ? 'bg-emerald-950/20 border-emerald-900/40'
-                    : isBluePrimary
-                      ? 'bg-sky-950/15 border-sky-900/35'
-                      : isRedPrimary
-                        ? 'bg-rose-950/15 border-rose-900/35'
-                        : 'bg-[#151924] border-[#222b3b]';
-
-          const playerViewBorderAccent = isPlayerView
-            ? isBluePrimary
-              ? 'border-l-2 border-l-sky-400'
-              : isRedPrimary
-                ? 'border-l-2 border-l-rose-400'
-                : 'border-l-2 border-l-slate-600'
-            : '';
-
-          return (
-            <div
-              key={event.sequence}
-              className={`log-line flex items-start gap-1.5 p-1.5 rounded-[2px] transition text-[11px] leading-relaxed border ${rowTone} ${playerViewBorderAccent}`}
-            >
-              {/* Sequence badge */}
-              <span className="font-mono text-[9px] text-slate-500 w-5 shrink-0 pt-0.5 tabular-nums">
-                #{event.sequence + 1}
-              </span>
-
-              {/* Event Type Badge */}
-              {getEventBadge(event)}
-
-              {/* 热座测试模式保留 A方/B方 徽标；玩家视角仅用颜色表示敌我，不输出文字阵营声明 */}
-              {!isPlayerView && primarySide ? (
-                <span
-                  className={`text-[9px] font-bold px-1.5 py-0.5 rounded shrink-0 ${
-                    primarySide === 'player_a'
-                      ? 'bg-sky-500/20 text-sky-300 border border-sky-500/50'
-                      : 'bg-rose-500/20 text-rose-300 border border-rose-500/50'
-                  }`}
-                >
-                  {primarySide === 'player_a' ? 'A方' : 'B方'}
-                  {targetSide && targetSide !== primarySide
-                    ? ` ➔ ${targetSide === 'player_a' ? 'A方' : 'B方'}`
-                    : ''}
-                </span>
-              ) : null}
-
-              {/* Detail message */}
-              <div className="flex-1 break-words">
-                {isPlayerView ? renderPlayerPerspectiveDetail(event) : renderHotseatDetail(event)}
-              </div>
+      <div className="relative flex-1 min-h-0 flex flex-col">
+        <div
+          className="log-view tactical-scrollbar flex-1 min-h-0 overflow-y-auto overscroll-contain p-2 flex flex-col gap-1.5 select-text"
+          ref={containerRef}
+          onScroll={handleContainerScroll}
+        >
+          {filteredEvents.length > MAX_RENDERED_EVENTS && (
+            <div className="log-omitted text-slate-500 text-[10px] text-center py-1">
+              （仅显示最近 {MAX_RENDERED_EVENTS} 条记录，共 {filteredEvents.length} 条）
             </div>
-          );
-        })}
+          )}
 
-        {filteredEvents.length === 0 && (
-          <div className="log-empty text-slate-500 text-center py-8 text-xs">
-            {sanitizedHistory.length === 0 ? '暂无战斗日志，等待回合战斗结算。' : '当前筛选分类下无日志记录。'}
-          </div>
+          {visibleEvents.map((event) => {
+            const { primarySide, targetSide } = getEventSides(event);
+            const isBluePrimary = isPlayerView ? primarySide === allySide : primarySide === 'player_a';
+            const isRedPrimary = isPlayerView ? primarySide === enemySide : primarySide === 'player_b';
+            const details = getEventDetails(event);
+            const hasDetails = details.length > 0;
+            const isInspected = inspectedSeq === event.sequence;
+            const phaseBadge = getPhaseBadge(event);
+
+            const rowTone =
+              event.type === 'unit_defeated'
+                ? 'bg-red-950/30 border-red-700/50 shadow-sm'
+                : event.type === 'damage_resolved'
+                  ? isBluePrimary
+                    ? 'bg-sky-950/20 border-sky-800/45'
+                    : isRedPrimary
+                      ? 'bg-rose-950/20 border-rose-800/45'
+                      : 'bg-rose-950/20 border-rose-900/40'
+                  : event.type === 'skill_activated' || event.type === 'reaction_triggered'
+                    ? 'bg-purple-950/20 border-purple-900/40'
+                    : event.type === 'cards_drawn' || event.type === 'cards_discarded'
+                      ? 'bg-slate-900/65 border-slate-700/55'
+                      : event.type === 'unit_withdrawn'
+                        ? 'bg-emerald-950/20 border-emerald-900/40'
+                        : isBluePrimary
+                          ? 'bg-sky-950/15 border-sky-900/35'
+                          : isRedPrimary
+                            ? 'bg-rose-950/15 border-rose-900/35'
+                            : 'bg-[#151924] border-[#222b3b]';
+
+            const playerViewBorderAccent = isPlayerView
+              ? isBluePrimary
+                ? 'border-l-2 border-l-sky-400'
+                : isRedPrimary
+                  ? 'border-l-2 border-l-rose-400'
+                  : 'border-l-2 border-l-slate-600'
+              : '';
+
+            return (
+              <div
+                key={event.sequence}
+                onMouseEnter={hasDetails ? () => setInspectedSeq(event.sequence) : undefined}
+                onMouseLeave={
+                  hasDetails
+                    ? () => setInspectedSeq((cur) => (cur === event.sequence ? null : cur))
+                    : undefined
+                }
+                title={hasDetails ? details.join('\n') : undefined}
+                className={`log-line group relative flex flex-col gap-1 p-1.5 rounded-[2px] transition text-[11px] leading-relaxed border ${rowTone} ${playerViewBorderAccent}`}
+              >
+                <div className="flex items-start gap-1.5">
+                  {/* Sequence badge */}
+                  <span className="font-mono text-[9px] text-slate-500 w-5 shrink-0 pt-0.5 tabular-nums">
+                    #{event.sequence + 1}
+                  </span>
+
+                  {/* Event Type Badge */}
+                  {getEventBadge(event)}
+
+                  {/* Phase sub-badge */}
+                  {phaseBadge}
+
+                  {/* 热座测试模式保留 A方/B方 徽标；玩家视角仅用颜色表示敌我，不输出文字阵营声明 */}
+                  {!isPlayerView && primarySide ? (
+                    <span
+                      className={`text-[9px] font-bold px-1.5 py-0.5 rounded shrink-0 ${
+                        primarySide === 'player_a'
+                          ? 'bg-sky-500/20 text-sky-300 border border-sky-500/50'
+                          : 'bg-rose-500/20 text-rose-300 border border-rose-500/50'
+                      }`}
+                    >
+                      {primarySide === 'player_a' ? 'A方' : 'B方'}
+                      {targetSide && targetSide !== primarySide
+                        ? ` ➔ ${targetSide === 'player_a' ? 'A方' : 'B方'}`
+                        : ''}
+                    </span>
+                  ) : null}
+
+                  {/* Detail message */}
+                  <div className="flex-1 min-w-0 break-words">
+                    {isPlayerView ? renderPlayerPerspectiveDetail(event) : renderHotseatDetail(event)}
+                  </div>
+
+                  {/* Hover / click detail indicator */}
+                  {hasDetails && (
+                    <button
+                      type="button"
+                      data-testid="log-detail-trigger"
+                      aria-expanded={isInspected}
+                      aria-label="查看战报数值与来源细节"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setInspectedSeq((cur) => (cur === event.sequence ? null : event.sequence));
+                      }}
+                      onFocus={() => setInspectedSeq(event.sequence)}
+                      onBlur={() => setInspectedSeq((cur) => (cur === event.sequence ? null : cur))}
+                      className={`shrink-0 px-1.5 py-0.2 rounded-[2px] text-[9px] font-mono border cursor-pointer transition ${
+                        isInspected
+                          ? 'bg-amber-950/90 text-amber-200 border-amber-400/70'
+                          : 'bg-[#1b2230] text-slate-300 border-slate-600/60 hover:text-amber-200 hover:border-amber-400/60'
+                      }`}
+                    >
+                      ℹ 详情
+                    </button>
+                  )}
+                </div>
+
+                {hasDetails && (
+                  <div
+                    data-testid="log-hover-detail"
+                    className={`${
+                      isInspected ? 'block' : 'hidden group-hover:block group-focus-within:block'
+                    } ml-5 mt-0.5 px-2 py-1.5 rounded-[2px] bg-[#0b0f17]/95 border border-amber-500/40 text-[10px] text-slate-200 space-y-0.5 shadow-md`}
+                  >
+                    <div className="text-[9px] font-mono text-amber-300/90 uppercase tracking-wider mb-0.5">
+                      明细构成 / 效果来源
+                    </div>
+                    {details.map((line, idx) => (
+                      <div key={idx} className="leading-snug text-slate-200 break-words">
+                        · {line}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+
+          {filteredEvents.length === 0 && (
+            <div className="log-empty text-slate-500 text-center py-8 text-xs">
+              {sanitizedHistory.length === 0 ? '暂无战斗日志，等待回合战斗结算。' : '当前筛选分类下无日志记录。'}
+            </div>
+          )}
+        </div>
+
+        {!autoScroll && visibleEvents.length > 0 && (
+          <button
+            type="button"
+            data-testid="log-jump-latest"
+            onClick={() => {
+              setAutoScroll(true);
+              if (containerRef.current) {
+                containerRef.current.scrollTop = containerRef.current.scrollHeight;
+              }
+            }}
+            className="absolute bottom-2 right-3 z-10 px-2.5 py-1 rounded-[2px] bg-[#162030]/95 hover:bg-amber-500 hover:text-slate-950 text-amber-300 border border-amber-400/70 text-[11px] font-bold shadow-lg cursor-pointer transition"
+          >
+            ⬇ 跳至最新战报
+          </button>
         )}
       </div>
     </div>

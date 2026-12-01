@@ -51,14 +51,19 @@ function randomSeed(): number {
 }
 
 export function App() {
-  const [screen, setScreen] = useState<Screen>(() => (isAuthenticated() ? 'title' : 'auth'));
-  const [mode, setMode] = useState<Mode>('vs-bot');
+  const [onlineController] = useState(() => new OnlineMatchController());
+  const onlineSnapshot = useSyncExternalStore(onlineController.subscribe, onlineController.getSnapshot);
+  const [screen, setScreen] = useState<Screen>(() => {
+    if (!isAuthenticated()) return 'auth';
+    return onlineController.getSnapshot().roomCode ? 'online' : 'title';
+  });
+  const [mode, setMode] = useState<Mode>(() =>
+    isAuthenticated() && onlineController.getSnapshot().roomCode ? 'online' : 'vs-bot',
+  );
   const [controller, setController] = useState<LocalGameController | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [rulesOpen, setRulesOpen] = useState(false);
 
-  const onlineController = useMemo(() => new OnlineMatchController(), []);
-  const onlineSnapshot = useSyncExternalStore(onlineController.subscribe, onlineController.getSnapshot);
   const appSettings = useAppSettings();
 
   const isInBattleScene =
@@ -196,6 +201,7 @@ export function App() {
         onOpenRules={handleOpenRules}
         onExit={() => {
           onlineController.leaveRoom();
+          setMode('vs-bot');
           setScreen('title');
         }}
       />

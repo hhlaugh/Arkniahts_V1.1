@@ -3416,6 +3416,7 @@
           {
             "op": "modify_current_attack_damage",
             "amount": 2,
+            "source_modifier": "focus_fire",
             "limit": "once_per_combat"
           }
         ]
@@ -3440,6 +3441,7 @@
             {
               "op": "modify_current_attack_damage",
               "amount": 2,
+              "source_modifier": "focus_fire",
               "limit": "once_per_combat"
             }
           ]
@@ -7581,12 +7583,6 @@
             "target": "controller",
             "count": 1,
             "empty_deck": "use_existing_fatigue_rule"
-          },
-          {
-            "op": "choose_discard",
-            "target": "controller",
-            "count": 1,
-            "if_hand_nonempty": true
           }
         ]
       }
@@ -7594,8 +7590,8 @@
     "native_traits": [],
     "ability_name_zh": "战术分析",
     "trigger_phrase_zh": "使用时",
-    "rules_text_zh": "抽1张牌，再弃1张。",
-    "counterplay_or_limit": "先抽牌后弃牌；牌库为空时只执行可完成部分。",
+    "rules_text_zh": "抽1张牌。",
+    "counterplay_or_limit": "牌库为空时按疲劳规则结算。",
     "keyword_tokens": "",
     "synergy_tags": "过牌",
     "deck_copy_limit": 2,
@@ -7612,12 +7608,6 @@
               "target": "controller",
               "count": 1,
               "empty_deck": "use_existing_fatigue_rule"
-            },
-            {
-              "op": "choose_discard",
-              "target": "controller",
-              "count": 1,
-              "if_hand_nonempty": true
             }
           ]
         }
@@ -8139,7 +8129,7 @@
     "intercept_eligible": false,
     "trigger_events": [
       "on_deploy",
-      "combat_start"
+      "combat_end"
     ],
     "skill_effects": [
       {
@@ -8147,7 +8137,7 @@
         "effects": []
       },
       {
-        "trigger": "combat_start",
+        "trigger": "combat_end",
         "effects": [
           {
             "op": "deal_damage_to_all",
@@ -8177,8 +8167,8 @@
       }
     ],
     "ability_name_zh": "电子干扰塔",
-    "trigger_phrase_zh": "战斗开始",
-    "rules_text_zh": "战斗开始，对敌方路序最靠前且有敌方单位的路线全体造成1点伤害。",
+    "trigger_phrase_zh": "战斗结束",
+    "rules_text_zh": "战斗结束，对敌方路序最靠前且有敌方单位的路线全体造成1点伤害。",
     "counterplay_or_limit": "可部署于前排或后排任意空位；不受治疗、增益与减益影响，不可移动或被位移；每回合开始扣除自身1点HP，HP归零时摧毁。",
     "keyword_tokens": "",
     "synergy_tags": "设施;伤害",
@@ -8193,7 +8183,7 @@
           "effects": []
         },
         {
-          "trigger": "combat_start",
+          "trigger": "combat_end",
           "effects": [
             {
               "op": "deal_damage_to_all",

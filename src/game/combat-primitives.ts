@@ -41,14 +41,29 @@ export function evaluateWinner(state: GameState): GameState {
   return { ...state, phase: 'finished', winner, state_version: state.state_version + 1 };
 }
 
-export function drawCards(state: GameState, playerId: PlayerId, count: number): DrawResult {
+export interface DrawLogOptions {
+  readonly log?: boolean;
+  readonly sourceId?: CardInstanceId;
+  readonly sourceName?: string;
+  readonly actionType?: string;
+  readonly triggerPhase?: string;
+}
+
+export function drawCards(
+  state: GameState,
+  playerId: PlayerId,
+  count: number,
+  options: DrawLogOptions = {},
+): DrawResult {
   if (!Number.isInteger(count) || count < 0) throw new RangeError('抽牌数量必须是非负整数。');
   const initialPlayer = state.players[playerId];
   if (!initialPlayer) throw new Error(`找不到玩家 ${playerId}。`);
   let player = initialPlayer;
   let nextState = state;
   const drawn: CardInstanceId[] = [];
+  const drawnNames: string[] = [];
   const discardedAtHandLimit: CardInstanceId[] = [];
+  const discardedNames: string[] = [];
   let fatigueDamage = 0;
   const instanceUpdates: Record<CardInstanceId, CardInstance> = {};
 
@@ -65,15 +80,17 @@ export function drawCards(state: GameState, playerId: PlayerId, count: number): 
     }
 
     const [cardInstanceId, ...remainingDeck] = player.deck;
+    const instance = state.card_instances[cardInstanceId];
+    const cardName = instance ? entityName(state, instance) : cardInstanceId;
     if (player.hand.length >= HAND_LIMIT) {
       player = { ...player, deck: remainingDeck, discard: [...player.discard, cardInstanceId] };
       discardedAtHandLimit.push(cardInstanceId);
-      const instance = state.card_instances[cardInstanceId];
+      discardedNames.push(cardName);
       if (instance) instanceUpdates[cardInstanceId] = { ...instance, zone: 'discard' };
     } else {
       player = { ...player, deck: remainingDeck, hand: [...player.hand, cardInstanceId] };
       drawn.push(cardInstanceId);
-      const instance = state.card_instances[cardInstanceId];
+      drawnNames.push(cardName);
       if (instance) instanceUpdates[cardInstanceId] = { ...instance, zone: 'hand' };
     }
   }
@@ -85,6 +102,65 @@ export function drawCards(state: GameState, playerId: PlayerId, count: number): 
       card_instances: { ...nextState.card_instances, ...instanceUpdates },
     };
   }
+
+  if (options.log) {
+    const srcName = options.sourceName;
+    if (drawn.length > 0) {
+      const detailItems = drawnNames.map((name) => `抽入手牌：【${name}】`);
+      nextState = addCombatLog(nextState, {
+        type: 'cards_drawn',
+        source_instance_id: options.sourceId,
+        player_id: playerId,
+        source_player_id: playerId,
+        target_player_id: playerId,
+        source_name: srcName,
+        amount: drawn.length,
+        action_type: options.actionType ?? 'draw',
+        trigger_phase: options.triggerPhase,
+        detail: srcName
+          ? `${playerLabel(playerId)}【${srcName}】抽取了 ${drawn.length} 张牌。`
+          : `${playerLabel(playerId)} 抽取了 ${drawn.length} 张牌。`,
+        hover_detail: `抽到卡牌：${drawnNames.map((n) => `【${n}】`).join('、')}`,
+        detail_items: detailItems,
+      });
+    }
+    if (discardedAtHandLimit.length > 0) {
+      nextState = addCombatLog(nextState, {
+        type: 'cards_discarded',
+        source_instance_id: options.sourceId,
+        player_id: playerId,
+        source_player_id: playerId,
+        target_player_id: playerId,
+        source_name: srcName,
+        amount: discardedAtHandLimit.length,
+        action_type: 'hand_limit_discard',
+        trigger_phase: options.triggerPhase,
+        detail: `${playerLabel(playerId)} 手牌已达上限（${HAND_LIMIT}），抽到的 ${discardedAtHandLimit.length} 张牌直接弃置：${discardedNames.map((n) => `【${n}】`).join('、')}。`,
+        hover_detail: `溢牌弃置：${discardedNames.map((n) => `【${n}】`).join('、')}`,
+        detail_items: discardedNames.map((name) => `手牌上限弃置：【${name}】`),
+      });
+    }
+    if (fatigueDamage > 0) {
+      nextState = addCombatLog(nextState, {
+        type: 'base_damaged',
+        source_instance_id: options.sourceId,
+        player_id: playerId,
+        source_player_id: playerId,
+        target_player_id: playerId,
+        source_name: srcName ?? '疲劳',
+        amount: fatigueDamage,
+        action_type: 'fatigue',
+        trigger_phase: options.triggerPhase,
+        detail: `${playerLabel(playerId)} 牌库已空，受到 ${fatigueDamage} 点疲劳伤害（基地剩余 ${player.base_points} HP）。`,
+        hover_detail: `触发原因：${srcName ? `【${srcName}】抽牌` : '回合抽牌'}时牌库已空`,
+        detail_items: [
+          `触发原因：${srcName ? `【${srcName}】抽牌` : '回合抽牌'}时牌库已空`,
+          `疲劳伤害：累计第 ${player.fatigue_count} 次，基地 -${fatigueDamage} HP`,
+        ],
+      });
+    }
+  }
+
   nextState = evaluateWinner(nextState);
   return { state: nextState, drawn, discardedAtHandLimit, fatigueDamage };
 }
@@ -230,6 +306,7 @@ export function grantShieldToEntity(
   amount: number,
   sourceName?: string,
   sourceId?: CardInstanceId,
+  triggerPhase?: string,
 ): GameState {
   const target = state.card_instances[targetId];
   if (!target?.operator_combat || target.zone !== 'board' || amount <= 0) return state;
@@ -244,6 +321,11 @@ export function grantShieldToEntity(
     operator_combat: { ...i.operator_combat!, shield: after },
   }));
   if (sourceName) {
+    const tgtName = entityName(next, target);
+    const detailItems = [
+      `来源：【${sourceName}】赋予 ${amount} 点护盾`,
+      `护盾变化：${before} → ${after}（实际增加 ${gained}）`,
+    ];
     next = addCombatLog(next, {
       type: 'effect_triggered',
       source_instance_id: sourceId,
@@ -251,10 +333,13 @@ export function grantShieldToEntity(
       source_player_id: sourceId ? next.card_instances[sourceId]?.controller_id : target.controller_id,
       target_player_id: target.controller_id,
       source_name: sourceName,
-      target_name: entityName(next, target),
+      target_name: tgtName,
       amount: gained,
       action_type: 'shield',
-      detail: `${playerLabel(target.controller_id)}【${entityName(next, target)}】获得 ${gained} 点护盾（来自 ${sourceName}）。`,
+      trigger_phase: triggerPhase,
+      detail: `${playerLabel(target.controller_id)}【${tgtName}】获得 ${gained} 点护盾（来自 ${sourceName}）。`,
+      hover_detail: detailItems.join('；'),
+      detail_items: detailItems,
     });
   }
   return next;
@@ -291,6 +376,8 @@ export function healEntity(
     readonly sourceName?: string;
     readonly isFriendlyHealEffect?: boolean;
     readonly allowSelfHealOverride?: boolean;
+    readonly triggerPhase?: string;
+    readonly detailItems?: readonly string[];
   } = {},
 ): { readonly state: GameState; readonly actualHeal: number } {
   const target = state.card_instances[targetId];
@@ -325,20 +412,56 @@ export function healEntity(
     },
   }));
   const srcInst = options.sourceId ? next.card_instances[options.sourceId] : undefined;
+  const resolvedSrcName = options.sourceName ?? (srcInst ? entityName(next, srcInst) : undefined);
+  const tgtName = entityName(next, target);
+  const items = options.detailItems && options.detailItems.length > 0
+    ? [...options.detailItems, `生命恢复：${currentHp} → ${currentHp + actualHeal} / ${maxHp}`]
+    : [
+        resolvedSrcName ? `治疗来源：【${resolvedSrcName}】（预期 ${amount} 点）` : `预期治疗量：${amount} 点`,
+        `生命恢复：${currentHp} → ${currentHp + actualHeal} / ${maxHp}`,
+      ];
   next = addCombatLog(next, {
     type: 'healed',
     source_instance_id: options.sourceId,
     target_instance_id: targetId,
     source_player_id: srcInst?.controller_id,
     target_player_id: target.controller_id,
-    source_name: options.sourceName ?? (srcInst ? entityName(next, srcInst) : undefined),
-    target_name: entityName(next, target),
+    source_name: resolvedSrcName,
+    target_name: tgtName,
     amount: actualHeal,
     action_type: 'heal',
-    detail: `${options.sourceName ? `【${options.sourceName}】` : ''}为 ${playerLabel(target.controller_id)}【${entityName(next, target)}】恢复 ${actualHeal} 点 HP（${currentHp} → ${currentHp + actualHeal}）。`,
+    trigger_phase: options.triggerPhase,
+    detail: `${resolvedSrcName ? `【${resolvedSrcName}】` : ''}为 ${playerLabel(target.controller_id)}【${tgtName}】恢复 ${actualHeal} 点 HP（${currentHp} → ${currentHp + actualHeal}）。`,
+    hover_detail: items.join('；'),
+    detail_items: items,
   });
   return { state: next, actualHeal };
 }
+
+const STATUS_DESC_MAP: Readonly<Record<string, string>> = {
+  stun: '跳过下次普通攻击且禁用自身技能，不可普通撤离',
+  freeze: '无法攻击与拦截，禁用技能且不回复 SP',
+  grounded: '失去浮空状态，可被近战单位阻挡/攻击',
+  slow: '攻击力 -1（下次普通攻击后消耗）',
+  taunt: '同路敌方优先攻击此目标',
+  silence: '禁用自身技能与特性（医疗干员转为近战攻击）',
+  suppressed: '攻击力 -1（下次普通攻击后消耗）',
+  chilled: '攻击力 -1；再次受到寒冷将转为【冻结】',
+  vulnerable: '受到普通攻击伤害 +1（受击后消耗）',
+  cover: '受到非忽略掩护的非中毒/非法术伤害 -1（受击后消耗）',
+  poisoned: '回合开始时受到等于层数的毒素伤害',
+};
+
+const EXPIRE_DESC_MAP: Readonly<Record<ExpireAtNode, string>> = {
+  owner_turn_start: '持续至目标控制者下回合开始',
+  owner_next_turn_start: '持续至目标下回合开始',
+  source_next_turn_start: '持续至来源下回合开始',
+  owner_turn_end: '持续至本回合结束',
+  owner_next_turn_end: '持续至目标下回合结束',
+  combat_end: '持续至战斗结束',
+  until_removed: '持续至触发消耗或被驱散',
+  target_next_basic_attack: '持续至目标下次普通攻击后消耗',
+};
 
 export function applyStatusToInstance(
   state: GameState,
@@ -347,6 +470,9 @@ export function applyStatusToInstance(
   duration = 1,
   options: {
     readonly sourceInstanceId?: CardInstanceId;
+    readonly sourceName?: string;
+    readonly triggerName?: string;
+    readonly actionType?: string;
     readonly expireAtNode?: ExpireAtNode;
     readonly stacks?: number;
     readonly bonusDamage?: number;
@@ -366,6 +492,16 @@ export function applyStatusToInstance(
   const targetTurn = state.players[target.owner_id]?.turns_taken ?? 0;
   const seq = state.status_sequence + 1;
   let next: GameState = { ...state, status_sequence: seq };
+  const srcInst = options.sourceInstanceId ? next.card_instances[options.sourceInstanceId] : undefined;
+  const resolvedSourceName = options.sourceName ?? (srcInst ? entityName(next, srcInst) : undefined);
+  const resolvedSourcePlayerId = srcInst?.controller_id;
+  const resolvedActionType =
+    options.actionType ??
+    (options.triggerName === 'after_attack' || options.triggerName === 'on_attack_resolved'
+      ? 'after_attack_debuff'
+      : options.triggerName === 'on_deploy'
+        ? 'battlecry_status'
+        : undefined);
 
   // 寒冷 -> 再次受寒冷转冻结，移除寒冷
   if (kind === 'chilled' && current.some((s) => s.kind === 'chilled')) {
@@ -385,13 +521,25 @@ export function applyStatusToInstance(
       ...i,
       operator_combat: { ...i.operator_combat!, statuses: [...filtered, freezeStatus] },
     }));
+    const tgtName = entityName(next, target);
+    const items = [
+      resolvedSourceName ? `施加来源：【${resolvedSourceName}】（寒冷叠加冻结）` : '叠加转化：寒冷 → 冻结',
+      `状态效果：${STATUS_DESC_MAP.freeze}`,
+      `持续时间：${EXPIRE_DESC_MAP.owner_turn_start}`,
+    ];
     return addCombatLog(next, {
       type: 'status_applied',
       source_instance_id: options.sourceInstanceId,
       target_instance_id: targetId,
+      source_player_id: resolvedSourcePlayerId,
       target_player_id: target.controller_id,
-      target_name: entityName(next, target),
-      detail: `${playerLabel(target.controller_id)}【${entityName(next, target)}】再次受到寒冷，转化为【冻结】！`,
+      source_name: resolvedSourceName,
+      target_name: tgtName,
+      trigger_phase: options.triggerName,
+      action_type: resolvedActionType,
+      detail: `${resolvedSourceName ? `【${resolvedSourceName}】使 ` : ''}${playerLabel(target.controller_id)}【${tgtName}】再次受到寒冷，转化为【冻结】！`,
+      hover_detail: items.join('；'),
+      detail_items: items,
     });
   }
 
@@ -424,14 +572,26 @@ export function applyStatusToInstance(
       ...i,
       operator_combat: { ...i.operator_combat!, statuses: nextStatuses },
     }));
+    const tgtName = entityName(next, target);
+    const items = [
+      resolvedSourceName ? `施加来源：【${resolvedSourceName}】` : '施加来源：效果触发',
+      `状态效果：${STATUS_DESC_MAP.poisoned}（当前共 ${updated.stacks} 层）`,
+      `持续时间：${EXPIRE_DESC_MAP.owner_turn_start}`,
+    ];
     return addCombatLog(next, {
       type: 'status_applied',
       source_instance_id: options.sourceInstanceId,
       target_instance_id: targetId,
+      source_player_id: resolvedSourcePlayerId,
       target_player_id: target.controller_id,
-      target_name: entityName(next, target),
+      source_name: resolvedSourceName,
+      target_name: tgtName,
+      trigger_phase: options.triggerName,
+      action_type: resolvedActionType,
       amount: addStacks,
-      detail: `${playerLabel(target.controller_id)}【${entityName(next, target)}】获得 ${addStacks} 层【中毒】（共 ${updated.stacks} 层）。`,
+      detail: `${resolvedSourceName ? `【${resolvedSourceName}】使 ` : ''}${playerLabel(target.controller_id)}【${tgtName}】获得 ${addStacks} 层【中毒】（共 ${updated.stacks} 层）。`,
+      hover_detail: items.join('；'),
+      detail_items: items,
     });
   }
 
@@ -487,13 +647,26 @@ export function applyStatusToInstance(
     cover: '掩护',
     poisoned: '中毒',
   };
+  const tgtName = entityName(next, target);
+  const statusZh = statusZhMap[kind] ?? kind;
+  const items = [
+    resolvedSourceName ? `施加来源：【${resolvedSourceName}】` : '施加来源：效果触发',
+    `状态效果：${STATUS_DESC_MAP[kind] ?? `获得【${statusZh}】`}`,
+    `持续时间：${EXPIRE_DESC_MAP[defaultExpire] ?? '1 回合'}`,
+  ];
   return addCombatLog(next, {
     type: 'status_applied',
     source_instance_id: options.sourceInstanceId,
     target_instance_id: targetId,
+    source_player_id: resolvedSourcePlayerId,
     target_player_id: target.controller_id,
-    target_name: entityName(next, target),
-    detail: `${playerLabel(target.controller_id)}【${entityName(next, target)}】获得了【${statusZhMap[kind] ?? kind}】状态。`,
+    source_name: resolvedSourceName,
+    target_name: tgtName,
+    trigger_phase: options.triggerName,
+    action_type: resolvedActionType,
+    detail: `${resolvedSourceName ? `【${resolvedSourceName}】使 ` : ''}${playerLabel(target.controller_id)}【${tgtName}】获得了【${statusZh}】状态。`,
+    hover_detail: items.join('；'),
+    detail_items: items,
   });
 }
 
@@ -563,6 +736,7 @@ export function installEquipmentPackageOnEntity(
   const target = state.card_instances[targetId];
   if (!target?.operator_combat || target.zone !== 'board') return state;
   if (getEntityKind(state, target) === 'facility') return state;
+  const previousPkgName = target.operator_combat.equipped_package?.card_name_zh;
   // 先移除旧装备效果包（不回滚已结算护盾等即时结果），再安装新包并钳制当前 HP 到新上限
   let next = updateInstance(state, targetId, (i) => ({
     ...i,
@@ -582,13 +756,46 @@ export function installEquipmentPackageOnEntity(
       },
     }));
   }
+  const detailItems: string[] = [];
+  if (previousPkgName) {
+    detailItems.push(`替换原装备：【${previousPkgName}】`);
+  }
+  for (const mod of pkg.modifiers) {
+    if (mod.stat === 'attack' && typeof mod.amount === 'number') {
+      detailItems.push(`常驻属性：攻击力 ${mod.amount >= 0 ? '+' : ''}${mod.amount}`);
+    } else if (mod.stat === 'max_hp' && typeof mod.amount === 'number') {
+      detailItems.push(`常驻属性：生命上限 ${mod.amount >= 0 ? '+' : ''}${mod.amount}`);
+    } else if (mod.stat === 'ordinary_attack_route_scope') {
+      detailItems.push(
+        mod.value === 'same_and_adjacent_lane' ? '常驻效果：攻击射程扩展至同路及相邻路线' : `射程调整：${mod.value ?? ''}`,
+      );
+    }
+  }
+  for (const tr of pkg.triggers) {
+    const phaseLabel =
+      tr.trigger === 'before_attack'
+        ? '攻击前触发'
+        : tr.trigger === 'after_attack'
+          ? '攻击后触发'
+          : tr.trigger === 'on_damaged'
+            ? '受击后触发'
+            : tr.trigger;
+    detailItems.push(`装备词条：${phaseLabel}`);
+  }
+  const tgtName = entityName(next, target);
   return addCombatLog(next, {
     type: 'equipment_installed',
     target_instance_id: targetId,
+    source_player_id: target.controller_id,
     target_player_id: target.controller_id,
-    target_name: entityName(next, target),
+    source_name: pkg.card_name_zh,
+    target_name: tgtName,
     skill_name: pkg.card_name_zh,
-    detail: `${playerLabel(target.controller_id)}【${entityName(next, target)}】安装了装备效果【${pkg.card_name_zh}】。`,
+    action_type: 'install_equipment',
+    trigger_phase: 'equipment',
+    detail: `${playerLabel(target.controller_id)}【${tgtName}】安装了装备效果【${pkg.card_name_zh}】。`,
+    hover_detail: detailItems.join('；') || `附着装备【${pkg.card_name_zh}】`,
+    detail_items: detailItems.length > 0 ? detailItems : [`附着装备：【${pkg.card_name_zh}】`],
   });
 }
 
@@ -772,6 +979,9 @@ export interface DamagePipelineOptions {
   readonly isBasicAttack: boolean;
   readonly ignoreCover?: boolean;
   readonly ignoreShield?: boolean;
+  readonly triggerPhase?: string;
+  readonly detailItems?: readonly string[];
+  readonly hoverDetail?: string;
   readonly onPreventLethal?: (state: GameState, target: CardInstance) => { readonly state: GameState; readonly prevented: boolean };
   readonly onEntityDestroyed?: (state: GameState, entity: CardInstance) => GameState;
 }
@@ -802,11 +1012,14 @@ export function resolveDamagePipeline(state: GameState, opts: DamagePipelineOpti
 
   let next = state;
   let dmg = Math.max(0, Math.floor(opts.rawDamage));
+  const mitigationNotes: string[] = [];
 
   // Step 3: 脆弱（仅影响攻击伤害，不影响单独的技能/设施固定伤害）
   if (opts.isBasicAttack && hasStatus(target, 'vulnerable')) {
     const vuln = target.operator_combat.statuses.find((s) => s.kind === 'vulnerable');
-    dmg += vuln?.bonus_damage ?? 1;
+    const bonus = vuln?.bonus_damage ?? 1;
+    dmg += bonus;
+    mitigationNotes.push(`目标【脆弱】：受到普通攻击伤害 +${bonus}`);
     next = removeStatusFromInstance(next, opts.targetId, 'vulnerable', 'consumed');
   }
 
@@ -821,6 +1034,7 @@ export function resolveDamagePipeline(state: GameState, opts: DamagePipelineOpti
     hasStatus(latestAfterVuln, 'cover')
   ) {
     dmg = Math.max(0, dmg - 1);
+    mitigationNotes.push('目标【掩护】：格挡减免 1 点伤害');
     next = removeStatusFromInstance(next, opts.targetId, 'cover', 'consumed');
   }
 
@@ -835,6 +1049,10 @@ export function resolveDamagePipeline(state: GameState, opts: DamagePipelineOpti
   const afterShield = Math.max(0, dmg - shieldAbsorbed);
   const hpDamage = Math.min(combat.current_hp, afterShield);
   const nextHp = Math.max(0, combat.current_hp - hpDamage);
+
+  if (shieldAbsorbed > 0) {
+    mitigationNotes.push(`目标【护盾】：吸收 ${shieldAbsorbed} 点伤害`);
+  }
 
   next = updateInstance(next, opts.targetId, (i) => ({
     ...i,
@@ -864,6 +1082,11 @@ export function resolveDamagePipeline(state: GameState, opts: DamagePipelineOpti
     });
   }
 
+  const combinedDetails = [...(opts.detailItems ?? []), ...mitigationNotes];
+  const resolvedTriggerPhase =
+    opts.triggerPhase ??
+    (opts.damageType === 'facility_effect_damage' ? 'facility' : undefined);
+
   next = addCombatLog(next, {
     type: 'damage_resolved',
     source_instance_id: opts.sourceId,
@@ -875,7 +1098,12 @@ export function resolveDamagePipeline(state: GameState, opts: DamagePipelineOpti
     amount: hpDamage,
     absorbed: shieldAbsorbed,
     action_type: opts.isBasicAttack ? 'attack' : 'skill_damage',
+    trigger_phase: resolvedTriggerPhase,
     detail: `${srcName} 对 ${playerLabel(latestTarget.controller_id)}【${tgtName}】造成 ${hpDamage} 点 HP 伤害${shieldAbsorbed > 0 ? `（护盾吸收 ${shieldAbsorbed}）` : ''}。`,
+    hover_detail:
+      opts.hoverDetail ??
+      (combinedDetails.length > 0 ? combinedDetails.join('；') : undefined),
+    detail_items: combinedDetails.length > 0 ? combinedDetails : undefined,
   });
 
   // 致命检查与不屈（on_lethal）

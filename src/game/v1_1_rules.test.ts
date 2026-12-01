@@ -13,7 +13,7 @@ import {
 } from './board';
 import { resolveCombat } from './combat';
 import { applyStatusToInstance, grantShieldToEntity, healEntity, resolveDamagePipeline } from './combat-primitives';
-import { executeEffectOps } from './effects';
+import { executeEffectOps, triggerUnitEventBlocks } from './effects';
 import { advancePhase, createInitialGameState, mulligan, reduceGameAction } from './engine';
 import { enumerateLegalActions } from './legal-actions';
 import { getEffectiveAttackProfile, isInterceptEligible, selectOrdinaryAttackTargets } from './range';
@@ -1040,6 +1040,249 @@ describe('V1.1 规范全量验收测试', () => {
     }));
     const afterExu = resolveCombat(exuState);
     expect(afterExu.card_instances[exuTarget]?.operator_combat?.current_hp).toBe(2);
+  });
+
+  it('15. 阿米娅（OP-CAS-006）本场首次攻击【集火】+2 仅触发一次，后续回合普攻恢复基础攻击力（含直击基地）', () => {
+    let s = startGame(951);
+    const actor = s.active_player_id;
+    const enemy: PlayerId = actor === 'player_a' ? 'player_b' : 'player_a';
+
+    // 场景 A：对线敌方单位时，首回合普攻 1 + 2 = 3 伤，第二回合仅 1 伤
+    let amiyaId: CardInstanceId;
+    let defenderId: CardInstanceId;
+    ({ state: s, id: amiyaId } = placeBoardUnit(s, actor, 'OP-CAS-006', 'L1', 'back', 1));
+    ({ state: s, id: defenderId } = placeBoardUnit(s, enemy, 'OP-DEF-009', 'L1', 'front', 1, {
+      current_hp: 6 as HpValue,
+    }));
+
+    const afterTurn1 = resolveCombat(s);
+    expect(afterTurn1.card_instances[defenderId]?.operator_combat?.current_hp).toBe(3);
+    expect(afterTurn1.card_instances[amiyaId]?.operator_combat?.per_combat_trigger_counts?.['first_attack_used']).toBe(1);
+
+    const afterTurn2 = resolveCombat({ ...afterTurn1, active_player_id: actor });
+    expect(afterTurn2.card_instances[defenderId]?.operator_combat?.current_hp).toBe(2);
+
+    // 场景 B：敌方空路直击基地时，首攻同样仅触发一次 +2（总计 3 伤），次轮直击仅 1 伤
+    let sBase = startGame(952);
+    const bActor = sBase.active_player_id;
+    const bEnemy: PlayerId = bActor === 'player_a' ? 'player_b' : 'player_a';
+    ({ state: sBase } = placeBoardUnit(sBase, bActor, 'OP-CAS-006', 'L2', 'front', 1));
+    const baseInitial = sBase.players[bEnemy].base_points;
+
+    const afterBase1 = resolveCombat(sBase);
+    expect(afterBase1.players[bEnemy].base_points).toBe(baseInitial - 3);
+
+    const afterBase2 = resolveCombat({ ...afterBase1, active_player_id: bActor });
+    expect(afterBase2.players[bEnemy].base_points).toBe(baseInitial - 4);
+  });
+
+  it('16. 电子干扰塔（DEMO-SUP-V2-005）仅在控制者战斗结束时触发，且跳过只有设施的路线攻击最靠前有单位的敌方路线', () => {
+    const jammerDef = cardsById.get('DEMO-SUP-V2-005' as CardId)!;
+    expect(jammerDef.trigger_events).toContain('combat_end');
+    expect(jammerDef.trigger_events).not.toContain('combat_start');
+
+    let s = startGame(961);
+    const actor = s.active_player_id;
+    const enemy: PlayerId = actor === 'player_a' ? 'player_b' : 'player_a';
+
+    // 我方 L3 后排放置电子干扰塔；敌方 L1 仅放置设施（无干员），L2 放置一名满血 HP=5 的干员
+    let jammerId: CardInstanceId;
+    let enemyFacilityId: CardInstanceId;
+    let enemyL2UnitId: CardInstanceId;
+    ({ state: s, id: jammerId } = placeBoardUnit(s, actor, 'DEMO-SUP-V2-005', 'L3', 'back', 1));
+    ({ state: s, id: enemyFacilityId } = placeBoardUnit(s, enemy, 'DEMO-SUP-V2-004', 'L1', 'back', 1));
+    ({ state: s, id: enemyL2UnitId } = placeBoardUnit(s, enemy, 'OP-DEF-003', 'L2', 'front', 1));
+    const initialEnemyHp = s.card_instances[enemyL2UnitId]!.operator_combat!.current_hp;
+
+    // 1. combat_start 不会触发干扰塔
+    const afterStartOnly = triggerUnitEventBlocks(s, jammerId, 'combat_start').state;
+    expect(afterStartOnly.card_instances[enemyL2UnitId]?.operator_combat?.current_hp).toBe(initialEnemyHp);
+
+    // 2. 敌方回合战斗结算不会触发我方干扰塔
+    const afterEnemyCombat = resolveCombat({ ...s, active_player_id: enemy });
+    expect(afterEnemyCombat.card_instances[enemyL2UnitId]?.operator_combat?.current_hp).toBe(initialEnemyHp);
+
+    // 3. 我方回合战斗结束时触发 AOE，忽略仅含设施的 L1 并击中 L2 敌方干员（5 -> 4）
+    const afterActorCombat = resolveCombat({ ...s, active_player_id: actor });
+    expect(afterActorCombat.card_instances[enemyL2UnitId]?.operator_combat?.current_hp).toBe(initialEnemyHp - 1);
+    expect(afterActorCombat.card_instances[enemyFacilityId]?.zone).toBe('board');
+  });
+
+  it('17. 战术分析（DEMO-TAC-V2-021）为 1 费抽 1 张卡且不再弹出弃牌选择', () => {
+    const tacDef = cardsById.get('DEMO-TAC-V2-021' as CardId)!;
+    expect(tacDef.cost).toBe(1);
+    expect((tacDef as { rules_text_zh?: string }).rules_text_zh).toBe('抽1张牌。');
+    expect(tacDef.skill_effects?.some((b) => b.effects.some((effect) => effect.op === 'choose_discard'))).toBe(false);
+
+    let s = startGame(971);
+    const actor = s.active_player_id;
+    s = setCp(s, actor, 3);
+    if (s.phase === 'turn_start') {
+      s = advancePhase(s).value;
+    }
+
+    let tacId: CardInstanceId;
+    ({ state: s, id: tacId } = giveHandCard(s, actor, 'DEMO-TAC-V2-021'));
+    const handBefore = s.players[actor].hand.length;
+    const deckBefore = s.players[actor].deck.length;
+
+    const played = reduceGameAction(s, actor, {
+      type: 'play_card',
+      card_instance_id: tacId,
+    });
+    expect(played.ok).toBe(true);
+    const next = played.value;
+    expect(next.players[actor].cost).toBe(2);
+    expect(next.players[actor].deck.length).toBe(deckBefore - 1);
+    expect(next.players[actor].hand.length).toBe(handBefore); // -1 played +1 drawn
+    expect(next.pending_effect_choices).toHaveLength(0);
+  });
+
+  it('18. 战斗日志完整记录抽弃牌、战吼、攻击后减益、装备/设施触发及攻击前增益来源明细', () => {
+    let s = startGame(985);
+    const actor = s.active_player_id;
+    const enemy: PlayerId = actor === 'player_a' ? 'player_b' : 'player_a';
+
+    // 1. 回合开始抽牌日志应包含 cards_drawn 与抽到卡牌明细（且 detail 本身不泄露卡名）
+    expect(s.combat_log.some((e) => e.type === 'cards_drawn' && (e.detail_items?.length ?? 0) > 0)).toBe(true);
+
+    // 2. 战术卡抽牌与手牌上限溢牌弃置日志
+    s = setCp(s, actor, 10);
+    let tacId: CardInstanceId;
+    ({ state: s, id: tacId } = giveHandCard(s, actor, 'DEMO-TAC-V2-021'));
+    const drawPlay = reduceGameAction(s, actor, { type: 'play_card', card_instance_id: tacId });
+    expect(drawPlay.ok).toBe(true);
+    s = drawPlay.value;
+    const tacDrawLog = s.combat_log.find(
+      (e) => e.type === 'cards_drawn' && e.source_instance_id === tacId,
+    );
+    expect(tacDrawLog).toBeDefined();
+    expect(tacDrawLog?.detail_items?.[0]).toContain('抽入手牌：【');
+
+    // 手牌满 10 张后再抽牌应记录 cards_discarded (hand_limit_discard)
+    let fullHandState = s;
+    while (fullHandState.players[actor].hand.length < 10) {
+      ({ state: fullHandState } = giveHandCard(fullHandState, actor, 'OP-VAN-001'));
+    }
+    let tacOverflowId: CardInstanceId;
+    ({ state: fullHandState, id: tacOverflowId } = giveHandCard(fullHandState, actor, 'DEMO-TAC-V2-021'));
+    const overflowDraw = reduceGameAction(fullHandState, actor, {
+      type: 'play_card',
+      card_instance_id: tacOverflowId,
+    });
+    expect(overflowDraw.ok).toBe(true);
+    expect(
+      overflowDraw.value.combat_log.some(
+        (e) => e.type === 'cards_discarded' && e.action_type === 'hand_limit_discard' && (e.detail_items?.length ?? 0) > 0,
+      ),
+    ).toBe(true);
+
+    // 3. 部署战吼干员（芬 OP-VAN-001：部署时回复费用）应带有 trigger_phase: 'on_deploy'
+    let deployId: CardInstanceId;
+    ({ state: s, id: deployId } = giveHandCard(s, actor, 'OP-VAN-001'));
+    const deployed = reduceGameAction(s, actor, {
+      type: 'deploy_operator',
+      card_instance_id: deployId,
+      lane: 'L1',
+      position: 'front',
+    });
+    expect(deployed.ok).toBe(true);
+    s = deployed.value;
+    expect(
+      s.combat_log.some(
+        (e) => e.source_instance_id === deployId && e.trigger_phase === 'on_deploy',
+      ),
+    ).toBe(true);
+
+    // 4. 装备附着与设施部署日志 + 攻击前增益明细 + 战后减益日志
+    let lappId: CardInstanceId;
+    let enemyDefId: CardInstanceId;
+    let equipId: CardInstanceId;
+    let facilityHandId: CardInstanceId;
+    ({ state: s, id: lappId } = placeBoardUnit(s, actor, 'OP-GUA-005', 'L2', 'front', 1));
+    ({ state: s, id: enemyDefId } = placeBoardUnit(s, enemy, 'OP-DEF-003', 'L2', 'front', 1));
+    ({ state: s, id: equipId } = giveHandCard(s, actor, 'DEMO-SUP-V2-011'));
+    ({ state: s, id: facilityHandId } = giveHandCard(s, actor, 'DEMO-SUP-V2-005'));
+
+    const equipped = reduceGameAction(s, actor, {
+      type: 'play_card',
+      card_instance_id: equipId,
+      target_instance_id: lappId,
+    });
+    expect(equipped.ok).toBe(true);
+    s = equipped.value;
+    expect(
+      s.combat_log.some(
+        (e) => e.type === 'equipment_installed' && e.target_instance_id === lappId && (e.detail_items?.length ?? 0) > 0,
+      ),
+    ).toBe(true);
+
+    const facDeployed = reduceGameAction(s, actor, {
+      type: 'play_card',
+      card_instance_id: facilityHandId,
+      target_lane: 'L3',
+      target_position: 'back',
+      target_slot_index: 1,
+    });
+    expect(facDeployed.ok).toBe(true);
+    s = facDeployed.value;
+    expect(
+      s.combat_log.some((e) => e.type === 'facility_deployed' && e.trigger_phase === 'facility'),
+    ).toBe(true);
+
+    // 添加临时攻击增益来源与标记，并触发战斗结算
+    const lappInst = s.card_instances[lappId]!;
+    s = {
+      ...s,
+      card_instances: {
+        ...s.card_instances,
+        [lappId]: {
+          ...lappInst,
+          operator_combat: {
+            ...lappInst.operator_combat!,
+            temp_modifiers: [
+              ...(lappInst.operator_combat?.temp_modifiers ?? []),
+              {
+                stat: 'attack',
+                amount: 1,
+                source_name: '作战鼓舞',
+                expire_at_node: 'owner_turn_end',
+              },
+            ],
+          },
+        },
+      },
+    };
+
+    const afterCombat = resolveCombat({ ...s, active_player_id: actor });
+    const lappDamageLog = afterCombat.combat_log.find(
+      (e) =>
+        e.type === 'damage_resolved' &&
+        e.source_instance_id === lappId &&
+        e.target_instance_id === enemyDefId,
+    );
+    expect(lappDamageLog).toBeDefined();
+    expect(lappDamageLog?.detail_items?.some((d) => d.includes('基础攻击力'))).toBe(true);
+    expect(lappDamageLog?.detail_items?.some((d) => d.includes('强袭组件'))).toBe(true);
+    expect(lappDamageLog?.detail_items?.some((d) => d.includes('作战鼓舞'))).toBe(true);
+
+    // 拉普兰德攻击后施加沉默应记录 after_attack_debuff
+    expect(
+      afterCombat.combat_log.some(
+        (e) =>
+          e.type === 'status_applied' &&
+          e.source_instance_id === lappId &&
+          e.target_instance_id === enemyDefId &&
+          e.action_type === 'after_attack_debuff',
+      ),
+    ).toBe(true);
+
+    // 电子干扰塔回合战斗结束触发应带 trigger_phase: 'facility'
+    expect(
+      afterCombat.combat_log.some(
+        (e) => e.trigger_phase === 'facility' && e.type === 'damage_resolved',
+      ),
+    ).toBe(true);
   });
 });
 

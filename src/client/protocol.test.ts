@@ -183,6 +183,55 @@ describe('toPlayerView information boundary', () => {
     expect(isPlayerView({})).toBe(false);
     expect(isPlayerView(null)).toBe(false);
   });
+
+  it('strips opponent drawn card detail_items/hover_detail from combatLog while preserving viewer own draw details', () => {
+    const baseState = createControllerAtActionPhase().getSnapshot().state;
+    const stateWithPrivateDraws: GameState = {
+      ...baseState,
+      combat_log: [
+        ...baseState.combat_log,
+        {
+          sequence: 9001,
+          type: 'cards_drawn',
+          source_player_id: 'player_a',
+          target_player_id: 'player_a',
+          amount: 1,
+          action_type: 'draw',
+          detail: '玩家 A 抽取了 1 张牌。',
+          hover_detail: '抽到卡牌：【保密干员A】',
+          detail_items: ['抽入手牌：【保密干员A】'],
+        },
+        {
+          sequence: 9002,
+          type: 'effect_triggered',
+          source_player_id: 'player_b',
+          target_player_id: 'player_b',
+          source_name: '补给站',
+          amount: 1,
+          action_type: 'supply',
+          detail: '玩家 B【补给站】触发【补给】，抽取 1 张牌。',
+          hover_detail: '补给抽牌：【保密干员B】',
+          detail_items: ['补给抽牌：【保密干员B】'],
+        },
+      ],
+    };
+
+    const viewA = toPlayerView(stateWithPrivateDraws, 'player_a');
+    const aLogDraw = viewA.combatLog.find((e) => e.sequence === 9001);
+    const aLogOpponentSupply = viewA.combatLog.find((e) => e.sequence === 9002);
+    expect(aLogDraw?.detail_items).toEqual(['抽入手牌：【保密干员A】']);
+    expect(aLogOpponentSupply?.detail_items).toBeUndefined();
+    expect(aLogOpponentSupply?.hover_detail).toBeUndefined();
+    expect(JSON.stringify(viewA)).not.toContain('保密干员B');
+
+    const viewB = toPlayerView(stateWithPrivateDraws, 'player_b');
+    const bLogOpponentDraw = viewB.combatLog.find((e) => e.sequence === 9001);
+    const bLogOwnSupply = viewB.combatLog.find((e) => e.sequence === 9002);
+    expect(bLogOpponentDraw?.detail_items).toBeUndefined();
+    expect(bLogOpponentDraw?.hover_detail).toBeUndefined();
+    expect(bLogOwnSupply?.detail_items).toEqual(['补给抽牌：【保密干员B】']);
+    expect(JSON.stringify(viewB)).not.toContain('保密干员A');
+  });
 });
 
 describe('protocol schema validators', () => {

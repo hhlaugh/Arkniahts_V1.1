@@ -269,9 +269,11 @@ export function PlayerHandDock({
                   isDiscardChoiceActive &&
                     (!discardCandidateIds || discardCandidateIds.size === 0 || discardCandidateIds.has(id)),
                 );
+                const cd = state.card_instances[id]?.operator_lifecycle?.redeploy_cd_remaining ?? 0;
                 const canDragCard =
                   !isMobile &&
                   canInteractHand &&
+                  cd <= 0 &&
                   (def?.card_type === 'operator' || def?.card_type === 'facility' || (def?.card_type === 'support' && def?.support_subtype === 'facility'));
                 return (
                   <CardView
@@ -301,7 +303,7 @@ export function PlayerHandDock({
                     onDragStart={(e) => onDragStartCard(id, e)}
                     onDragEnd={onDragEndCard}
                     onTouchPointerDown={(e) => {
-                      if (canInteractHand) {
+                      if (canInteractHand && cd <= 0) {
                         onTouchStartCardCandidate?.(id, e, 'side-rail');
                       }
                     }}
@@ -529,9 +531,11 @@ export function PlayerHandDock({
               isDiscardChoiceActive &&
                 (!discardCandidateIds || discardCandidateIds.size === 0 || discardCandidateIds.has(id)),
             );
+            const cd = state.card_instances[id]?.operator_lifecycle?.redeploy_cd_remaining ?? 0;
             const canDragCard =
               !isMobile &&
               canInteractHand &&
+              cd <= 0 &&
               (def?.card_type === 'operator' || def?.card_type === 'facility' || (def?.card_type === 'support' && def?.support_subtype === 'facility'));
             return (
               <div key={id} className="snap-start shrink-0 first:ml-auto last:mr-auto">
@@ -562,7 +566,7 @@ export function PlayerHandDock({
                   onDragStart={(e) => onDragStartCard(id, e)}
                   onDragEnd={onDragEndCard}
                   onTouchPointerDown={(e) => {
-                    if (canInteractHand) {
+                    if (canInteractHand && cd <= 0) {
                       onTouchStartCardCandidate?.(id, e, 'bottom');
                     }
                   }}

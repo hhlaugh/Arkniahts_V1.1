@@ -247,6 +247,7 @@ export interface TemporaryAttackModifier {
   readonly kind: 'stat' | 'focus_fire' | 'attack_profile';
   readonly stat?: 'attack';
   readonly amount?: number;
+  readonly source_name?: string;
   readonly modifier_id?: string;
   readonly route_scope?: RouteScope | string;
   readonly target_priority?: TargetPriority | string;
@@ -420,7 +421,8 @@ export type CombatLogEventType =
   | 'entity_destroyed' | 'sp_gained' | 'status_expired' | 'status_removed' | 'healed' | 'trigger_limit'
   | 'skill_activated' | 'effect_triggered' | 'unit_deployed' | 'unit_withdrawn' | 'status_applied'
   | 'unit_moved' | 'equipment_installed' | 'facility_deployed' | 'facility_disabled'
-  | 'summon_created' | 'summon_recalled' | 'focus_target_set' | 'cp_updated';
+  | 'summon_created' | 'summon_recalled' | 'focus_target_set' | 'cp_updated'
+  | 'cards_drawn' | 'cards_discarded';
 
 export interface CombatLogEvent {
   readonly sequence: number;
@@ -435,12 +437,15 @@ export interface CombatLogEvent {
   readonly skill_name?: string;
   readonly action_type?: string;
   readonly cause?: string;
+  readonly trigger_phase?: string;
   readonly lane?: LaneId;
   readonly position?: Position;
   readonly slot_index?: number;
   readonly amount?: number;
   readonly absorbed?: number;
   readonly detail: string;
+  readonly hover_detail?: string;
+  readonly detail_items?: readonly string[];
 }
 
 export interface DeckDefinition {

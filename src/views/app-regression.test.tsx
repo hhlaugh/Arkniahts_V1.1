@@ -915,5 +915,72 @@ describe('Phase 7 全面回归验收测试套件', () => {
     expect(logHotseatHtml).toContain('🔵 玩家 A');
     expect(logHotseatHtml).toContain('🔴 玩家 B');
     expect(logHotseatHtml).toContain('A方');
+
+    // 新增：抽弃牌、战吼、战后减益、装备/设施触发、悬浮增益明细与高对比滚动条样式
+    const richLogs: CombatLogEvent[] = [
+      {
+        sequence: 10,
+        type: 'cards_drawn',
+        source_player_id: 'player_a',
+        amount: 1,
+        action_type: 'turn_start_draw',
+        detail: '玩家 A 抽取了 1 张牌。',
+        detail_items: ['抽入手牌：【银灰】'],
+      },
+      {
+        sequence: 11,
+        type: 'cards_discarded',
+        source_player_id: 'player_a',
+        amount: 1,
+        action_type: 'hand_limit_discard',
+        detail: '玩家 A 手牌已达上限，弃置【芬】。',
+        detail_items: ['手牌上限弃置：【芬】'],
+      },
+      {
+        sequence: 12,
+        type: 'effect_triggered',
+        source_player_id: 'player_a',
+        source_name: '德克萨斯',
+        trigger_phase: 'on_deploy',
+        detail: '玩家 A【德克萨斯】部署回复 2 CP。',
+        detail_items: ['来源：德克萨斯（战吼）'],
+      },
+      {
+        sequence: 13,
+        type: 'status_applied',
+        source_player_id: 'player_a',
+        target_player_id: 'player_b',
+        source_name: '拉普兰德',
+        target_name: '碎骨',
+        action_type: 'after_attack_debuff',
+        trigger_phase: 'after_attack',
+        detail: '玩家 A【拉普兰德】攻击后对 玩家 B【碎骨】施加【沉默】（1 回合）。',
+        detail_items: ['状态效果：禁用自身技能与特性'],
+      },
+      {
+        sequence: 14,
+        type: 'damage_resolved',
+        source_player_id: 'player_a',
+        target_player_id: 'player_b',
+        source_name: '能天使',
+        target_name: '碎骨',
+        amount: 5,
+        action_type: 'attack',
+        detail: '玩家 A【能天使】对 玩家 B【碎骨】造成 5 点物理伤害。',
+        detail_items: ['基础攻击力：2', '装备【强袭组件】：攻击 +1', '临时增益【作战鼓舞】：+2'],
+      },
+    ];
+    const richLogAsAHtml = renderToString(<LogView history={richLogs} viewerPlayer="player_a" />).replace(/<!-- -->/g, '');
+    expect(richLogAsAHtml).toContain('tactical-scrollbar');
+    expect(richLogAsAHtml).toContain('🃏 抽牌');
+    expect(richLogAsAHtml).toContain('🗑️ 弃牌');
+    expect(richLogAsAHtml).toContain('📣 战吼');
+    expect(richLogAsAHtml).toContain('🔻 战后减益');
+    expect(richLogAsAHtml).toContain('data-testid="log-detail-trigger"');
+    expect(richLogAsAHtml).toContain('data-testid="log-hover-detail"');
+    expect(richLogAsAHtml).toContain('装备【强袭组件】：攻击 +1');
+    expect(richLogAsAHtml).toContain('临时增益【作战鼓舞】：+2');
+    expect(richLogAsAHtml).not.toContain('玩家 A');
+    expect(richLogAsAHtml).not.toContain('玩家 B');
   });
 });

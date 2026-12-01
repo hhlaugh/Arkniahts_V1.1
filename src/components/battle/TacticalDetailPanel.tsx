@@ -1,5 +1,6 @@
 import React from 'react';
 import { formatCellLabel, formatLaneLabelZh } from '../../game/board';
+import { getEffectiveDeployCost } from '../../game/engine';
 import { getEffectiveAttackProfile, getEntityKind, getEntityStats, isFacilityDisabled, isSilenced } from '../../game/range';
 import type {
   CardInstance,
@@ -17,7 +18,7 @@ import { ScenicBannerLayer } from '../ui/ScenicBackdrop';
 import { CardFrame } from '../cards/CardFrame';
 import { HealthBar } from '../ui/HealthBar';
 import { ResourceIndicator } from '../ui/ResourceIndicator';
-import { STATUS_LABEL, PLAYER_LABEL } from '../../client/gameData';
+import { STATUS_LABEL, PLAYER_LABEL, CARD_BY_ID } from '../../client/gameData';
 import { getHealingRangeLabel, getInvalidCardReason, getInvalidUnitActionReason } from './tacticalSelectors';
 import { KeywordGlossary } from '../cards/KeywordGlossary';
 
@@ -60,6 +61,12 @@ export function TacticalDetailPanel({
   const isOwnUnit = selectedInstance?.controller_id === actor;
   const isBoardUnit = selectedInstance?.zone === 'board';
   const isHandCard = selectedInstance?.zone === 'hand';
+  const effectiveHandCost =
+    isHandCard && selectedDefinition && selectedInstance
+      ? selectedDefinition.card_type === 'operator'
+        ? getEffectiveDeployCost(state, selectedInstance.owner_id, selectedDefinition.cost).finalCost
+        : selectedDefinition.cost
+      : selectedDefinition?.cost ?? 0;
   const entityKind = selectedInstance ? getEntityKind(state, selectedInstance) : 'operator';
   const basePresentation = selectedInstance ? getCardPresentation(selectedInstance.card_id) : undefined;
   const selectedPresentation =
@@ -77,6 +84,21 @@ export function TacticalDetailPanel({
     isBoardUnit && selectedInstance?.position === 'back' && effectiveProfile?.mode === 'melee',
   );
   const facilityDisabled = selectedInstance ? isFacilityDisabled(state, selectedInstance) : false;
+  const equippedNames = React.useMemo(() => {
+    const combat = selectedInstance?.operator_combat;
+    if (!combat) return [] as string[];
+    const names = new Set<string>();
+    if (combat.equipped_package?.card_name_zh) {
+      names.add(combat.equipped_package.card_name_zh);
+    }
+    for (const eqId of combat.equipment_ids) {
+      const eqInst = state.card_instances[eqId];
+      if (!eqInst) continue;
+      const eqDef = state.card_definitions[eqInst.card_id] ?? CARD_BY_ID.get(eqInst.card_id);
+      if (eqDef?.card_name_zh) names.add(eqDef.card_name_zh);
+    }
+    return Array.from(names);
+  }, [selectedInstance, state]);
 
   const canWithdraw =
     isBoardUnit &&
@@ -168,7 +190,7 @@ export function TacticalDetailPanel({
           <div className="relative flex items-center justify-between px-3.5 py-2 bg-[#13171e] border-b border-[#283240] shrink-0 overflow-hidden">
             <ScenicBannerLayer scene="rhodes-command" fade="right" opacityClassName="opacity-28" />
             <div className="relative z-10 flex items-center gap-1.5 min-w-0">
-              <Badge variant={isBoardUnit ? 'status' : 'cost'} value={isBoardUnit ? (entityKind === 'facility' ? '设施' : entityKind === 'summon' ? '召唤物' : '在场单位') : `${selectedDefinition.cost} CP`}>
+              <Badge variant={isBoardUnit ? 'status' : 'cost'} value={isBoardUnit ? (entityKind === 'facility' ? '设施' : entityKind === 'summon' ? '召唤物' : '在场单位') : `${effectiveHandCost} CP`}>
                 {isBoardUnit ? (entityKind === 'facility' ? '设施' : entityKind === 'summon' ? '召唤' : '在场') : '手牌'}
               </Badge>
               <span className="text-xs font-bold text-white truncate max-w-[140px]">
@@ -184,7 +206,7 @@ export function TacticalDetailPanel({
         {embedded && (
           <div className="flex items-center justify-between px-3 py-1.5 bg-[#11161e] border-b border-[#263140] shrink-0">
             <div className="flex items-center gap-1.5 min-w-0">
-              <Badge variant={isBoardUnit ? 'status' : 'cost'} value={isBoardUnit ? (entityKind === 'facility' ? '设施' : entityKind === 'summon' ? '召唤物' : '在场单位') : `${selectedDefinition.cost} CP`}>
+              <Badge variant={isBoardUnit ? 'status' : 'cost'} value={isBoardUnit ? (entityKind === 'facility' ? '设施' : entityKind === 'summon' ? '召唤物' : '在场单位') : `${effectiveHandCost} CP`}>
                 {isBoardUnit ? (entityKind === 'facility' ? '设施' : entityKind === 'summon' ? '召唤' : '在场') : '手牌'}
               </Badge>
               <span className="text-xs font-bold text-white truncate">
@@ -205,7 +227,9 @@ export function TacticalDetailPanel({
                 presentation={selectedPresentation}
                 variant="preview"
                 interactive={false}
+                effectiveCost={isHandCard ? effectiveHandCost : undefined}
                 redeployCd={selectedInstance.operator_lifecycle?.redeploy_cd_remaining ?? 0}
+                equippedName={equippedNames}
                 className="w-[172px] min-h-[222px] sm:w-[214px] sm:min-h-[268px] shadow-md"
               />
             </div>
@@ -286,10 +310,10 @@ export function TacticalDetailPanel({
                   </div>
                 )}
 
-                {selectedInstance.operator_combat.equipped_package && (
-                  <div className="px-2 py-1.5 bg-emerald-950/50 border border-emerald-500/40 text-emerald-200 text-[11px] flex items-center justify-between">
-                    <span>🔧 已安装装备</span>
-                    <strong>{selectedInstance.operator_combat.equipped_package.card_name_zh}</strong>
+                {equippedNames.length > 0 && (
+                  <div className="px-2 py-1.5 bg-cyan-950/50 border border-cyan-500/45 text-cyan-200 text-[11px] flex items-center justify-between gap-2">
+                    <span className="shrink-0">🔧 已附着装备</span>
+                    <strong className="truncate">{equippedNames.join('、')}</strong>
                   </div>
                 )}
 
@@ -331,7 +355,10 @@ export function TacticalDetailPanel({
                   }`}
                 >
                   {canDeploy ? (
-                    <span>💡 点击或拖放至棋盘<strong>高亮阵位</strong>以部署该干员（基础费用 {selectedDefinition.cost} CP）。</span>
+                    <span>
+                      💡 点击或拖放至棋盘<strong>高亮阵位</strong>以部署该干员（当前费用 {effectiveHandCost} CP
+                      {effectiveHandCost < selectedDefinition.cost ? `，原价 ${selectedDefinition.cost} CP` : ''}）。
+                    </span>
                   ) : (
                     <span>⚠️ {handInvalidReason ?? '当前回合不可部署此干员。'}</span>
                   )}

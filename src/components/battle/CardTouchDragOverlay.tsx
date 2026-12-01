@@ -7,6 +7,7 @@ import type { TouchDropResolution } from './touchDrag';
 
 export interface TouchDragOverlayProps {
   readonly definition: CardDefinition;
+  readonly effectiveCost?: number;
   readonly pointer: PointerPosition;
   readonly aimPoint: PointerPosition;
   readonly resolution: TouchDropResolution;
@@ -22,6 +23,7 @@ export interface TouchDragOverlayProps {
  */
 export function CardTouchDragOverlay({
   definition,
+  effectiveCost,
   pointer,
   aimPoint,
   resolution,
@@ -29,6 +31,8 @@ export function CardTouchDragOverlay({
   viewportWidth,
   viewportHeight,
 }: TouchDragOverlayProps) {
+  const displayCost = effectiveCost ?? definition.cost;
+  const isDiscounted = displayCost < definition.cost;
   const presentation = getCardPresentation(definition.card_id);
   const rarityTheme = RARITY_THEMES[presentation.rarity as keyof typeof RARITY_THEMES] ?? RARITY_THEMES[3];
 
@@ -123,8 +127,12 @@ export function CardTouchDragOverlay({
         }}
       >
         <div className="flex items-start justify-between gap-1">
-          <span className="px-1.5 py-0.5 bg-[#e5a52b] text-slate-950 font-mono font-black text-[11px] leading-none">
-            {definition.cost}
+          <span
+            className={`px-1.5 py-0.5 font-mono font-black text-[11px] leading-none ${
+              isDiscounted ? 'bg-emerald-400 text-slate-950' : 'bg-[#e5a52b] text-slate-950'
+            }`}
+          >
+            {displayCost}
           </span>
           <span
             className="text-[9px] font-mono font-bold leading-none"
