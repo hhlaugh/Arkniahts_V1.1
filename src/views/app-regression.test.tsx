@@ -385,6 +385,8 @@ describe('Phase 7 全面回归验收测试套件', () => {
     expect(recruitmentHtml).toContain('data-testid="orundum-icon"');
     expect(recruitmentHtml).toContain('orundum.png');
     expect(recruitmentHtml).toContain('holo-btn');
+    expect(recruitmentHtml).toContain('data-testid="rhodes-card-back"');
+    expect(recruitmentHtml).toContain('rhodes_card_back');
 
     const battleHotseatHtml = renderToString(
       <BattleView

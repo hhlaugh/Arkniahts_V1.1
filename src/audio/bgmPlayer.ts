@@ -282,3 +282,67 @@ export function playTacticalSfx(kind: 'click' | 'confirm' | 'alert' = 'click'): 
     // 忽略浏览器音频上下文限制异常
   }
 }
+
+/**
+ * 干员寻访开包专属合成音效（召唤阵启动、翻牌、信号升格、5★/6★降临和弦）。
+ */
+export function playGachaSfx(
+  kind: 'summon' | 'flip' | 'upgrade' | 'rarity5' | 'rarity6',
+): void {
+  const vol = computeEffectiveSfxVolume();
+  if (vol <= 0) return;
+
+  const ctx = getSfxAudioContext();
+  if (!ctx) return;
+
+  try {
+    const now = ctx.currentTime;
+
+    const playTone = (
+      freqStart: number,
+      freqEnd: number,
+      startOffset: number,
+      duration: number,
+      type: OscillatorType,
+      peakGain: number,
+    ) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freqStart, now + startOffset);
+      if (freqEnd !== freqStart) {
+        osc.frequency.exponentialRampToValueAtTime(freqEnd, now + startOffset + duration);
+      }
+      gain.gain.setValueAtTime(0.0001, now + startOffset);
+      gain.gain.linearRampToValueAtTime(vol * peakGain, now + startOffset + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + startOffset + duration);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now + startOffset);
+      osc.stop(now + startOffset + duration + 0.02);
+    };
+
+    if (kind === 'summon') {
+      playTone(220, 440, 0, 0.28, 'triangle', 0.22);
+      playTone(330, 660, 0.06, 0.28, 'sine', 0.16);
+    } else if (kind === 'flip') {
+      playTone(360, 740, 0, 0.11, 'triangle', 0.18);
+    } else if (kind === 'upgrade') {
+      playTone(523.25, 1046.5, 0, 0.18, 'sine', 0.22);
+      playTone(783.99, 1567.98, 0.06, 0.22, 'triangle', 0.16);
+    } else if (kind === 'rarity5') {
+      playTone(587.33, 587.33, 0, 0.28, 'triangle', 0.2);
+      playTone(880, 880, 0.05, 0.34, 'sine', 0.18);
+      playTone(1174.66, 1174.66, 0.11, 0.36, 'sine', 0.15);
+    } else if (kind === 'rarity6') {
+      playTone(523.25, 523.25, 0, 0.42, 'triangle', 0.24);
+      playTone(659.25, 659.25, 0.05, 0.44, 'sine', 0.2);
+      playTone(783.99, 783.99, 0.1, 0.48, 'sine', 0.2);
+      playTone(1046.5, 1046.5, 0.16, 0.56, 'triangle', 0.22);
+      playTone(1567.98, 1567.98, 0.22, 0.52, 'sine', 0.14);
+    }
+  } catch {
+    // 忽略浏览器音频上下文限制异常
+  }
+}
+

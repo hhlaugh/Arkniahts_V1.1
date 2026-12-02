@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CARD_BY_ID, CLASS_LABEL, DEMO_CARDS, type UiCardDefinition } from '../client/gameData';
 import { DEFAULT_POOL, GACHA_CONFIG, derivePoolMembers } from '../data/load-gacha-data';
 import { performPull } from '../data/recruitment';
@@ -7,6 +7,7 @@ import { applyPullOutcome, getActiveAccountName, getActiveCollection, isTestAcco
 import { getCardPresentation } from '../data/card-presentation';
 import { CardFrame } from '../components/cards/CardFrame';
 import type { CardFrameProps } from '../components/cards/CardFrame';
+import { RhodesCardBack, type CardBackAura } from '../components/cards/RhodesCardBack';
 import { Panel } from '../components/ui/Panel';
 import { Button } from '../components/ui/Button';
 import { Badge } from '../components/ui/Badge';
@@ -14,6 +15,7 @@ import { Modal } from '../components/ui/Modal';
 import { OrundumIcon } from '../components/ui/OrundumIcon';
 import { ScenicBackdrop, ScenicBannerLayer } from '../components/ui/ScenicBackdrop';
 import { useAppSettings } from '../data/app-settings';
+import { playGachaSfx, playTacticalSfx } from '../audio/bgmPlayer';
 import headhuntingBannerArt from '../assets/images/headhunting_banner_art_1795044169776.jpg';
 
 interface RecruitmentViewProps {
@@ -30,14 +32,19 @@ interface SlotPullStatus {
 interface PendingReveal {
   readonly outcome: PullOutcome;
   readonly seed: number;
-  readonly revealed: number;
+  readonly revealedSlots: readonly boolean[];
+  readonly chargingSlot: number | null;
+  readonly upgradeSlot: number | null;
+  readonly upgradeTier: 'gold' | 'rainbow' | null;
+  readonly instantReveal: boolean;
   readonly slotStatuses: readonly SlotPullStatus[];
+  readonly autoPlaying: boolean;
 }
 
 /**
  * 干员寻访：
- * 合成玉单货币；先算后演——performPull 纯函数产出结果 → applyPullOutcome 落库 → 演出只回放已落库结果；
- * seed 存入 pullHistory，结果可复现可审计。重复持有（≥2）自动转化为合成玉。
+ * 合成玉单货币；先算后演——performPull 纯函数产出结果 → applyPullOutcome 落库 → 3D 卡背手动翻牌演出；
+ * 默认由玩家亲手翻开卡背，同时提供「自动依次翻开」与「一键全部翻开 / 跳过动画」。
  */
 export function RecruitmentView({ onBack, onOpenDeckEditor }: RecruitmentViewProps) {
   const { uiTheme } = useAppSettings();
@@ -49,6 +56,11 @@ export function RecruitmentView({ onBack, onOpenDeckEditor }: RecruitmentViewPro
   const [inspectCard, setInspectCard] = useState<UiCardDefinition | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const revealGridRef = useRef<HTMLDivElement | null>(null);
+  const timersRef = useRef<number[]>([]);
+  const pendingRef = useRef<PendingReveal | null>(null);
+  const flippingSlotsRef = useRef<Set<number>>(new Set());
+
+  pendingRef.current = pending;
 
   const prefersReducedMotion = useMemo(
     () =>
@@ -66,40 +78,253 @@ export function RecruitmentView({ onBack, onOpenDeckEditor }: RecruitmentViewPro
     [collection.owned],
   );
 
-  // 十连逐张揭示（可跳过）：只回放已落库结果；揭示节奏按稀有度分级制造期待感
+  const clearAllTimers = useCallback(() => {
+    for (const id of timersRef.current) {
+      window.clearTimeout(id);
+    }
+    timersRef.current = [];
+  }, []);
+
+  const scheduleTimer = useCallback((fn: () => void, ms: number) => {
+    const id = window.setTimeout(() => {
+      timersRef.current = timersRef.current.filter((t) => t !== id);
+      fn();
+    }, ms);
+    timersRef.current.push(id);
+    return id;
+  }, []);
+
   useEffect(() => {
-    if (!pending || pending.revealed >= pending.outcome.results.length) return;
-    const nextRarity = rarityOf(pending.outcome.results[pending.revealed]);
-    const delay = prefersReducedMotion ? 90 : nextRarity >= 6 ? 850 : nextRarity === 5 ? 550 : 180;
-    const timer = window.setTimeout(() => {
-      setPending((prev) =>
-        prev ? { ...prev, revealed: Math.min(prev.outcome.results.length, prev.revealed + 1) } : prev,
-      );
-      if (!prefersReducedMotion && nextRarity >= 6) {
-        revealGridRef.current?.animate?.(
-          [
-            { transform: 'translate(0, 0)' },
-            { transform: 'translate(-3px, 2px)' },
-            { transform: 'translate(3px, -2px)' },
-            { transform: 'translate(0, 0)' },
-          ],
-          { duration: 420, easing: 'ease-out' },
-        );
+    return () => {
+      clearAllTimers();
+    };
+  }, [clearAllTimers]);
+
+  const triggerRarityFeedback = useCallback(
+    (rarity: number) => {
+      if (rarity >= 6) {
+        playGachaSfx('rarity6');
+        if (!prefersReducedMotion) {
+          revealGridRef.current?.animate?.(
+            [
+              { transform: 'translate(0, 0)' },
+              { transform: 'translate(-4px, 2px)' },
+              { transform: 'translate(4px, -2px)' },
+              { transform: 'translate(-2px, 1px)' },
+              { transform: 'translate(0, 0)' },
+            ],
+            { duration: 460, easing: 'ease-out' },
+          );
+        }
+      } else if (rarity === 5) {
+        playGachaSfx('rarity5');
+      } else {
+        playGachaSfx('flip');
       }
-    }, delay);
-    return () => window.clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pending, prefersReducedMotion]);
+    },
+    [prefersReducedMotion],
+  );
+
+  const commitSlotReveal = useCallback(
+    (index: number) => {
+      const current = pendingRef.current;
+      if (!current || current.revealedSlots[index]) return;
+      const cardId = current.outcome.results[index];
+      const rarity = rarityOf(cardId);
+      flippingSlotsRef.current.delete(index);
+      triggerRarityFeedback(rarity);
+
+      setPending((prev) => {
+        if (!prev) return prev;
+        const nextRevealed = prev.revealedSlots.map((v, i) => (i === index ? true : v));
+        return {
+          ...prev,
+          revealedSlots: nextRevealed,
+          chargingSlot: prev.chargingSlot === index ? null : prev.chargingSlot,
+          upgradeSlot: prev.upgradeSlot === index ? null : prev.upgradeSlot,
+          upgradeTier: prev.upgradeSlot === index ? null : prev.upgradeTier,
+        };
+      });
+    },
+    [triggerRarityFeedback],
+  );
+
+  const runSlotFlipSequence = useCallback(
+    (index: number, mode: 'auto' | 'manual', onSettled?: () => void) => {
+      const current = pendingRef.current;
+      if (!current || current.revealedSlots[index] || flippingSlotsRef.current.has(index)) {
+        onSettled?.();
+        return;
+      }
+
+      flippingSlotsRef.current.add(index);
+      const rarity = rarityOf(current.outcome.results[index]);
+      const isSingle = current.outcome.results.length === 1;
+
+      if (prefersReducedMotion) {
+        commitSlotReveal(index);
+        if (onSettled) {
+          scheduleTimer(onSettled, 70);
+        }
+        return;
+      }
+
+      // 玩家手动点击翻牌时响应迅速；5★/6★ 先给短暂银→金/彩信号升格，再执行 3D 翻转亮出卡面
+      const preChargeMs = mode === 'manual' ? (rarity >= 5 ? 90 : 20) : isSingle ? 220 : 160;
+      const upgradeMs =
+        rarity >= 6
+          ? mode === 'manual'
+            ? 240
+            : 480
+          : rarity === 5
+            ? mode === 'manual'
+              ? 160
+              : 300
+            : 0;
+      const settleAfterFlipMs = rarity >= 6 ? 760 : rarity === 5 ? 440 : 180;
+
+      if (preChargeMs <= 30 && upgradeMs === 0) {
+        commitSlotReveal(index);
+        if (onSettled) {
+          scheduleTimer(onSettled, settleAfterFlipMs);
+        }
+        return;
+      }
+
+      setPending((prev) =>
+        prev
+          ? {
+              ...prev,
+              chargingSlot: index,
+              upgradeSlot: null,
+              upgradeTier: null,
+            }
+          : prev,
+      );
+
+      if (upgradeMs > 0) {
+        scheduleTimer(() => {
+          const latest = pendingRef.current;
+          if (!latest || latest.revealedSlots[index]) return;
+          playGachaSfx('upgrade');
+          setPending((prev) =>
+            prev
+              ? {
+                  ...prev,
+                  chargingSlot: index,
+                  upgradeSlot: index,
+                  upgradeTier: rarity >= 6 ? 'rainbow' : 'gold',
+                }
+              : prev,
+          );
+
+          scheduleTimer(() => {
+            commitSlotReveal(index);
+            if (onSettled) {
+              scheduleTimer(onSettled, settleAfterFlipMs);
+            }
+          }, upgradeMs);
+        }, preChargeMs);
+      } else {
+        scheduleTimer(() => {
+          commitSlotReveal(index);
+          if (onSettled) {
+            scheduleTimer(onSettled, settleAfterFlipMs);
+          }
+        }, preChargeMs);
+      }
+    },
+    [commitSlotReveal, prefersReducedMotion, scheduleTimer],
+  );
+
+  const stepAutoSequence = useCallback(() => {
+    const current = pendingRef.current;
+    if (!current || !current.autoPlaying) return;
+    const nextIndex = current.revealedSlots.findIndex(
+      (revealed, idx) => !revealed && !flippingSlotsRef.current.has(idx),
+    );
+    if (nextIndex === -1) {
+      setPending((prev) => (prev ? { ...prev, autoPlaying: false } : prev));
+      return;
+    }
+
+    runSlotFlipSequence(nextIndex, 'auto', () => {
+      stepAutoSequence();
+    });
+  }, [runSlotFlipSequence]);
+
+  const handleManualFlipSlot = (index: number) => {
+    const current = pendingRef.current;
+    if (!current || current.revealedSlots[index] || flippingSlotsRef.current.has(index)) return;
+    clearAllTimers();
+    runSlotFlipSequence(index, 'manual', () => {
+      if (pendingRef.current?.autoPlaying) {
+        stepAutoSequence();
+      }
+    });
+  };
+
+  const handleToggleAutoPlay = () => {
+    const current = pendingRef.current;
+    if (!current) return;
+    const isComplete = current.revealedSlots.every(Boolean);
+    if (isComplete) return;
+    playTacticalSfx('click');
+    if (current.autoPlaying) {
+      clearAllTimers();
+      setPending((prev) => (prev ? { ...prev, autoPlaying: false } : prev));
+    } else {
+      setPending((prev) => (prev ? { ...prev, autoPlaying: true } : prev));
+      scheduleTimer(() => {
+        stepAutoSequence();
+      }, 60);
+    }
+  };
+
+  const handleRevealAll = (instant = true) => {
+    const current = pendingRef.current;
+    if (!current) return;
+    clearAllTimers();
+    flippingSlotsRef.current.clear();
+
+    let highestUnrevealedRarity = 0;
+    current.outcome.results.forEach((cardId, idx) => {
+      if (!current.revealedSlots[idx]) {
+        highestUnrevealedRarity = Math.max(highestUnrevealedRarity, rarityOf(cardId));
+      }
+    });
+    if (highestUnrevealedRarity > 0) {
+      triggerRarityFeedback(highestUnrevealedRarity);
+    }
+
+    setPending((prev) =>
+      prev
+        ? {
+            ...prev,
+            revealedSlots: prev.revealedSlots.map(() => true),
+            chargingSlot: null,
+            upgradeSlot: null,
+            upgradeTier: null,
+            instantReveal: instant,
+            autoPlaying: false,
+          }
+        : prev,
+    );
+  };
 
   const pull = (count: 1 | 10) => {
     const current = getActiveCollection();
     const cost = count === 10 ? DEFAULT_POOL.cost.ten : DEFAULT_POOL.cost.single;
     if (current.currency.originite < cost) {
+      playTacticalSfx('alert');
       setNotice(
         `合成玉不足：本次需要 ${cost}，当前 ${current.currency.originite}，还差 ${cost - current.currency.originite}。完成对局可获得合成玉。`,
       );
       return;
     }
+
+    clearAllTimers();
+    flippingSlotsRef.current.clear();
 
     const seed = Math.floor(Math.random() * 2 ** 31);
     const outcome = performPull({
@@ -134,7 +359,20 @@ export function RecruitmentView({ onBack, onOpenDeckEditor }: RecruitmentViewPro
 
     const updated = applyPullOutcome(outcome, DEFAULT_POOL.poolId, seed, count);
     setCollection(updated);
-    setPending({ outcome, seed, revealed: 0, slotStatuses });
+    playGachaSfx('summon');
+
+    // 直接进入卡背待翻开阶段，默认由玩家手动点击卡背翻开
+    setPending({
+      outcome,
+      seed,
+      revealedSlots: outcome.results.map(() => false),
+      chargingSlot: null,
+      upgradeSlot: null,
+      upgradeTier: null,
+      instantReveal: false,
+      slotStatuses,
+      autoPlaying: false,
+    });
     setNotice(null);
   };
 
@@ -143,59 +381,133 @@ export function RecruitmentView({ onBack, onOpenDeckEditor }: RecruitmentViewPro
   const balance = collection.currency.originite;
   const singleCost = DEFAULT_POOL.cost.single;
   const tenCost = DEFAULT_POOL.cost.ten;
-  const allRevealed = pending !== null && pending.revealed >= pending.outcome.results.length;
+  const revealedCount = pending ? pending.revealedSlots.filter(Boolean).length : 0;
+  const allRevealed = pending !== null && revealedCount >= pending.outcome.results.length;
   const conversionTotal = pending?.outcome.originiteGained ?? 0;
   const maxResultRarity = pending ? Math.max(...pending.outcome.results.map((id) => rarityOf(id))) : 0;
   const isSinglePull = pending?.outcome.results.length === 1;
 
-  const renderResultCard = (cardId: CardFrameCardId, index: number, slot?: SlotPullStatus) => {
+  const renderFlipSlot = (cardId: CardFrameCardId, index: number, slot?: SlotPullStatus) => {
     const definition = CARD_BY_ID.get(cardId) as UiCardDefinition | undefined;
     const rarity = definition?.rarity ?? 0;
-    const revealCls = prefersReducedMotion ? '' : `gacha-reveal-${Math.min(Math.max(rarity, 4), 6)}`;
+    const isRevealed = pending?.revealedSlots[index] ?? false;
+    const isCharging = pending?.chargingSlot === index;
+    const isUpgrading = pending?.upgradeSlot === index;
+    const upgradeTier = isUpgrading ? pending?.upgradeTier : null;
+
+    const cardBackAura: CardBackAura =
+      upgradeTier === 'rainbow'
+        ? 'rainbow'
+        : upgradeTier === 'gold'
+          ? 'gold'
+          : isCharging
+            ? 'standard'
+            : 'none';
 
     return (
-      <div key={`${cardId}-${index}`} className={`relative flex flex-col gap-1 ${revealCls}`}>
-        <div className="relative">
-          <CardFrame
-            cardId={cardId}
-            definition={definition}
-            variant="deck"
-            interactive
-            onClick={() => {
-              if (definition) setInspectCard(definition);
-            }}
-            className={`w-full ${
-              rarity >= 6
-                ? 'ring-2 ring-amber-400 shadow-[0_0_16px_rgba(245,185,66,0.55)]'
-                : rarity === 5
-                  ? 'ring-1 ring-fuchsia-400/80 shadow-[0_0_10px_rgba(232,121,249,0.4)]'
-                  : ''
-            }`}
-          />
-          {!prefersReducedMotion && rarity === 5 && (
-            <div className="absolute inset-0 z-10 pointer-events-none gacha-burst-5 bg-[radial-gradient(circle_at_50%_45%,rgba(232,121,249,0.5),rgba(245,185,66,0.3)_45%,transparent_70%)]" />
+      <div key={`${cardId}-${index}`} className="relative flex flex-col gap-1.5">
+        <div
+          className={`gacha-flip-scene relative w-full aspect-[2/3] ${
+            isSinglePull ? 'min-h-[300px]' : 'min-h-[192px]'
+          }`}
+        >
+          {/* FGO 式信号升格冲击光环 */}
+          {!prefersReducedMotion && isUpgrading && (
+            <div
+              aria-hidden="true"
+              className={`pointer-events-none absolute -inset-2 z-20 border-2 gacha-upgrade-ring ${
+                upgradeTier === 'rainbow'
+                  ? 'border-amber-300 shadow-[0_0_24px_rgba(251,191,36,0.75)]'
+                  : 'border-amber-400 shadow-[0_0_16px_rgba(245,158,11,0.6)]'
+              }`}
+            />
           )}
-          {!prefersReducedMotion && rarity >= 6 && (
-            <>
-              <div className="absolute inset-0 z-10 pointer-events-none gacha-burst-6 bg-[radial-gradient(circle_at_50%_40%,rgba(255,236,160,0.85),rgba(245,185,66,0.45)_45%,transparent_72%)]" />
-              <div className="absolute inset-x-2 inset-y-0 z-10 pointer-events-none gacha-beam-6 bg-gradient-to-b from-amber-200/85 via-amber-400/30 to-transparent" />
-              <div className="absolute inset-0 overflow-hidden pointer-events-none z-10">
-                <div className="absolute inset-y-0 w-1/3 bg-gradient-to-r from-transparent via-white/45 to-transparent gacha-sweep" />
-              </div>
-            </>
+
+          {/* 信号升格悬浮提示 */}
+          {isUpgrading && (
+            <div
+              aria-hidden="true"
+              className={`pointer-events-none absolute -top-2.5 left-1/2 -translate-x-1/2 z-30 px-2 py-0.5 text-[9px] font-mono font-black tracking-wider whitespace-nowrap border shadow-md ${
+                upgradeTier === 'rainbow'
+                  ? 'bg-amber-950/95 border-amber-300 text-amber-200 light:bg-amber-600 light:border-amber-200 light:text-white'
+                  : 'bg-amber-950/90 border-amber-400 text-amber-300 light:bg-amber-500 light:border-amber-200 light:text-white'
+              }`}
+            >
+              {upgradeTier === 'rainbow' ? '★6 高阶虹光升格' : '★5 金色信号响应'}
+            </div>
           )}
+
+          <div
+            className="gacha-flip-inner w-full h-full"
+            data-flipped={isRevealed ? 'true' : 'false'}
+            data-charging={isCharging ? 'true' : 'false'}
+            data-instant={pending?.instantReveal ? 'true' : 'false'}
+          >
+            {/* 正面（0deg，未翻开）：AIGC 罗德岛西洋棋全息卡背 */}
+            <div className="gacha-flip-face gacha-flip-front">
+              <RhodesCardBack
+                aura={cardBackAura}
+                charging={isCharging}
+                interactive={!isRevealed}
+                label={`点击翻开第 ${index + 1} 张卡背`}
+                onClick={() => handleManualFlipSlot(index)}
+              />
+            </div>
+
+            {/* 背面（180deg，翻开后）：绝不覆盖 rotateY(180deg) 变换，内部直出卡面与流光爆发 */}
+            <div className="gacha-flip-face gacha-flip-back">
+              {isRevealed && (
+                <div className="relative w-full h-full" data-testid={`gacha-revealed-card-${index}`}>
+                  <CardFrame
+                    cardId={cardId}
+                    definition={definition}
+                    variant={isSinglePull ? 'preview' : 'deck'}
+                    interactive
+                    onClick={() => {
+                      if (definition) setInspectCard(definition);
+                    }}
+                    className={`w-full h-full ${isSinglePull ? '!max-w-none !min-h-0' : '!min-h-0'} ${
+                      rarity >= 6
+                        ? 'ring-2 ring-amber-400 shadow-[0_0_20px_rgba(245,185,66,0.6)]'
+                        : rarity === 5
+                          ? 'ring-1 ring-fuchsia-400/80 shadow-[0_0_12px_rgba(232,121,249,0.45)]'
+                          : ''
+                    }`}
+                  />
+                  {!prefersReducedMotion && !pending?.instantReveal && rarity === 5 && (
+                    <div className="absolute inset-0 z-10 pointer-events-none gacha-burst-5 bg-[radial-gradient(circle_at_50%_45%,rgba(232,121,249,0.5),rgba(245,185,66,0.3)_45%,transparent_70%)]" />
+                  )}
+                  {!prefersReducedMotion && !pending?.instantReveal && rarity >= 6 && (
+                    <>
+                      <div className="absolute inset-0 z-10 pointer-events-none gacha-burst-6 bg-[radial-gradient(circle_at_50%_40%,rgba(255,236,160,0.88),rgba(245,185,66,0.45)_45%,transparent_72%)]" />
+                      <div className="absolute inset-x-2 inset-y-0 z-10 pointer-events-none gacha-beam-6 bg-gradient-to-b from-amber-200/85 via-amber-400/30 to-transparent" />
+                      <div className="absolute inset-0 overflow-hidden pointer-events-none z-10">
+                        <div className="absolute inset-y-0 w-1/3 bg-gradient-to-r from-transparent via-white/45 to-transparent gacha-sweep" />
+                      </div>
+                    </>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
         </div>
-        {slot && (
-          <div className="text-center text-[10px] font-mono leading-none tabular-nums">
-            {slot.convertedOriginite > 0 ? (
+
+        {/* 翻开后的收录 / 转化状态脚标 */}
+        <div className="min-h-[16px] text-center text-[10px] font-mono leading-none tabular-nums">
+          {isRevealed && slot ? (
+            slot.convertedOriginite > 0 ? (
               <span className="text-emerald-300 light:text-emerald-700">重复转化 +{slot.convertedOriginite} 玉</span>
             ) : slot.isNew ? (
               <span className="text-amber-300 light:text-amber-700 font-bold">新收录 · 1/2</span>
             ) : (
               <span className="text-sky-300 light:text-sky-700">持有 +1 · {slot.afterCount}/2</span>
-            )}
-          </div>
-        )}
+            )
+          ) : (
+            <span className="text-slate-500 light:text-slate-600">
+              {isCharging ? '信号解析中…' : `点击卡背翻开 #${index + 1}`}
+            </span>
+          )}
+        </div>
       </div>
     );
   };
@@ -262,7 +574,11 @@ export function RecruitmentView({ onBack, onOpenDeckEditor }: RecruitmentViewPro
           {notice && (
             <div className="px-3 py-2 bg-rose-950/70 border border-rose-500/60 text-rose-200 light:bg-rose-50 light:border-rose-300 light:text-rose-700 text-xs flex items-center justify-between">
               <span>⚠️ {notice}</span>
-              <button type="button" onClick={() => setNotice(null)} className="text-rose-400 hover:text-white light:text-rose-600 light:hover:text-rose-900 ml-2 cursor-pointer">
+              <button
+                type="button"
+                onClick={() => setNotice(null)}
+                className="text-rose-400 hover:text-white light:text-rose-600 light:hover:text-rose-900 ml-2 cursor-pointer"
+              >
                 ✕
               </button>
             </div>
@@ -277,7 +593,10 @@ export function RecruitmentView({ onBack, onOpenDeckEditor }: RecruitmentViewPro
                 {since6Star > 0 ? ` · 距必出还剩 ${DEFAULT_POOL.pity.hardPityAt - since6Star} 抽` : ''}
               </div>
               <div className="relative h-2 bg-[#0d1117] border border-[#2b353e] light:bg-slate-200 light:border-slate-300 overflow-hidden">
-                <div className="h-full bg-gradient-to-r from-amber-700 to-amber-400 light:from-amber-600 light:to-amber-500 transition-all" style={{ width: `${pityPercent}%` }} />
+                <div
+                  className="h-full bg-gradient-to-r from-amber-700 to-amber-400 light:from-amber-600 light:to-amber-500 transition-all"
+                  style={{ width: `${pityPercent}%` }}
+                />
                 {!prefersReducedMotion && (
                   <div className="absolute inset-y-0 w-1/4 bg-gradient-to-r from-transparent via-white/60 to-transparent gacha-progress-shine pointer-events-none" />
                 )}
@@ -318,49 +637,63 @@ export function RecruitmentView({ onBack, onOpenDeckEditor }: RecruitmentViewPro
             </div>
           </div>
 
-          {/* Results */}
+          {/* 3D 翻卡区（默认玩家手动逐张翻开，可选自动依次翻开或一键跳过动画） */}
           {pending && (
-            <div className="space-y-2.5">
+            <div className="space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-[11px] font-mono text-slate-400 light:text-slate-600 tabular-nums">
-                  寻访结果（seed {pending.seed} · 点击任意干员可查看完整档案）
+                  {!allRevealed
+                    ? `请点击卡背手动翻牌（已翻开 ${revealedCount}/${pending.outcome.results.length}）`
+                    : `寻访结果（seed ${pending.seed} · 点击任意干员可查看完整档案）`}
                 </span>
                 {!allRevealed ? (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => setPending({ ...pending, revealed: pending.outcome.results.length })}
-                  >
-                    跳过动画 ▶▶
-                  </Button>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {!isSinglePull && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={handleToggleAutoPlay}
+                        className="text-[11px]"
+                      >
+                        {pending.autoPlaying ? '暂停自动翻牌' : '自动依次翻开 ▶'}
+                      </Button>
+                    )}
+                    <Button
+                      variant="primary"
+                      size="sm"
+                      onClick={() => handleRevealAll(true)}
+                      className="text-[11px] font-bold"
+                    >
+                      一键翻开 / 跳过动画 ▶▶
+                    </Button>
+                  </div>
                 ) : (
                   <span className="text-[11px] font-mono font-bold text-amber-300 light:text-amber-700 tabular-nums">
                     {conversionTotal > 0 ? `重复转化 ×${pending.outcome.conversions.length}：+${conversionTotal} 合成玉` : '全部干员已加入库存'}
                   </span>
                 )}
               </div>
+
               <div
                 ref={revealGridRef}
+                data-testid="gacha-reveal-stage"
                 className={
                   isSinglePull
-                    ? 'max-w-[210px] mx-auto'
-                    : 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2.5 sm:gap-3'
+                    ? 'relative py-4 px-3 border border-[#2d3845] bg-[#0f141b]/75 light:border-slate-200 light:bg-slate-100/80 flex flex-col items-center justify-center'
+                    : 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2.5 sm:gap-3.5 p-2.5 sm:p-3 border border-[#2d3845] bg-[#0f141b]/70 light:border-slate-200 light:bg-slate-100/75'
                 }
-                onClick={() => !allRevealed && setPending({ ...pending, revealed: pending.outcome.results.length })}
               >
-                {pending.outcome.results.map((cardId, index) =>
-                  index < pending.revealed ? (
-                    renderResultCard(cardId, index, pending.slotStatuses[index])
-                  ) : (
-                    <div
-                      key={`pending-${index}`}
-                      className="min-h-[178px] bg-[#0d1117] border border-[#2b353e] light:bg-slate-100 light:border-slate-300 flex items-center justify-center text-slate-600 light:text-slate-400 text-xl font-mono cursor-pointer"
-                    >
-                      ✦
-                    </div>
-                  ),
+                {isSinglePull ? (
+                  <div className="relative z-10 w-[206px] sm:w-[228px]">
+                    {renderFlipSlot(pending.outcome.results[0], 0, pending.slotStatuses[0])}
+                  </div>
+                ) : (
+                  pending.outcome.results.map((cardId, index) =>
+                    renderFlipSlot(cardId, index, pending.slotStatuses[index]),
+                  )
                 )}
               </div>
+
               {allRevealed && maxResultRarity >= 5 && (
                 <div
                   className={`animate-fade-in px-3 py-1.5 border text-center font-black tracking-widest text-sm ${
@@ -396,15 +729,23 @@ export function RecruitmentView({ onBack, onOpenDeckEditor }: RecruitmentViewPro
                     : 'linear-gradient(90deg, rgba(11,15,20,0.94) 0%, rgba(11,15,20,0.72) 50%, rgba(11,15,20,0.34) 100%)',
                 }}
               />
-              <div className="relative z-10 max-w-lg space-y-1.5">
-                <div className="text-[10px] font-mono font-bold tracking-widest text-amber-300 light:text-amber-700 uppercase">
-                  STANDARD HEADHUNTING · {DEFAULT_POOL.label}
+              <div className="relative z-10 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                <div className="max-w-lg space-y-1.5">
+                  <div className="text-[10px] font-mono font-bold tracking-widest text-amber-300 light:text-amber-700 uppercase">
+                    STANDARD HEADHUNTING · {DEFAULT_POOL.label}
+                  </div>
+                  <div className="text-base sm:text-lg font-black text-white light:text-slate-900 tracking-wide">
+                    消耗合成玉寻访干员，亲手翻开卡背揭晓稀有干员档案
+                  </div>
+                  <div className="text-[11px] font-mono text-slate-300 light:text-slate-700 leading-relaxed">
+                    新干员收录进库存（同名上限 2 张）· 重复干员自动转化为合成玉 · 完成对局（胜 +{economy.battleRewards.win} / 负 +{economy.battleRewards.lose}）补充合成玉
+                  </div>
                 </div>
-                <div className="text-base sm:text-lg font-black text-white light:text-slate-900 tracking-wide">
-                  消耗合成玉寻访干员，收录后即可用于卡组构筑
-                </div>
-                <div className="text-[11px] font-mono text-slate-300 light:text-slate-700 leading-relaxed">
-                  新干员收录进库存（同名上限 2 张）· 重复干员自动转化为合成玉 · 完成对局（胜 +{economy.battleRewards.win} / 负 +{economy.battleRewards.lose}）补充合成玉
+                {/* 寻访卡背实样预览 */}
+                <div className="hidden sm:flex items-center gap-2 shrink-0">
+                  <div className="w-[74px] aspect-[2/3] -rotate-3 shadow-xl">
+                    <RhodesCardBack />
+                  </div>
                 </div>
               </div>
             </div>

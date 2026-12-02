@@ -28,7 +28,7 @@ export const DEFAULT_APP_SETTINGS: AppSettings = {
   animSpeedMode: DEFAULT_ANIMATION_SPEED_MODE,
   combatVfxEnabled: true,
   scanlineFxEnabled: true,
-  uiTheme: 'dark',
+  uiTheme: 'light',
 };
 
 const listeners = new Set<() => void>();

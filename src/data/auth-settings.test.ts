@@ -43,6 +43,7 @@ describe('系统设置与音频配置存储', () => {
     expect(s.combatVfxEnabled).toBe(true);
     expect(s.scanlineFxEnabled).toBe(true);
     expect(s.muted).toBe(false);
+    expect(s.uiTheme).toBe('light');
   });
 
   it('音量夹逼 0~100 并正确计算 BGM/SFX 有效输出及静音抑制', () => {

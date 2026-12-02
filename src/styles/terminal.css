@@ -709,6 +709,91 @@ b { color: #fff; }
 .gacha-sweep { animation: gachaLightSweep 0.95s ease-out 0.18s both; }
 .gacha-progress-shine { animation: progressShine 2.4s linear infinite; }
 
+/* ---------- FGO 风格卡背 3D 翻转演出（保持 rotateY(180deg) 独立合成层，不与子动画冲突） ---------- */
+@keyframes gachaCardCharge {
+  0% { transform: scale(1) rotateY(0deg); }
+  35% { transform: scale(1.055) rotateY(-14deg); }
+  75% { transform: scale(1.08) rotateY(10deg); }
+  100% { transform: scale(1.06) rotateY(0deg); }
+}
+@keyframes gachaUpgradeRing {
+  0% { opacity: 0.95; transform: scale(0.65); }
+  100% { opacity: 0; transform: scale(1.42); }
+}
+@keyframes gachaAuraGlow {
+  0% { opacity: 0.25; }
+  50% { opacity: 0.95; }
+  100% { opacity: 0.45; }
+}
+
+.gacha-flip-scene {
+  position: relative;
+  perspective: 1100px;
+}
+.gacha-flip-inner {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transition: transform 0.62s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+.gacha-flip-inner[data-instant="true"] {
+  transition-duration: 0ms !important;
+}
+.gacha-flip-inner[data-charging="true"] {
+  animation: gachaCardCharge 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.gacha-flip-inner[data-flipped="true"] {
+  transform: rotateY(180deg);
+}
+.gacha-flip-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.gacha-flip-front {
+  transform: rotateY(0deg);
+  z-index: 2;
+}
+.gacha-flip-back {
+  transform: rotateY(180deg);
+  z-index: 1;
+}
+.gacha-flip-inner[data-flipped="true"] .gacha-flip-front {
+  pointer-events: none;
+  z-index: 1;
+}
+.gacha-flip-inner[data-flipped="true"] .gacha-flip-back {
+  pointer-events: auto;
+  z-index: 2;
+}
+.gacha-flip-inner[data-flipped="false"] .gacha-flip-back {
+  pointer-events: none;
+}
+.gacha-upgrade-ring {
+  animation: gachaUpgradeRing 0.65s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.gacha-charge-standard {
+  background: radial-gradient(circle at 50% 50%, rgba(56, 189, 248, 0.36), rgba(148, 163, 184, 0.14) 52%, transparent 78%);
+  animation: gachaAuraGlow 0.35s ease-in-out infinite;
+}
+.gacha-charge-gold {
+  background: radial-gradient(circle at 50% 50%, rgba(251, 191, 36, 0.62), rgba(245, 158, 11, 0.25) 55%, transparent 80%);
+  animation: gachaAuraGlow 0.28s ease-in-out infinite;
+}
+.gacha-charge-rainbow {
+  background: conic-gradient(
+    from 0deg,
+    rgba(251, 191, 36, 0.55),
+    rgba(56, 189, 248, 0.55),
+    rgba(232, 121, 249, 0.55),
+    rgba(251, 191, 36, 0.55)
+  );
+  mix-blend-mode: screen;
+  animation: gachaAuraGlow 0.22s ease-in-out infinite;
+}
+
 /* ---------- 动态 Arknights 战场背景轻微漂移动效（仅合成属性 transform / opacity） ---------- */
 @keyframes arenaBackdropDrift {
   0% { transform: translate3d(-1.4%, -0.9%, 0) scale(1.07); }
@@ -1348,6 +1433,10 @@ b { color: #fff; }
   .gacha-shake,
   .gacha-sweep,
   .gacha-progress-shine,
+  .gacha-upgrade-ring,
+  .gacha-charge-standard,
+  .gacha-charge-gold,
+  .gacha-charge-rainbow,
   .anim-hold-charge,
   .anim-reticle-snap,
   .anim-arena-drift,
@@ -1373,6 +1462,11 @@ b { color: #fff; }
     animation: none !important;
     transform: none !important;
     filter: none !important;
+  }
+
+  .gacha-flip-inner {
+    transition: none !important;
+    animation: none !important;
   }
 }
 
@@ -1400,7 +1494,8 @@ b { color: #fff; }
 [data-combat-vfx="off"] .gacha-burst-5,
 [data-combat-vfx="off"] .gacha-burst-6,
 [data-combat-vfx="off"] .gacha-beam-6,
-[data-combat-vfx="off"] .gacha-sweep {
+[data-combat-vfx="off"] .gacha-sweep,
+[data-combat-vfx="off"] .gacha-upgrade-ring {
   display: none !important;
   animation: none !important;
 }

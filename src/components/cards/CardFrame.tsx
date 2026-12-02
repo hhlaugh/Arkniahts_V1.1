@@ -2,7 +2,7 @@ import React from 'react';
 import type { CardDefinition, CardId } from '../../game/types';
 import { getCardPresentation, type CardPresentation } from '../../data/card-presentation';
 import { OperatorPortrait } from './OperatorPortrait';
-import { RARITY_THEMES, CORNER_CUTS } from '../ui/tokens';
+import { RARITY_THEMES } from '../ui/tokens';
 import { CLASS_COLOR, CLASS_LABEL, type UiCardDefinition } from '../../client/gameData';
 import { useAppSettings } from '../../data/app-settings';
 import tacticalCardBackplate from '../../assets/images/tactical_card_backplate_1795070703422.jpg';
@@ -51,17 +51,21 @@ export interface CardFrameProps {
   readonly className?: string;
 }
 
-/**
- * 战术卡框 SVG 几何边框与稀有度差异化工业刻度层
- * 不同稀有度 (3★/4★/5★/6★) 不仅通过配色，也通过切角装饰线与几何刻度加以区分
- */
+import { CARD_OCTAGON_CLIP_MD, CARD_OCTAGON_CLIP_SM } from './RhodesCardBack';
+
 const LIGHT_CARD_RARITY_COLORS: Record<number, string> = {
-  3: '#64748b',
+  3: '#475569',
   4: '#7e22ce',
   5: '#b45309',
   6: '#c2410c',
 };
 
+/**
+ * 契合 AIGC 罗德岛西洋棋卡背的工业近未来卡框 SVG：
+ * 1. 四角对称八角倒角金属护角（呼应卡背四角钛金护片）
+ * 2. 左右两侧标志性内缩阶梯装甲轨道（呼应卡背左右腰线内折阶梯框）
+ * 3. 边缘细微全息光学散射刻度与稀有度能量导轨
+ */
 function FrameSvgBorder({
   rarity,
   rarityColor,
@@ -74,9 +78,13 @@ function FrameSvgBorder({
   readonly isLight?: boolean;
 }) {
   const gradId = `card-bevel-${rarity}-${isLight ? 'light' : 'dark'}`;
-  const innerLineStroke = isLight ? 'rgba(15,23,42,0.14)' : 'rgba(255,255,255,0.12)';
-  const tickStroke = isLight ? 'rgba(15,23,42,0.24)' : 'rgba(255,255,255,0.28)';
-  const rivetFill = isLight ? 'rgba(15,23,42,0.3)' : 'rgba(255,255,255,0.35)';
+  const holoGradId = `card-holo-${rarity}-${isLight ? 'light' : 'dark'}`;
+  const chassisStroke = isLight ? 'rgba(51,65,85,0.42)' : 'rgba(148,163,184,0.48)';
+  const innerStepStroke = isLight ? 'rgba(15,23,42,0.18)' : 'rgba(203,213,225,0.22)';
+  const cornerCapFill = isLight ? 'rgba(71,85,105,0.28)' : 'rgba(203,213,225,0.28)';
+  const holoAccent = rarity >= 6 ? '#fbbf24' : rarity === 5 ? '#f59e0b' : '#7dd3fc';
+  const tickStroke = isLight ? 'rgba(15,23,42,0.22)' : 'rgba(186,230,253,0.3)';
+
   return (
     <svg
       className="absolute inset-0 w-full h-full pointer-events-none z-20"
@@ -86,106 +94,107 @@ function FrameSvgBorder({
     >
       <defs>
         <linearGradient id={gradId} x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor={isLight ? 'rgba(15,23,42,0.2)' : 'rgba(255,255,255,0.42)'} />
-          <stop offset="35%" stopColor={rarityColor} stopOpacity="0.85" />
-          <stop offset="70%" stopColor="rgba(148,163,184,0.32)" />
-          <stop offset="100%" stopColor={rarityColor} stopOpacity="0.95" />
+          <stop offset="0%" stopColor={isLight ? 'rgba(30,41,59,0.5)' : 'rgba(226,232,240,0.62)'} />
+          <stop offset="35%" stopColor={rarityColor} stopOpacity={rarity >= 5 ? '0.92' : '0.68'} />
+          <stop offset="68%" stopColor={isLight ? 'rgba(100,116,139,0.4)' : 'rgba(148,163,184,0.42)'} />
+          <stop offset="100%" stopColor={rarityColor} stopOpacity={rarity >= 5 ? '0.95' : '0.72'} />
+        </linearGradient>
+        <linearGradient id={holoGradId} x1="0%" y1="50%" x2="100%" y2="50%">
+          <stop offset="0%" stopColor={holoAccent} stopOpacity="0.45" />
+          <stop offset="50%" stopColor={rarityColor} stopOpacity="0.15" />
+          <stop offset="100%" stopColor={holoAccent} stopOpacity="0.45" />
         </linearGradient>
       </defs>
 
-      {/* 外部金属倒角主轮廓 */}
+      {/* 对称八角外部金属主轮廓 */}
       <polygon
-        points="0 0, 148 0, 160 12, 160 220, 12 220, 0 208"
+        points="10 1, 150 1, 159 10, 159 210, 150 219, 10 219, 1 210, 1 10"
         fill="none"
         stroke={`url(#${gradId})`}
-        strokeOpacity={rarity >= 5 ? '0.8' : '0.45'}
-        strokeWidth="1.75"
+        strokeOpacity={rarity >= 5 ? '0.92' : '0.72'}
+        strokeWidth="1.6"
       />
 
-      {/* 内部精密装甲框线 */}
+      {/* 内部阶梯内折工业装甲轨道（复刻卡背左右腰线内折结构） */}
       <polygon
-        points="4 4, 145 4, 156 15, 156 216, 15 216, 4 205"
+        points="13 4.5, 147 4.5, 155.5 13, 155.5 56, 151.5 61, 151.5 159, 155.5 164, 155.5 207, 147 215.5, 13 215.5, 4.5 207, 4.5 164, 8.5 159, 8.5 61, 4.5 56, 4.5 13"
         fill="none"
-        stroke={innerLineStroke}
-        strokeWidth="0.75"
+        stroke={rarity >= 5 ? rarityColor : innerStepStroke}
+        strokeOpacity={rarity >= 5 ? '0.62' : '1'}
+        strokeWidth="0.85"
       />
 
-      {/* 右上与左下金属护角 */}
-      <polyline
-        points="132 1.2, 148 1.2, 158.8 12, 158.8 28"
-        fill="none"
-        stroke={rarityColor}
-        strokeWidth={rarity >= 5 ? '3' : '2.2'}
-      />
-      <polyline
-        points="1.2 192, 1.2 208, 12 218.8, 28 218.8"
-        fill="none"
-        stroke={rarityColor}
-        strokeWidth={rarity >= 5 ? '2.6' : '1.9'}
-      />
+      {/* 四角金属梯形护片（呼应卡背四角高光金属块） */}
+      <polygon points="1 10, 10 1, 20 1, 6 15, 1 20" fill={cornerCapFill} />
+      <polygon points="159 10, 150 1, 140 1, 154 15, 159 20" fill={rarity >= 5 ? rarityColor : cornerCapFill} fillOpacity={rarity >= 5 ? '0.55' : '1'} />
+      <polygon points="1 210, 10 219, 20 219, 6 205, 1 200" fill={rarity >= 5 ? rarityColor : cornerCapFill} fillOpacity={rarity >= 5 ? '0.45' : '1'} />
+      <polygon points="159 210, 150 219, 140 219, 154 205, 159 200" fill={cornerCapFill} />
 
-      {/* 顶部技术刻度线与战术铆钉 */}
-      <line
-        x1="34"
-        y1="3.5"
-        x2="96"
-        y2="3.5"
-        stroke={tickStroke}
-        strokeWidth="1"
-        strokeDasharray="5 2"
-      />
-      <circle cx="104" cy="3.5" r="1.1" fill={rarityColor} fillOpacity="0.7" />
-      <circle cx="110" cy="3.5" r="1.1" fill={rivetFill} />
+      {/* 顶部与底部双轨精密边线 */}
+      <line x1="28" y1="2.8" x2="132" y2="2.8" stroke={chassisStroke} strokeWidth="0.7" strokeDasharray="16 4 2 4" />
+      <line x1="28" y1="217.2" x2="132" y2="217.2" stroke={`url(#${holoGradId})`} strokeWidth="0.9" />
 
-      {/* 4★+ 左侧稀有度能量导轨 */}
-      {rarity >= 4 && (
-        <line
-          x1="2.2"
-          y1="36"
-          x2="2.2"
-          y2={rarity >= 6 ? '164' : '120'}
-          stroke={rarityColor}
-          strokeOpacity={rarity >= 6 ? '0.9' : '0.68'}
-          strokeWidth="2.8"
-        />
+      {/* 左右内折阶梯边全息微拖影刻度（呼应卡背全息扫描噪点点缀） */}
+      {variant !== 'compact' && (
+        <>
+          <line x1="2.5" y1="76" x2="6.8" y2="76" stroke={holoAccent} strokeOpacity="0.55" strokeWidth="0.9" />
+          <line x1="3.5" y1="80" x2="6.8" y2="80" stroke={tickStroke} strokeWidth="0.8" />
+          <line x1="2.5" y1="140" x2="6.8" y2="140" stroke={holoAccent} strokeOpacity="0.45" strokeWidth="0.9" />
+          <line x1="153.2" y1="76" x2="157.5" y2="76" stroke={holoAccent} strokeOpacity="0.55" strokeWidth="0.9" />
+          <line x1="153.2" y1="80" x2="156.5" y2="80" stroke={tickStroke} strokeWidth="0.8" />
+          <line x1="153.2" y1="140" x2="157.5" y2="140" stroke={holoAccent} strokeOpacity="0.45" strokeWidth="0.9" />
+        </>
       )}
 
-      {/* 5★+ 双层内角标与侧边标尺 */}
+      {/* 4★+ 左右稀有度能量导轨 */}
+      {rarity >= 4 && (
+        <>
+          <line
+            x1="8.5"
+            y1="64"
+            x2="8.5"
+            y2={rarity >= 6 ? '156' : '124'}
+            stroke={rarityColor}
+            strokeOpacity={rarity >= 6 ? '0.92' : '0.72'}
+            strokeWidth="2.2"
+          />
+          <line
+            x1="151.5"
+            y1="64"
+            x2="151.5"
+            y2={rarity >= 6 ? '156' : '108'}
+            stroke={rarityColor}
+            strokeOpacity={rarity >= 6 ? '0.85' : '0.55'}
+            strokeWidth="1.6"
+          />
+        </>
+      )}
+
+      {/* 5★+ 资深双角雕饰线 */}
       {rarity >= 5 && (
         <>
           <polyline
-            points="124 6, 144 6, 154 16, 154 36"
+            points="128 7, 146 7, 153 14, 153 32"
             fill="none"
             stroke={rarityColor}
-            strokeOpacity="0.65"
-            strokeWidth="1.2"
+            strokeOpacity="0.78"
+            strokeWidth="1.15"
           />
-          <line x1="156.5" y1="42" x2="156.5" y2="46" stroke={rarityColor} strokeWidth="1.4" />
-          <line x1="156.5" y1="50" x2="156.5" y2="54" stroke={rarityColor} strokeWidth="1.4" />
-          <line x1="156.5" y1="58" x2="156.5" y2="62" stroke={rarityColor} strokeWidth="1.4" />
+          <polyline
+            points="7 188, 7 206, 14 213, 32 213"
+            fill="none"
+            stroke={rarityColor}
+            strokeOpacity="0.72"
+            strokeWidth="1.15"
+          />
         </>
       )}
 
-      {/* 6★ 高级资深干员专属双线精雕底轨与角标三角形 */}
+      {/* 6★ 高级资深干员双色金青全息护边角标 */}
       {rarity >= 6 && (
         <>
-          <polygon points="154 214, 154 200, 140 214" fill={rarityColor} fillOpacity="0.78" />
-          <polygon points="6 6, 16 6, 6 16" fill={rarityColor} fillOpacity="0.48" />
-          <polyline
-            points="6 184, 6 204, 16 214, 36 214"
-            fill="none"
-            stroke={rarityColor}
-            strokeOpacity="0.65"
-            strokeWidth="1.2"
-          />
-        </>
-      )}
-
-      {/* 非 compact 模式右侧微标尺 */}
-      {variant !== 'compact' && rarity < 5 && (
-        <>
-          <line x1="157" y1="44" x2="157" y2="48" stroke={tickStroke} strokeWidth="1" />
-          <line x1="157" y1="52" x2="157" y2="56" stroke={tickStroke} strokeWidth="1" />
+          <polygon points="154 212, 154 198, 140 212" fill={rarityColor} fillOpacity="0.82" />
+          <polygon points="6 8, 20 8, 6 22" fill="#7dd3fc" fillOpacity="0.6" />
         </>
       )}
     </svg>
@@ -356,7 +365,7 @@ export function CardFrame({
               : ''
       } ${discardCandidate ? 'ring-2 ring-cyan-400 border-cyan-300 light:border-cyan-500 shadow-[0_0_16px_rgba(34,211,238,0.38)]' : ''} ${holding ? 'ring-2 ring-amber-400/80 border-amber-400 light:border-amber-500' : ''} ${sizeClasses} ${className}`}
       style={{
-        clipPath: CORNER_CUTS.md,
+        clipPath: variant === 'hand' || variant === 'compact' ? CARD_OCTAGON_CLIP_SM : CARD_OCTAGON_CLIP_MD,
       }}
     >
       {/* 长按查看详情蓄力进度条 */}
@@ -366,13 +375,22 @@ export function CardFrame({
           className="absolute top-0 left-0 right-0 h-[3px] bg-amber-400 z-30 pointer-events-none anim-hold-charge"
         />
       )}
-      {/* 1. CardBackgroundLayer：商业级钛金碳纤维机械框板素材 + 稀有度顶光 */}
-      <div className="absolute inset-0 pointer-events-none z-0 overflow-hidden bg-[#12161d] light:bg-[#f8fafc]">
+      {/* 1. CardBackgroundLayer：呼应卡背的深色微孔钛金网格底板 + 稀有度顶光 */}
+      <div className="absolute inset-0 pointer-events-none z-0 overflow-hidden bg-[#10141b] light:bg-[#f6f8fb]">
         <img
           src={tacticalCardBackplate}
           alt=""
           referrerPolicy="no-referrer"
           className="w-full h-full object-cover opacity-[0.44] light:opacity-[0.07] light:invert scale-[1.03]"
+        />
+        <div
+          className="absolute inset-0 opacity-65 light:opacity-35"
+          style={{
+            backgroundImage: isLight
+              ? 'radial-gradient(rgba(51,65,85,0.16) 0.75px, transparent 0.75px)'
+              : 'radial-gradient(rgba(148,163,184,0.18) 0.75px, transparent 0.75px)',
+            backgroundSize: '6px 6px',
+          }}
         />
         <div
           className="absolute inset-0"
