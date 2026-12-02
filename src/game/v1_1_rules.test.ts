@@ -1023,23 +1023,57 @@ describe('V1.1 规范全量验收测试', () => {
     const afterFrontBase = resolveCombat(frontSilState);
     expect(afterFrontBase.players[sEnemy].base_points).toBe(baseBefore - 3);
 
-    // 场景 C：能天使（OP-SNI-008）为【连击】3，每次攻击打出 3 段 max(1, atk - 1) 伤害
+    // 场景 C：【连击】N 每段造成等同于当前攻击力的伤害，且【集火】仅加成首段；校验连击干员平衡面板
+    const kroosDef = cardsById.get('OP-SNI-001' as CardId)!;
+    const cutterDef = cardsById.get('OP-GUA-003' as CardId)!;
     const exuDef = cardsById.get('OP-SNI-008' as CardId)!;
+    expect(kroosDef.hp).toBe(3);
+    expect(kroosDef.atk).toBe(1);
+    expect(kroosDef.attack_profile?.hit_count).toBe(2);
+    expect(cutterDef.hp).toBe(4);
+    expect(cutterDef.atk).toBe(2);
+    expect(cutterDef.attack_profile?.hit_count).toBe(2);
+    expect(exuDef.hp).toBe(3);
+    expect(exuDef.atk).toBe(1);
     expect(exuDef.counterplay_or_limit).toContain('3');
     expect(exuDef.attack_profile?.hit_count).toBe(3);
 
+    // 能天使（基础 ATK 1）+1 攻击修正 => 当前 ATK 2 => 每段 2 伤 × 3 段 = 6 伤
     let exuState = startGame(943);
     const eActor = exuState.active_player_id;
     const eEnemy: PlayerId = eActor === 'player_a' ? 'player_b' : 'player_a';
     let exuTarget: CardInstanceId;
     ({ state: exuState } = placeBoardUnit(exuState, eActor, 'OP-SNI-008', 'L2', 'back', 1, {
-      current_atk_modifiers: [1], // 2 + 1 = 3 ATK => 每段 2 伤 × 3 = 6 伤
+      current_atk_modifiers: [1], // 1 + 1 = 2 ATK => 每段 2 伤 × 3 = 6 伤
     }));
     ({ state: exuState, id: exuTarget } = placeBoardUnit(exuState, eEnemy, 'OP-DEF-009', 'L2', 'front', 1, {
       current_hp: 8 as HpValue,
     }));
     const afterExu = resolveCombat(exuState);
     expect(afterExu.card_instances[exuTarget]?.operator_combat?.current_hp).toBe(2);
+
+    // 刻刀（ATK 2，【连击】2）+ 集火(+1) => 第 1 段 3 伤 + 第 2 段 2 伤 = 5 伤
+    let cutterState = startGame(944);
+    const cActor = cutterState.active_player_id;
+    const cEnemy: PlayerId = cActor === 'player_a' ? 'player_b' : 'player_a';
+    let cutterTarget: CardInstanceId;
+    ({ state: cutterState } = placeBoardUnit(cutterState, cActor, 'OP-GUA-003', 'L1', 'front', 1, {
+      temp_modifiers: [{ kind: 'focus_fire', amount: 1, expires: 'first_basic_attack', owner_id: cActor, source_name: '测试集火' }],
+    }));
+    ({ state: cutterState, id: cutterTarget } = placeBoardUnit(cutterState, cEnemy, 'OP-DEF-001', 'L1', 'front', 1, {
+      current_hp: 6 as HpValue,
+    }));
+    const afterCutter = resolveCombat(cutterState);
+    expect(afterCutter.card_instances[cutterTarget]?.operator_combat?.current_hp).toBe(1);
+
+    // 空路直击基地时，【连击】同样按 N 段当前攻击力结算（能天使 1×3 = 3 伤）
+    let directExuState = startGame(945);
+    const dActor = directExuState.active_player_id;
+    const dEnemy: PlayerId = dActor === 'player_a' ? 'player_b' : 'player_a';
+    ({ state: directExuState } = placeBoardUnit(directExuState, dActor, 'OP-SNI-008', 'L2', 'back', 1));
+    const dBaseBefore = directExuState.players[dEnemy].base_points;
+    const afterDirectExu = resolveCombat(directExuState);
+    expect(afterDirectExu.players[dEnemy].base_points).toBe(dBaseBefore - 3);
   });
 
   it('15. 阿米娅（OP-CAS-006）本场首次攻击【集火】+2 仅触发一次，后续回合普攻恢复基础攻击力（含直击基地）', () => {
@@ -1161,11 +1195,37 @@ describe('V1.1 规范全量验收测试', () => {
 
     // 手牌满 10 张后再抽牌应记录 cards_discarded (hand_limit_discard)
     let fullHandState = s;
-    while (fullHandState.players[actor].hand.length < 10) {
-      ({ state: fullHandState } = giveHandCard(fullHandState, actor, 'OP-VAN-001'));
-    }
     let tacOverflowId: CardInstanceId;
     ({ state: fullHandState, id: tacOverflowId } = giveHandCard(fullHandState, actor, 'DEMO-TAC-V2-021'));
+    let padIdx = 0;
+    while (fullHandState.players[actor].hand.length < 11) {
+      padIdx += 1;
+      const padId = `overflow-pad-${padIdx}` as CardInstanceId;
+      fullHandState = {
+        ...fullHandState,
+        players: {
+          ...fullHandState.players,
+          [actor]: {
+            ...fullHandState.players[actor],
+            hand: [...fullHandState.players[actor].hand, padId],
+          },
+        },
+        card_instances: {
+          ...fullHandState.card_instances,
+          [padId]: {
+            card_instance_id: padId,
+            card_id: 'OP-VAN-001' as CardId,
+            zone: 'hand',
+            owner_id: actor,
+            controller_id: actor,
+            board_half: null,
+            lane: null,
+            position: null,
+            slot_index: null,
+          },
+        },
+      };
+    }
     const overflowDraw = reduceGameAction(fullHandState, actor, {
       type: 'play_card',
       card_instance_id: tacOverflowId,
@@ -1200,7 +1260,7 @@ describe('V1.1 规范全量验收测试', () => {
     let equipId: CardInstanceId;
     let facilityHandId: CardInstanceId;
     ({ state: s, id: lappId } = placeBoardUnit(s, actor, 'OP-GUA-005', 'L2', 'front', 1));
-    ({ state: s, id: enemyDefId } = placeBoardUnit(s, enemy, 'OP-DEF-003', 'L2', 'front', 1));
+    ({ state: s, id: enemyDefId } = placeBoardUnit(s, enemy, 'OP-DEF-003', 'L2', 'front', 1, { shield: 1 }));
     ({ state: s, id: equipId } = giveHandCard(s, actor, 'DEMO-SUP-V2-011'));
     ({ state: s, id: facilityHandId } = giveHandCard(s, actor, 'DEMO-SUP-V2-005'));
 
@@ -1243,10 +1303,12 @@ describe('V1.1 规范全量验收测试', () => {
             temp_modifiers: [
               ...(lappInst.operator_combat?.temp_modifiers ?? []),
               {
+                kind: 'stat',
                 stat: 'attack',
                 amount: 1,
                 source_name: '作战鼓舞',
-                expire_at_node: 'owner_turn_end',
+                expires: 'turn_end',
+                owner_id: actor,
               },
             ],
           },

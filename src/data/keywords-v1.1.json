@@ -83,8 +83,8 @@
     "keyword_id": "swordmaster",
     "keyword_name_zh": "连击",
     "category": "攻击模式",
-    "card_short_text": "【连击】N：一次普通攻击分为N段连续打击同一目标，每段伤害=max(1, 攻击力-1)。",
-    "detail_rules_text": "各段分别结算护盾与实际生命损失；目标提前阵亡则取消剩余段，不转移目标。",
+    "card_short_text": "【连击】N：一次普通攻击分为N段连续打击同一目标，每段造成等同于当前攻击力的伤害。",
+    "detail_rules_text": "攻击分为N段，每段伤害=当前攻击力（【集火】仅加成第1段）；各段分别结算掩护、护盾与实际生命损失；目标提前阵亡则取消剩余段，不转移目标。",
     "usage_status": "V1.1"
   },
   {

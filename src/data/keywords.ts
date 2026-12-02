@@ -30,7 +30,7 @@ const CURATED_KEYWORD_BRIEFS: Readonly<Record<string, { readonly category: strin
   法伤: { category: '攻击', brief: '普通攻击造成法术伤害，无视且不消耗目标【掩护】（仍受护盾吸收）。' },
   强攻: { category: '攻击', brief: '普通攻击可同时攻击同路最多 2 名合法敌方单位。' },
   领主: { category: '特性', brief: '前排或后排皆可部署，且在任意阵位均具备远程索敌能力。' },
-  连击: { category: '攻击', brief: '一次普通攻击分为 N 段连续打击同一目标，每段伤害=max(1, 攻击力-1)。' },
+  连击: { category: '攻击', brief: '一次普通攻击分为 N 段连续打击同一目标，每段造成等同于当前攻击力的伤害（【集火】仅加成首段）。' },
   越位: { category: '索敌', brief: '普通攻击可越过同路前排，优先锁定敌方后排目标；无后排时打前排。' },
   溅射: { category: '攻击', brief: '命中主目标后，对指定副目标额外造成溅射伤害。' },
   连锁: { category: '攻击', brief: '命中主目标后，伤害可跳跃至相邻路线的指定敌方单位。' },

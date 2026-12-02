@@ -57,7 +57,11 @@ function isDisabledControl(instance: ReturnType<typeof boardEntities>[number]): 
 }
 
 function definitionWorth(definition: CardDefinition): number {
-  let worth = (definition.hp ?? 0) * 0.7 + (definition.atk ?? 0) * 1.25;
+  const hitMultiplier =
+    definition.attack_profile?.pattern === 'multi_hit'
+      ? Math.max(2, Number(definition.attack_profile.hit_count ?? 2))
+      : 1;
+  let worth = (definition.hp ?? 0) * 0.7 + (definition.atk ?? 0) * hitMultiplier * 1.25;
   if (definition.floating) worth += 0.8;
   if (definition.taunt_scope === 'all_lanes') worth += 1.2;
   else if (definition.taunt_scope === 'same_lane') worth += 0.9;
@@ -73,7 +77,12 @@ function laneThreat(state: GameState, defender: PlayerId, lane: LaneId): number 
     if (unit.controller_id !== attacker || !unit.lane) continue;
     if (normalizeLaneId(state.board_profile, unit.lane) !== targetLane) continue;
     if (isDisabledControl(unit) || getEntityKind(state, unit) === 'facility') continue;
-    threat = Math.max(threat, getEntityStats(state, unit).atk);
+    const def = state.card_definitions[unit.card_id];
+    const hitMultiplier =
+      def?.attack_profile?.pattern === 'multi_hit'
+        ? Math.max(2, Number(def.attack_profile.hit_count ?? 2))
+        : 1;
+    threat = Math.max(threat, getEntityStats(state, unit).atk * hitMultiplier);
   }
   return threat;
 }

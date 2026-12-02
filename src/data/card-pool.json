@@ -939,7 +939,7 @@
     "ability_name_zh": "双刃斩",
     "trigger_phrase_zh": "常驻",
     "rules_text_zh": "【连击】2。",
-    "counterplay_or_limit": "每次普通攻击分为2段；每段伤害为max(1，当前攻击力-1)；目标锁定不变。",
+    "counterplay_or_limit": "每次普通攻击分为2段；每段造成等同于当前攻击力的伤害（【集火】仅加成首段）；目标锁定不变。",
     "keyword_tokens": "连击",
     "synergy_tags": "近卫;反护盾",
     "deck_copy_limit": 2,
@@ -949,8 +949,8 @@
       "actions": [],
       "v1_1_blocks": []
     },
-    "hp": 3,
-    "atk": 3,
+    "hp": 4,
+    "atk": 2,
     "class": "guard",
     "operator_subclass_zh": "剑豪",
     "attack_type": "melee",
@@ -979,8 +979,8 @@
       "deploy_rule": "front_only",
       "intercept_eligible": true,
       "hit_count": 2,
-      "hit_damage": "max(1,current_atk-1)",
-      "damage_per_hit": "max(1,current_attack-1)"
+      "hit_damage": "current_atk",
+      "damage_per_hit": "current_attack"
     }
   },
   {
@@ -2349,7 +2349,7 @@
     "ability_name_zh": "二连矢",
     "trigger_phrase_zh": "常驻",
     "rules_text_zh": "【连击】2。",
-    "counterplay_or_limit": "每次普通攻击分为2段；每段伤害为max(1，当前攻击力-1)；目标锁定不变。",
+    "counterplay_or_limit": "每次普通攻击分为2段；每段造成等同于当前攻击力的伤害（【集火】仅加成首段）；目标锁定不变。",
     "keyword_tokens": "连击",
     "synergy_tags": "狙击;后排猎杀",
     "deck_copy_limit": 2,
@@ -2360,7 +2360,7 @@
       "v1_1_blocks": []
     },
     "hp": 3,
-    "atk": 2,
+    "atk": 1,
     "class": "sniper",
     "operator_subclass_zh": "速射手",
     "attack_type": "ranged",
@@ -2389,7 +2389,7 @@
       "deploy_rule": "back_only",
       "intercept_eligible": true,
       "hit_count": 2,
-      "damage_per_hit": "max(1,current_attack-1)"
+      "damage_per_hit": "current_attack"
     }
   },
   {
@@ -2866,7 +2866,7 @@
     "ability_name_zh": "过载模式",
     "trigger_phrase_zh": "常驻",
     "rules_text_zh": "【连击】3。",
-    "counterplay_or_limit": "每次普通攻击分为3段；每段伤害为max(1，当前攻击力-1)；目标锁定不变。",
+    "counterplay_or_limit": "每次普通攻击分为3段；每段造成等同于当前攻击力的伤害（【集火】仅加成首段）；目标锁定不变。",
     "keyword_tokens": "连击",
     "synergy_tags": "狙击;连击",
     "deck_copy_limit": 2,
@@ -2877,7 +2877,7 @@
       "v1_1_blocks": []
     },
     "hp": 3,
-    "atk": 2,
+    "atk": 1,
     "class": "sniper",
     "operator_subclass_zh": "速射手",
     "attack_type": "ranged",
@@ -2906,8 +2906,8 @@
       "deploy_rule": "back_only",
       "intercept_eligible": true,
       "hit_count": 3,
-      "hit_damage": 1,
-      "damage_per_hit": "max(1,current_attack-1)"
+      "hit_damage": "current_atk",
+      "damage_per_hit": "current_attack"
     }
   },
   {

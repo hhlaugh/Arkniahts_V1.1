@@ -190,7 +190,17 @@ function buildAttackerModifierBreakdown(
   if (hasStatus(attacker, 'slow')) lines.push('减益【减速】：攻击力 -1');
 
   if (opts.pattern === 'multi_hit' && opts.hitCount) {
-    lines.push(`攻击模式：连击 ×${opts.hitCount}（每击基础 ${opts.hitDamage ?? opts.finalFirstHitDamage}）`);
+    const restHit = opts.hitDamage ?? opts.finalFirstHitDamage;
+    if (restHit !== opts.finalFirstHitDamage) {
+      lines.push(`攻击模式：连击 ×${opts.hitCount}（第 1 段 ${opts.finalFirstHitDamage} 伤，其余每段 ${restHit} 伤）`);
+    } else {
+      lines.push(`攻击模式：连击 ×${opts.hitCount}（每段均造成等同攻击力的 ${restHit} 点伤害）`);
+    }
+    const maxTotal = opts.finalFirstHitDamage + (opts.hitCount - 1) * restHit;
+    lines.push(
+      `输出汇总：${opts.hitCount} 段合计至多 ${maxTotal} 点${opts.damageType === 'arts' ? '法术伤害（无视掩护）' : '物理伤害'}`,
+    );
+    return lines;
   }
   lines.push(
     `输出汇总：${opts.finalFirstHitDamage} 点${opts.damageType === 'arts' ? '法术伤害（无视掩护）' : '物理伤害'}`,
@@ -490,13 +500,23 @@ function resolveSingleAttackerTurn(
         directBeforeDetails.push(...beforeRes.context.beforeAttackDetails);
       }
     }
-    const baseAttackDamage = Math.max(0, stats.atk - debuffPenalty + basePreAttackDelta + focusFireBonus);
+    const baseSubHitDamage = Math.max(0, stats.atk - debuffPenalty + basePreAttackDelta);
+    const baseFirstHitDamage = Math.max(0, stats.atk - debuffPenalty + basePreAttackDelta + focusFireBonus);
+    const baseMultiHitCount =
+      profile.pattern === 'multi_hit' ? Math.max(2, Number(profile.hit_count ?? 2)) : undefined;
+    const baseAttackDamage =
+      baseMultiHitCount !== undefined
+        ? baseFirstHitDamage + (baseMultiHitCount - 1) * baseSubHitDamage
+        : baseFirstHitDamage;
     const directBreakdown = buildAttackerModifierBreakdown(next, freshAttacker, {
       extraBeforeAttackDetails: directBeforeDetails,
       focusFireBonus,
       immediateFocusFireBonus: options.immediateFocusFireBonus,
-      finalFirstHitDamage: baseAttackDamage,
+      finalFirstHitDamage: baseFirstHitDamage,
       damageType: profile.damage_type === 'arts' ? 'arts' : 'physical',
+      pattern: profile.pattern,
+      hitCount: baseMultiHitCount,
+      hitDamage: baseSubHitDamage,
     });
     next = consumePostAttackDebuffs(next, attackerId);
     next = consumeFirstAttackModifiers(next, attackerId);
@@ -510,7 +530,7 @@ function resolveSingleAttackerTurn(
       slot_index: freshAttacker.slot_index ?? undefined,
       amount: baseAttackDamage,
       action_type: 'attack',
-      detail: `${playerLabel(freshAttacker.controller_id)}【${attackerName}】(${posLabel}) 发起普通攻击（攻击力 ${baseAttackDamage}）。`,
+      detail: `${playerLabel(freshAttacker.controller_id)}【${attackerName}】(${posLabel}) 发起普通攻击（${baseMultiHitCount ? `连击 ×${baseMultiHitCount}，合计 ${baseAttackDamage}` : `攻击力 ${baseAttackDamage}`}）。`,
       hover_detail: directBreakdown.join('；'),
       detail_items: directBreakdown,
     });
@@ -531,7 +551,7 @@ function resolveSingleAttackerTurn(
       position: freshAttacker.position ?? undefined,
       amount: baseAttackDamage,
       action_type: 'attack',
-      detail: `${playerLabel(freshAttacker.controller_id)}【${attackerName}】[${laneLabel}] 直击 ${playerLabel(defender)} 基地，造成 ${baseAttackDamage} 点伤害！`,
+      detail: `${playerLabel(freshAttacker.controller_id)}【${attackerName}】[${laneLabel}] 直击 ${playerLabel(defender)} 基地${baseMultiHitCount ? `（连击 ×${baseMultiHitCount}）` : ''}，造成 ${baseAttackDamage} 点伤害！`,
       hover_detail: directBreakdown.join('；'),
       detail_items: directBreakdown,
     });
@@ -581,19 +601,13 @@ function resolveSingleAttackerTurn(
   const nonFocusRawAtk = Math.max(0, stats.atk - debuffPenalty + preAttackDelta);
   const damageType = profile.damage_type === 'arts' ? 'arts' : 'physical';
   const multiHitCount = profile.pattern === 'multi_hit' ? Math.max(2, Number(profile.hit_count ?? 2)) : undefined;
-  const multiHitBase =
-    profile.pattern === 'multi_hit'
-      ? Math.max(1, stats.atk - debuffPenalty + preAttackDelta - 1)
-      : undefined;
+  const multiHitBase = profile.pattern === 'multi_hit' ? nonFocusRawAtk : undefined;
 
   const attackerBreakdown = buildAttackerModifierBreakdown(next, freshAttacker, {
     extraBeforeAttackDetails: beforeAttackDetails,
     focusFireBonus,
     immediateFocusFireBonus: options.immediateFocusFireBonus,
-    finalFirstHitDamage:
-      profile.pattern === 'multi_hit' && multiHitBase !== undefined
-        ? Math.max(1, multiHitBase + focusFireBonus)
-        : firstHitRawAtk,
+    finalFirstHitDamage: firstHitRawAtk,
     damageType,
     pattern: profile.pattern,
     hitCount: multiHitCount,
@@ -610,9 +624,16 @@ function resolveSingleAttackerTurn(
     target_name: entityName(next, primaryTarget),
     lane: freshAttacker.lane,
     position: freshAttacker.position ?? undefined,
-    amount: firstHitRawAtk,
+    amount:
+      multiHitCount !== undefined && multiHitBase !== undefined
+        ? firstHitRawAtk + (multiHitCount - 1) * multiHitBase
+        : firstHitRawAtk,
     action_type: 'attack',
-    detail: `${playerLabel(freshAttacker.controller_id)}【${attackerName}】(${posLabel}) 攻击 ${playerLabel(primaryTarget.controller_id)}【${entityName(next, primaryTarget)}】（预期伤害 ${firstHitRawAtk}）。`,
+    detail: `${playerLabel(freshAttacker.controller_id)}【${attackerName}】(${posLabel}) 攻击 ${playerLabel(primaryTarget.controller_id)}【${entityName(next, primaryTarget)}】（${
+      multiHitCount !== undefined && multiHitBase !== undefined
+        ? `连击 ×${multiHitCount}，至多 ${firstHitRawAtk + (multiHitCount - 1) * multiHitBase} 伤`
+        : `预期伤害 ${firstHitRawAtk}`
+    }）。`,
     hover_detail: attackerBreakdown.join('；'),
     detail_items: attackerBreakdown,
   });
@@ -691,7 +712,7 @@ function resolveSingleAttackerTurn(
 
   if (profile.pattern === 'multi_hit' && multiHitCount !== undefined && multiHitBase !== undefined) {
     for (let hitIdx = 0; hitIdx < multiHitCount; hitIdx += 1) {
-      const hitDamage = hitIdx === 0 ? Math.max(1, multiHitBase + focusFireBonus) : multiHitBase;
+      const hitDamage = hitIdx === 0 ? firstHitRawAtk : multiHitBase;
       const hitRes = resolveHitOnTarget(primaryTarget, hitDamage, `第 ${hitIdx + 1}/${multiHitCount} 击`);
       if (hitRes.stopped) break;
     }

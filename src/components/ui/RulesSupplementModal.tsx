@@ -111,7 +111,7 @@ const KEYWORD_GLOSSARY_ENTRIES: readonly KeywordEntry[] = [
   { name: '推击 / 牵引', group: 'positioning', kind: '位移 · 阵位调整', effect: '同路前/后排强制位移；若目标位置已占则依卡牌结算碰撞伤害、压制或交换位置（设施免疫位移）。' },
   { name: '浮空 / 落地', group: 'positioning', kind: '站位 · 近战免疫', effect: '【浮空】仅限后排且免疫近战普攻，【落地】、眩晕或冻结后才可被近战普攻选中。' },
   { name: '领主 / 越位 / 快速再部署', group: 'positioning', kind: '部署与索敌特性', effect: '【领主】前后排皆可部署且远程索敌；【越位】优先打后排；【快速再部署】再部署冷却更短。' },
-  { name: '强攻 / 连击 / 贯穿', group: 'combat', kind: '多段与同路模式', effect: '【强攻】打同路最多 2 名；【连击】分段打击同一目标（每段 max(1, ATK-1)）；【贯穿】打同路全部敌人。' },
+  { name: '强攻 / 连击 / 贯穿', group: 'combat', kind: '多段与同路模式', effect: '【强攻】打同路最多 2 名；【连击】N 对同一目标连续打击 N 段（每段均造成等同于当前攻击力的伤害，【集火】仅加成首段）；【贯穿】打同路全部敌人。' },
   { name: '溅射 / 连锁', group: 'combat', kind: '跨目标与跨路模式', effect: '【溅射】命中主目标后对指定副目标（同路或相邻路）额外造成溅射伤害；【连锁】命中主目标后跳击相邻路敌人。' },
 ];
 
