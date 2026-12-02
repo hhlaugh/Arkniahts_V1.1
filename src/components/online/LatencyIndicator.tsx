@@ -22,10 +22,10 @@ export function getConnectionQuality(
       tier: 'offline',
       label: '链路断开',
       activeBars: 0,
-      textClass: 'text-rose-300',
-      borderClass: 'border-rose-500/50',
-      bgClass: 'bg-rose-950/60',
-      barActiveClass: 'bg-rose-400',
+      textClass: 'text-rose-300 light:text-rose-700',
+      borderClass: 'border-rose-500/50 light:border-rose-300',
+      bgClass: 'bg-rose-950/60 light:bg-rose-50',
+      barActiveClass: 'bg-rose-400 light:bg-rose-600',
     };
   }
   if (!opponentConnected) {
@@ -33,10 +33,10 @@ export function getConnectionQuality(
       tier: 'waiting',
       label: '等待对端',
       activeBars: 0,
-      textClass: 'text-slate-300',
-      borderClass: 'border-[#3c4750]',
-      bgClass: 'bg-[#111519]/90',
-      barActiveClass: 'bg-slate-400',
+      textClass: 'text-slate-300 light:text-slate-700',
+      borderClass: 'border-[#3c4750] light:border-slate-300',
+      bgClass: 'bg-[#111519]/90 light:bg-slate-100',
+      barActiveClass: 'bg-slate-400 light:bg-slate-500',
     };
   }
   if (rttMs === null || rttMs === undefined || !Number.isFinite(rttMs)) {
@@ -44,10 +44,10 @@ export function getConnectionQuality(
       tier: 'measuring',
       label: '测速中',
       activeBars: 1,
-      textClass: 'text-sky-300',
-      borderClass: 'border-sky-500/45',
-      bgClass: 'bg-sky-950/50',
-      barActiveClass: 'bg-sky-400',
+      textClass: 'text-sky-300 light:text-sky-700',
+      borderClass: 'border-sky-500/45 light:border-sky-300',
+      bgClass: 'bg-sky-950/50 light:bg-sky-50',
+      barActiveClass: 'bg-sky-400 light:bg-sky-600',
     };
   }
   if (rttMs <= 60) {
@@ -55,10 +55,10 @@ export function getConnectionQuality(
       tier: 'excellent',
       label: '极佳',
       activeBars: 4,
-      textClass: 'text-emerald-300',
-      borderClass: 'border-emerald-500/50',
-      bgClass: 'bg-emerald-950/60',
-      barActiveClass: 'bg-emerald-400',
+      textClass: 'text-emerald-300 light:text-emerald-700',
+      borderClass: 'border-emerald-500/50 light:border-emerald-300',
+      bgClass: 'bg-emerald-950/60 light:bg-emerald-50',
+      barActiveClass: 'bg-emerald-400 light:bg-emerald-600',
     };
   }
   if (rttMs <= 120) {
@@ -66,10 +66,10 @@ export function getConnectionQuality(
       tier: 'good',
       label: '良好',
       activeBars: 3,
-      textClass: 'text-sky-300',
-      borderClass: 'border-sky-500/50',
-      bgClass: 'bg-sky-950/60',
-      barActiveClass: 'bg-sky-400',
+      textClass: 'text-sky-300 light:text-sky-700',
+      borderClass: 'border-sky-500/50 light:border-sky-300',
+      bgClass: 'bg-sky-950/60 light:bg-sky-50',
+      barActiveClass: 'bg-sky-400 light:bg-sky-600',
     };
   }
   if (rttMs <= 220) {
@@ -77,20 +77,20 @@ export function getConnectionQuality(
       tier: 'fair',
       label: '一般',
       activeBars: 2,
-      textClass: 'text-amber-300',
-      borderClass: 'border-amber-500/50',
-      bgClass: 'bg-amber-950/60',
-      barActiveClass: 'bg-amber-400',
+      textClass: 'text-amber-300 light:text-amber-700',
+      borderClass: 'border-amber-500/50 light:border-amber-300',
+      bgClass: 'bg-amber-950/60 light:bg-amber-50',
+      barActiveClass: 'bg-amber-400 light:bg-amber-600',
     };
   }
   return {
     tier: 'poor',
     label: '较差',
     activeBars: 1,
-    textClass: 'text-rose-300',
-    borderClass: 'border-rose-500/50',
-    bgClass: 'bg-rose-950/60',
-    barActiveClass: 'bg-rose-400',
+    textClass: 'text-rose-300 light:text-rose-700',
+    borderClass: 'border-rose-500/50 light:border-rose-300',
+    bgClass: 'bg-rose-950/60 light:bg-rose-50',
+    barActiveClass: 'bg-rose-400 light:bg-rose-600',
   };
 }
 
@@ -133,14 +133,14 @@ export function LatencyIndicator({
           <span
             key={heightClass}
             className={`w-[3px] ${heightClass} ${
-              index < quality.activeBars ? quality.barActiveClass : 'bg-slate-700/65'
+              index < quality.activeBars ? quality.barActiveClass : 'bg-slate-700/65 light:bg-slate-300'
             }`}
           />
         ))}
       </span>
-      <span className="text-slate-400 text-[10px] tracking-wider">RTT</span>
+      <span className="text-slate-400 light:text-slate-600 text-[10px] tracking-wider">RTT</span>
       <strong className="font-bold">{displayRtt}</strong>
-      <span aria-hidden="true" className="text-slate-600">·</span>
+      <span aria-hidden="true" className="text-slate-600 light:text-slate-400">·</span>
       <span className="font-semibold">{quality.label}</span>
     </div>
   );

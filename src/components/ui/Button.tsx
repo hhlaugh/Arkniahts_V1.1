@@ -29,7 +29,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     ref,
   ) => {
     const baseClasses =
-      'holo-btn inline-flex items-center justify-center font-medium tracking-wider select-none cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#e5a52b] focus-visible:ring-offset-1 focus-visible:ring-offset-[#0b0e12] disabled:cursor-not-allowed disabled:opacity-40';
+      'holo-btn inline-flex items-center justify-center font-medium tracking-wider select-none cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#e5a52b] light:focus-visible:ring-[#d97706] focus-visible:ring-offset-1 focus-visible:ring-offset-[#0b0e12] light:focus-visible:ring-offset-white disabled:cursor-not-allowed disabled:opacity-40';
 
     const sizeClasses: Record<ButtonSize, string> = {
       sm: 'text-[11px] px-2.5 py-1 gap-1.5 min-h-[28px]',
@@ -47,12 +47,12 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
 
     const tickColor =
       variant === 'primary'
-        ? 'border-slate-950/35'
+        ? 'border-slate-950/35 light:border-white/60'
         : variant === 'danger'
-          ? 'border-rose-300/45'
+          ? 'border-rose-300/45 light:border-rose-600/50'
           : variant === 'outline'
-            ? 'border-amber-300/50'
-            : 'border-slate-400/45';
+            ? 'border-amber-300/50 light:border-amber-600/55'
+            : 'border-slate-400/45 light:border-slate-500/45';
 
     const combinedStyle = cornerCut
       ? {

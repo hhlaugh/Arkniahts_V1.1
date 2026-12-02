@@ -95,8 +95,10 @@ export function AuthView({ onAuthenticated, onOpenSettings }: AuthViewProps) {
     onAuthenticated(res.username);
   };
 
+  const isLight = settings.uiTheme === 'light';
+
   return (
-    <div className="relative min-h-screen w-full bg-[#12161b] text-[#e8e9e6] flex flex-col justify-between p-4 sm:p-6 overflow-hidden select-none">
+    <div className="relative min-h-screen w-full bg-[#12161b] text-[#e8e9e6] light:bg-[#eef2f6] light:text-slate-900 flex flex-col justify-between p-4 sm:p-6 overflow-hidden select-none">
       {/* 官方罗德岛外景半淡出底图 + 塔形三角形官方 Logo 背景层 */}
       <div
         data-testid="auth-rhodes-tower-backdrop"
@@ -106,14 +108,20 @@ export function AuthView({ onAuthenticated, onOpenSettings }: AuthViewProps) {
         <ScenicBackdrop
           scene="rhodes-exterior"
           fade="diagonal-tr"
-          opacityClassName="opacity-[0.44]"
-          tint="radial-gradient(circle at 75% 24%, rgba(229,165,43,0.16) 0%, transparent 56%)"
+          opacityClassName="opacity-[0.44] light:opacity-[0.22]"
+          tint={
+            isLight
+              ? 'radial-gradient(circle at 75% 24%, rgba(217,119,6,0.12) 0%, transparent 56%)'
+              : 'radial-gradient(circle at 75% 24%, rgba(229,165,43,0.16) 0%, transparent 56%)'
+          }
         />
         {/* 对角微弱重复暗纹 */}
         <div
-          className="absolute -inset-24 -rotate-12 opacity-[0.04]"
+          className="absolute -inset-24 -rotate-12 opacity-[0.04] light:opacity-[0.03]"
           style={{
-            backgroundImage: "url('./assets/arknights/logos/rhodes_island_light.png')",
+            backgroundImage: isLight
+              ? "url('./assets/arknights/logos/rhodes_island_dark.png')"
+              : "url('./assets/arknights/logos/rhodes_island_light.png')",
             backgroundRepeat: 'repeat',
             backgroundSize: '156px 156px',
           }}
@@ -124,31 +132,44 @@ export function AuthView({ onAuthenticated, onOpenSettings }: AuthViewProps) {
             src="./assets/arknights/logos/rhodes_island_dark.png"
             alt="罗德岛制药塔形标识"
             referrerPolicy="no-referrer"
-            className="w-[460px] h-[460px] sm:w-[620px] sm:h-[620px] object-contain opacity-[0.24] drop-shadow-[0_0_48px_rgba(0,0,0,0.9)]"
+            className="w-[460px] h-[460px] sm:w-[620px] sm:h-[620px] object-contain opacity-[0.24] drop-shadow-[0_0_48px_rgba(0,0,0,0.9)] light:opacity-[0.06] light:drop-shadow-none"
           />
         </div>
       </div>
 
-      {/* 顶部 PRTS 导航条：BGM 音乐状态与全局设置按钮 */}
+      {/* 顶部 PRTS 导航条：BGM 音乐状态、风格切换与全局设置按钮 */}
       <header className="relative z-10 w-full max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2.5">
           <img
             src="./assets/arknights/logos/prts_badge.svg"
             alt="PRTS"
             referrerPolicy="no-referrer"
-            className="w-9 h-9 object-contain border border-[#3e4954] bg-black"
+            className="w-9 h-9 object-contain border border-[#3e4954] bg-black light:border-slate-300 light:bg-slate-900"
           />
           <div>
-            <div className="text-xs font-black tracking-widest text-slate-100 uppercase">
+            <div className="text-xs font-black tracking-widest text-slate-100 light:text-slate-900 uppercase">
               PRTS · 罗德岛战术演习身份终端
             </div>
-            <div className="text-[10px] font-mono text-slate-400">
+            <div className="text-[10px] font-mono text-slate-400 light:text-slate-500">
               RHODES ISLAND TACTICAL EXERCISE TERMINAL
             </div>
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
+          <button
+            type="button"
+            onClick={() => {
+              playTacticalSfx('click');
+              updateAppSettings({ uiTheme: isLight ? 'dark' : 'light' });
+            }}
+            className="px-2.5 py-1.5 border border-[#3a4551] bg-[#161c23]/90 hover:border-amber-400 text-[11px] font-mono text-slate-200 light:border-slate-300 light:bg-white/95 light:text-slate-700 light:hover:border-amber-600 flex items-center gap-1.5 cursor-pointer transition-colors"
+            title="切换视觉终端风格"
+          >
+            <span>{isLight ? '☀' : '☾'}</span>
+            <span>{isLight ? '白昼工业' : '暗夜终端'}</span>
+          </button>
+
           <button
             type="button"
             onClick={() => {
@@ -158,13 +179,13 @@ export function AuthView({ onAuthenticated, onOpenSettings }: AuthViewProps) {
               void unlockBgmPlayback();
               playTacticalSfx('click');
             }}
-            className="px-2.5 py-1.5 border border-[#3a4551] bg-[#161c23]/90 hover:border-amber-400 text-[11px] font-mono text-slate-200 flex items-center gap-1.5 cursor-pointer transition-colors"
+            className="px-2.5 py-1.5 border border-[#3a4551] bg-[#161c23]/90 hover:border-amber-400 text-[11px] font-mono text-slate-200 light:border-slate-300 light:bg-white/95 light:text-slate-700 light:hover:border-amber-600 flex items-center gap-1.5 cursor-pointer transition-colors"
             title="点击播放或切换背景音乐状态"
           >
             <span>{settings.muted ? '🔇' : '♪'}</span>
-            <span className="text-amber-300 font-bold">{bgm.track.title}</span>
+            <span className="text-amber-300 light:text-amber-700 font-bold">{bgm.track.title}</span>
             {bgm.blockedByAutoplay && !settings.muted && (
-              <span className="text-[10px] text-sky-300">· 点击开启声音</span>
+              <span className="text-[10px] text-sky-300 light:text-sky-700">· 点击开启声音</span>
             )}
           </button>
 
@@ -190,22 +211,26 @@ export function AuthView({ onAuthenticated, onOpenSettings }: AuthViewProps) {
           cornerCut="lg"
           scanlines
           grid
-          className="border-[#546372] bg-[#141920]/90 backdrop-blur-sm shadow-[0_24px_64px_rgba(0,0,0,0.8)]"
+          className="border-[#546372] bg-[#141920]/90 light:border-[#c5d0dd] light:bg-white/96 backdrop-blur-sm shadow-[0_24px_64px_rgba(0,0,0,0.8)] light:shadow-[0_18px_48px_rgba(15,23,42,0.12)]"
         >
           {/* 标题与模式切换栏 */}
-          <div className="relative px-5 pt-5 pb-4 border-b border-[#2e3842] space-y-3 overflow-hidden">
+          <div className="relative px-5 pt-5 pb-4 border-b border-[#2e3842] light:border-slate-200 space-y-3 overflow-hidden">
             <ScenicBannerLayer
               scene="rhodes-bridge"
               fade="right"
-              opacityClassName="opacity-38"
-              tint="radial-gradient(circle at 82% 45%, rgba(229,165,43,0.14) 0%, transparent 60%)"
+              opacityClassName="opacity-38 light:opacity-20"
+              tint={
+                isLight
+                  ? 'radial-gradient(circle at 82% 45%, rgba(217,119,6,0.1) 0%, transparent 60%)'
+                  : 'radial-gradient(circle at 82% 45%, rgba(229,165,43,0.14) 0%, transparent 60%)'
+              }
             />
             <div className="relative z-10 flex items-center justify-between gap-2">
               <div>
-                <div className="text-[10px] font-mono tracking-widest text-[#e5a52b] uppercase">
+                <div className="text-[10px] font-mono tracking-widest text-[#e5a52b] light:text-amber-700 uppercase">
                   NEURAL AUTHENTICATION
                 </div>
-                <h1 className="text-xl font-black text-white tracking-wide m-0 mt-0.5">
+                <h1 className="text-xl font-black text-white light:text-slate-900 tracking-wide m-0 mt-0.5">
                   舟塔自走牌 · 终端登录
                 </h1>
               </div>
@@ -214,11 +239,11 @@ export function AuthView({ onAuthenticated, onOpenSettings }: AuthViewProps) {
                 alt=""
                 aria-hidden="true"
                 referrerPolicy="no-referrer"
-                className="w-10 h-10 object-contain opacity-85"
+                className="w-10 h-10 object-contain opacity-85 light:invert light:opacity-75"
               />
             </div>
 
-            <div className="relative z-10 grid grid-cols-2 border border-[#323d48] bg-[#111519]/90 p-1 gap-1">
+            <div className="relative z-10 grid grid-cols-2 border border-[#323d48] bg-[#111519]/90 light:border-slate-300 light:bg-slate-100 p-1 gap-1">
               <button
                 type="button"
                 onClick={() => {
@@ -230,8 +255,8 @@ export function AuthView({ onAuthenticated, onOpenSettings }: AuthViewProps) {
                 aria-pressed={mode === 'login'}
                 className={`py-2 text-xs font-bold tracking-wider transition-colors cursor-pointer ${
                   mode === 'login'
-                    ? 'bg-[#e5a52b] text-[#111418]'
-                    : 'text-slate-300 hover:text-white'
+                    ? 'bg-[#e5a52b] text-[#111418] light:bg-amber-600 light:text-white'
+                    : 'text-slate-300 hover:text-white light:text-slate-600 light:hover:text-slate-900'
                 }`}
               >
                 登录账户
@@ -250,8 +275,8 @@ export function AuthView({ onAuthenticated, onOpenSettings }: AuthViewProps) {
                 aria-pressed={mode === 'register'}
                 className={`py-2 text-xs font-bold tracking-wider transition-colors cursor-pointer ${
                   mode === 'register'
-                    ? 'bg-[#e5a52b] text-[#111418]'
-                    : 'text-slate-300 hover:text-white'
+                    ? 'bg-[#e5a52b] text-[#111418] light:bg-amber-600 light:text-white'
+                    : 'text-slate-300 hover:text-white light:text-slate-600 light:hover:text-slate-900'
                 }`}
               >
                 注册新档案
@@ -264,7 +289,7 @@ export function AuthView({ onAuthenticated, onOpenSettings }: AuthViewProps) {
             <div className="space-y-1.5">
               <label
                 htmlFor="auth-username"
-                className="block text-[11px] font-mono font-bold text-slate-200"
+                className="block text-[11px] font-mono font-bold text-slate-200 light:text-slate-800"
               >
                 博士代号 / 用户名
               </label>
@@ -280,7 +305,7 @@ export function AuthView({ onAuthenticated, onOpenSettings }: AuthViewProps) {
                     ? '输入新博士代号（1~24 字符）'
                     : `输入博士代号（默认：${DEFAULT_ACCOUNT_NAME}）`
                 }
-                className="w-full bg-[#101419] border border-[#3a4552] px-3 py-2.5 text-sm text-white font-mono focus:border-[#e5a52b] focus:outline-none"
+                className="w-full bg-[#101419] border border-[#3a4552] px-3 py-2.5 text-sm text-white font-mono focus:border-[#e5a52b] light:bg-white light:border-slate-300 light:text-slate-900 light:focus:border-amber-600 focus:outline-none"
               />
             </div>
 
@@ -288,7 +313,7 @@ export function AuthView({ onAuthenticated, onOpenSettings }: AuthViewProps) {
               <div className="flex items-center justify-between">
                 <label
                   htmlFor="auth-password"
-                  className="block text-[11px] font-mono font-bold text-slate-200"
+                  className="block text-[11px] font-mono font-bold text-slate-200 light:text-slate-800"
                 >
                   {mode === 'login' && selectedAccount && !selectedAccount.hasPassword
                     ? '设置或输入密码（首次登录本地账户可选填）'
@@ -297,7 +322,7 @@ export function AuthView({ onAuthenticated, onOpenSettings }: AuthViewProps) {
                 <button
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
-                  className="text-[10px] font-mono text-slate-400 hover:text-amber-300 cursor-pointer"
+                  className="text-[10px] font-mono text-slate-400 hover:text-amber-300 light:text-slate-500 light:hover:text-amber-700 cursor-pointer"
                 >
                   {showPassword ? '隐藏密码' : '显示密码'}
                 </button>
@@ -315,7 +340,7 @@ export function AuthView({ onAuthenticated, onOpenSettings }: AuthViewProps) {
                       ? '留空可直接登入，或输入 4 位以上绑定密码'
                       : '请输入登录密码'
                 }
-                className="w-full bg-[#101419] border border-[#3a4552] px-3 py-2.5 text-sm text-white font-mono focus:border-[#e5a52b] focus:outline-none"
+                className="w-full bg-[#101419] border border-[#3a4552] px-3 py-2.5 text-sm text-white font-mono focus:border-[#e5a52b] light:bg-white light:border-slate-300 light:text-slate-900 light:focus:border-amber-600 focus:outline-none"
               />
             </div>
 
@@ -323,7 +348,7 @@ export function AuthView({ onAuthenticated, onOpenSettings }: AuthViewProps) {
               <div className="space-y-1.5">
                 <label
                   htmlFor="auth-confirm-password"
-                  className="block text-[11px] font-mono font-bold text-slate-200"
+                  className="block text-[11px] font-mono font-bold text-slate-200 light:text-slate-800"
                 >
                   确认登录密码
                 </label>
@@ -334,9 +359,9 @@ export function AuthView({ onAuthenticated, onOpenSettings }: AuthViewProps) {
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   placeholder="再次输入登录密码"
-                  className="w-full bg-[#101419] border border-[#3a4552] px-3 py-2.5 text-sm text-white font-mono focus:border-[#e5a52b] focus:outline-none"
+                  className="w-full bg-[#101419] border border-[#3a4552] px-3 py-2.5 text-sm text-white font-mono focus:border-[#e5a52b] light:bg-white light:border-slate-300 light:text-slate-900 light:focus:border-amber-600 focus:outline-none"
                 />
-                <p className="text-[11px] text-slate-400 m-0">
+                <p className="text-[11px] text-slate-400 light:text-slate-600 m-0">
                   注册成功后自动获赠初始编队（3★干员全量×2 + 60000 合成玉，含 100 抽启动资源）。
                 </p>
               </div>
@@ -345,14 +370,14 @@ export function AuthView({ onAuthenticated, onOpenSettings }: AuthViewProps) {
             {error && (
               <div
                 role="alert"
-                className="px-3 py-2 bg-rose-950/80 border border-rose-500/70 text-rose-200 text-xs"
+                className="px-3 py-2 bg-rose-950/80 border border-rose-500/70 text-rose-200 light:bg-rose-50 light:border-rose-300 light:text-rose-700 text-xs"
               >
                 {error}
               </div>
             )}
 
             {info && (
-              <div className="px-3 py-2 bg-sky-950/75 border border-sky-500/60 text-sky-200 text-xs">
+              <div className="px-3 py-2 bg-sky-950/75 border border-sky-500/60 text-sky-200 light:bg-sky-50 light:border-sky-300 light:text-sky-700 text-xs">
                 {info}
               </div>
             )}
@@ -382,8 +407,8 @@ export function AuthView({ onAuthenticated, onOpenSettings }: AuthViewProps) {
 
             {/* 本机已存档普通博士账户快捷通道 */}
             {mode === 'login' && accounts.length > 0 && (
-              <div className="pt-3 border-t border-[#2b343e] space-y-2">
-                <div className="text-[10px] font-mono text-slate-400">
+              <div className="pt-3 border-t border-[#2b343e] light:border-slate-200 space-y-2">
+                <div className="text-[10px] font-mono text-slate-400 light:text-slate-600">
                   本机已存档博士档案（免密档案点击即可接入）
                 </div>
                 <div className="flex flex-wrap gap-1.5">
@@ -403,17 +428,17 @@ export function AuthView({ onAuthenticated, onOpenSettings }: AuthViewProps) {
                       }}
                       className={`px-2 py-1 text-[11px] font-mono border transition-colors flex items-center gap-1.5 cursor-pointer ${
                         username.trim() === acc.name
-                          ? 'bg-[#28313c] border-[#e5a52b] text-white'
-                          : 'bg-[#12171d] border-[#313b45] text-slate-300 hover:border-slate-500'
+                          ? 'bg-[#28313c] border-[#e5a52b] text-white light:bg-amber-50 light:border-amber-600 light:text-slate-900'
+                          : 'bg-[#12171d] border-[#313b45] text-slate-300 hover:border-slate-500 light:bg-slate-50 light:border-slate-300 light:text-slate-700 light:hover:border-slate-400'
                       }`}
                     >
                       <PixelAvatar avatarId={acc.avatarId} size="xs" />
                       <span>{acc.name}</span>
-                      <span className="inline-flex items-center gap-1 text-amber-300 tabular-nums">
+                      <span className="inline-flex items-center gap-1 text-amber-300 light:text-amber-700 tabular-nums">
                         <OrundumIcon size="xs" />
                         <span>{acc.originite}</span>
                       </span>
-                      <span className="text-[10px] text-slate-400">
+                      <span className="text-[10px] text-slate-400 light:text-slate-500">
                         {acc.hasPassword ? '🔒' : '→'}
                       </span>
                     </button>
@@ -426,7 +451,7 @@ export function AuthView({ onAuthenticated, onOpenSettings }: AuthViewProps) {
       </main>
 
       {/* 底部说明 */}
-      <footer className="relative z-10 w-full max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-2 text-[10px] font-mono text-slate-500">
+      <footer className="relative z-10 w-full max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-2 text-[10px] font-mono text-slate-500 light:text-slate-600">
         <span>本地凭证加密保存 · 多博士独立藏品与自定义卡组</span>
         <span>RHODES ISLAND TACTICAL CARD TERMINAL</span>
       </footer>

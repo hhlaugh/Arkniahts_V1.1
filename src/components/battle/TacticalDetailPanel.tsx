@@ -187,33 +187,33 @@ export function TacticalDetailPanel({
     selectedInstance && selectedDefinition && selectedPresentation ? (
       <div className="flex flex-col h-full overflow-hidden">
         {!embedded && (
-          <div className="relative flex items-center justify-between px-3.5 py-2 bg-[#13171e] border-b border-[#283240] shrink-0 overflow-hidden">
+          <div className="relative flex items-center justify-between px-3.5 py-2 bg-[#13171e] border-b border-[#283240] light:bg-slate-100 light:border-slate-300 shrink-0 overflow-hidden">
             <ScenicBannerLayer scene="rhodes-command" fade="right" opacityClassName="opacity-28" />
             <div className="relative z-10 flex items-center gap-1.5 min-w-0">
               <Badge variant={isBoardUnit ? 'status' : 'cost'} value={isBoardUnit ? (entityKind === 'facility' ? '设施' : entityKind === 'summon' ? '召唤物' : '在场单位') : `${effectiveHandCost} CP`}>
                 {isBoardUnit ? (entityKind === 'facility' ? '设施' : entityKind === 'summon' ? '召唤' : '在场') : '手牌'}
               </Badge>
-              <span className="text-xs font-bold text-white truncate max-w-[140px]">
+              <span className="text-xs font-bold text-white light:text-slate-900 truncate max-w-[140px]">
                 {entityKind === 'summon' ? selectedPresentation.codeNameZh : selectedDefinition.card_name_zh}
               </span>
             </div>
-            <Button variant="ghost" size="sm" onClick={onDeselect} className="relative z-10 text-slate-400 hover:text-white px-2 py-0.5 text-xs">
+            <Button variant="ghost" size="sm" onClick={onDeselect} className="relative z-10 text-slate-400 hover:text-white light:text-slate-600 light:hover:text-slate-900 px-2 py-0.5 text-xs">
               ✕ 取消
             </Button>
           </div>
         )}
 
         {embedded && (
-          <div className="flex items-center justify-between px-3 py-1.5 bg-[#11161e] border-b border-[#263140] shrink-0">
+          <div className="flex items-center justify-between px-3 py-1.5 bg-[#11161e] border-b border-[#263140] light:bg-slate-100 light:border-slate-300 shrink-0">
             <div className="flex items-center gap-1.5 min-w-0">
               <Badge variant={isBoardUnit ? 'status' : 'cost'} value={isBoardUnit ? (entityKind === 'facility' ? '设施' : entityKind === 'summon' ? '召唤物' : '在场单位') : `${effectiveHandCost} CP`}>
                 {isBoardUnit ? (entityKind === 'facility' ? '设施' : entityKind === 'summon' ? '召唤' : '在场') : '手牌'}
               </Badge>
-              <span className="text-xs font-bold text-white truncate">
+              <span className="text-xs font-bold text-white light:text-slate-900 truncate">
                 {entityKind === 'summon' ? selectedPresentation.codeNameZh : selectedDefinition.card_name_zh}
               </span>
             </div>
-            <Button variant="ghost" size="sm" onClick={onDeselect} className="text-slate-400 hover:text-white px-2 py-0.5 text-xs">
+            <Button variant="ghost" size="sm" onClick={onDeselect} className="text-slate-400 hover:text-white light:text-slate-600 light:hover:text-slate-900 px-2 py-0.5 text-xs">
               取消选中
             </Button>
           </div>
@@ -235,7 +235,7 @@ export function TacticalDetailPanel({
             </div>
 
             {selectedDefinition.card_type === 'operator' && (
-              <div className="flex flex-wrap items-center justify-center gap-1.5 text-[11px] font-mono text-slate-300">
+              <div className="flex flex-wrap items-center justify-center gap-1.5 text-[11px] font-mono text-slate-300 light:text-slate-700">
                 <span>
                   {effectiveProfile?.mode === 'ranged'
                     ? '远程输出'
@@ -243,7 +243,7 @@ export function TacticalDetailPanel({
                       ? '医疗支援'
                       : '近战输出'}
                 </span>
-                <span className="text-slate-600">·</span>
+                <span className="text-slate-600 light:text-slate-400">·</span>
                 <span>
                   {selectedDefinition.deploy_rule === 'front_only'
                     ? '仅部署前排'
@@ -253,8 +253,8 @@ export function TacticalDetailPanel({
                 </span>
                 {isBoardUnit && selectedInstance.lane && selectedInstance.position && (
                   <>
-                    <span className="text-slate-600">·</span>
-                    <span className="text-amber-300">
+                    <span className="text-slate-600 light:text-slate-400">·</span>
+                    <span className="text-amber-300 light:text-amber-700">
                       {formatCellLabel(state.board_profile, selectedInstance.lane, selectedInstance.position, selectedInstance.slot_index)}
                     </span>
                   </>
@@ -263,26 +263,26 @@ export function TacticalDetailPanel({
             )}
 
             {isSelectedSilenced && selectedDefinition.class === 'medic' && (
-              <div className="px-2.5 py-1.5 bg-rose-950/55 border border-rose-500/45 text-rose-200 text-[11px] leading-snug text-center">
+              <div className="px-2.5 py-1.5 bg-rose-950/55 border border-rose-500/45 text-rose-200 light:bg-rose-50 light:border-rose-300 light:text-rose-800 text-[11px] leading-snug text-center">
                 🔇 已被沉默：暂停治疗，转为近战距离物理普通攻击（伤害 = 当前攻击力）
               </div>
             )}
 
             {isBackRowMelee && (
-              <div className="px-2.5 py-1.5 bg-amber-950/55 border border-amber-500/45 text-amber-200 text-[11px] leading-snug text-center">
+              <div className="px-2.5 py-1.5 bg-amber-950/55 border border-amber-500/45 text-amber-200 light:bg-amber-50 light:border-amber-300 light:text-amber-800 text-[11px] leading-snug text-center">
                 ⚠️ 近战位于后排：无法攻击敌方后排与基地，仅可攻击射程内前排目标
               </div>
             )}
 
             {healingRangeLabel && (
-              <div className="px-2.5 py-1.5 bg-emerald-950/55 border border-emerald-500/45 text-emerald-200 text-[11px] leading-snug text-center">
+              <div className="px-2.5 py-1.5 bg-emerald-950/55 border border-emerald-500/45 text-emerald-200 light:bg-emerald-50 light:border-emerald-300 light:text-emerald-800 text-[11px] leading-snug text-center">
                 ✚ 治疗范围：{healingRangeLabel}
               </div>
             )}
 
             {isBoardUnit && selectedInstance.operator_combat && entityStats && (
-              <div className="bg-[#0f131a] p-3 border border-[#2b3644] space-y-2">
-                <span className="text-[10px] font-mono text-slate-400 uppercase tracking-wider block">
+              <div className="bg-[#0f131a] p-3 border border-[#2b3644] light:bg-slate-50 light:border-slate-300 space-y-2">
+                <span className="text-[10px] font-mono text-slate-400 light:text-slate-600 uppercase tracking-wider block">
                   实时作战参数 (LIVE STATUS)
                 </span>
 
@@ -296,11 +296,11 @@ export function TacticalDetailPanel({
 
                 {entityKind === 'facility' ? (
                   <div className="space-y-1 pt-1 text-[11px] font-mono">
-                    <div className="flex items-center justify-between text-amber-300">
+                    <div className="flex items-center justify-between text-amber-300 light:text-amber-700">
                       <span>状态：{facilityDisabled ? '⏸ 已瘫痪（效果暂停）' : '⚙ 正常运行中'}</span>
                       <span>每回合自身 -1 HP</span>
                     </div>
-                    <div className="text-[10px] text-slate-400">
+                    <div className="text-[10px] text-slate-400 light:text-slate-600">
                       特性：不受治疗/增益/减益 · 不可移动或被位移
                     </div>
                   </div>
@@ -311,22 +311,22 @@ export function TacticalDetailPanel({
                 )}
 
                 {equippedNames.length > 0 && (
-                  <div className="px-2 py-1.5 bg-cyan-950/50 border border-cyan-500/45 text-cyan-200 text-[11px] flex items-center justify-between gap-2">
+                  <div className="px-2 py-1.5 bg-cyan-950/50 border border-cyan-500/45 text-cyan-200 light:bg-sky-50 light:border-sky-300 light:text-sky-800 text-[11px] flex items-center justify-between gap-2">
                     <span className="shrink-0">🔧 已附着装备</span>
                     <strong className="truncate">{equippedNames.join('、')}</strong>
                   </div>
                 )}
 
                 {selectedInstance.operator_combat.statuses.length > 0 && (
-                  <div className="flex flex-wrap gap-1 pt-1 border-t border-[#232c38]">
+                  <div className="flex flex-wrap gap-1 pt-1 border-t border-[#232c38] light:border-slate-200">
                     {selectedInstance.operator_combat.statuses.map((s) => (
                       <Badge
                         key={`${s.kind}-${s.status_id ?? s.applied_sequence ?? ''}`}
                         variant="status"
                         className={
                           s.kind === 'assault'
-                            ? 'bg-amber-950/85 text-amber-200 border-amber-400/75'
-                            : 'bg-rose-950/80 text-rose-300 border-rose-600'
+                            ? 'bg-amber-950/85 text-amber-200 border-amber-400/75 light:bg-amber-50 light:text-amber-800 light:border-amber-400'
+                            : 'bg-rose-950/80 text-rose-300 border-rose-600 light:bg-rose-50 light:text-rose-800 light:border-rose-400'
                         }
                       >
                         {STATUS_LABEL[s.kind] ?? s.kind} ({s.remaining_owner_turns}回合)
@@ -341,8 +341,8 @@ export function TacticalDetailPanel({
               <KeywordGlossary definition={selectedDefinition} instance={selectedInstance} />
             </div>
 
-            <div className="pt-2 border-t border-[#283442] space-y-2">
-              <span className="text-[10px] font-mono text-slate-400 uppercase tracking-wider block">
+            <div className="pt-2 border-t border-[#283442] light:border-slate-200 space-y-2">
+              <span className="text-[10px] font-mono text-slate-400 light:text-slate-600 uppercase tracking-wider block">
                 指令下发 (TACTICAL COMMANDS)
               </span>
 
@@ -350,8 +350,8 @@ export function TacticalDetailPanel({
                 <div
                   className={`p-2.5 border text-[11px] leading-relaxed ${
                     canDeploy
-                      ? 'bg-amber-950/40 border-amber-500/40 text-amber-200'
-                      : 'bg-rose-950/40 border-rose-500/40 text-rose-200'
+                      ? 'bg-amber-950/40 border-amber-500/40 text-amber-200 light:bg-amber-50 light:border-amber-300 light:text-amber-900'
+                      : 'bg-rose-950/40 border-rose-500/40 text-rose-200 light:bg-rose-50 light:border-rose-300 light:text-rose-800'
                   }`}
                 >
                   {canDeploy ? (
@@ -366,7 +366,7 @@ export function TacticalDetailPanel({
               )}
 
               {isHandCard && selectedDefinition.card_type !== 'operator' && playCardActions.length === 0 && handInvalidReason && (
-                <div className="p-2.5 bg-rose-950/40 border border-rose-500/40 text-rose-200 text-[11px] leading-relaxed">
+                <div className="p-2.5 bg-rose-950/40 border border-rose-500/40 text-rose-200 light:bg-rose-50 light:border-rose-300 light:text-rose-800 text-[11px] leading-relaxed">
                   ⚠️ {handInvalidReason}
                 </div>
               )}
@@ -385,7 +385,7 @@ export function TacticalDetailPanel({
 
               {isHandCard && canAct && isActionPhase && !hasPending && laneOnlyActions.length > 0 && (
                 <div className="space-y-1.5">
-                  <span className="text-[11px] text-cyan-300 block">🎯 选择作用路线：</span>
+                  <span className="text-[11px] text-cyan-300 light:text-sky-700 block">🎯 选择作用路线：</span>
                   <div className="grid grid-cols-2 gap-1.5">
                     {laneOnlyActions.map((act) => (
                       <Button
@@ -404,7 +404,7 @@ export function TacticalDetailPanel({
 
               {isHandCard && canAct && isActionPhase && !hasPending && lanePairActions.length > 0 && (
                 <div className="space-y-1.5">
-                  <span className="text-[11px] text-cyan-300 block">🎯 选择相邻路线组：</span>
+                  <span className="text-[11px] text-cyan-300 light:text-sky-700 block">🎯 选择相邻路线组：</span>
                   <div className="space-y-1">
                     {lanePairActions.map((act, idx) => (
                       <Button
@@ -422,13 +422,13 @@ export function TacticalDetailPanel({
               )}
 
               {isHandCard && hasCellTargets && (
-                <div className="text-[11px] text-amber-300 bg-amber-950/40 p-2 border border-amber-500/30">
+                <div className="text-[11px] text-amber-300 bg-amber-950/40 p-2 border border-amber-500/30 light:text-amber-900 light:bg-amber-50 light:border-amber-300">
                   🏗️ 请在棋盘上点击黄色脉冲空位部署此场地设施。
                 </div>
               )}
 
               {isHandCard && hasUnitTargets && (
-                <div className="text-[11px] text-amber-300 bg-amber-950/40 p-2 border border-amber-500/30">
+                <div className="text-[11px] text-amber-300 bg-amber-950/40 p-2 border border-amber-500/30 light:text-amber-900 light:bg-amber-50 light:border-amber-300">
                   🎯 请在棋盘上点击青色脉冲高亮单位以发动（若需两步，请按顶部提示依次选择）。
                 </div>
               )}
@@ -479,7 +479,7 @@ export function TacticalDetailPanel({
                         普通撤离（0 费返还，进入再部署冷却）
                       </Button>
                       {withdrawInvalidReason && (
-                        <span className="text-[10px] text-rose-300 block text-center">
+                        <span className="text-[10px] text-rose-300 light:text-rose-700 block text-center">
                           无法撤离：{withdrawInvalidReason}
                         </span>
                       )}
@@ -505,28 +505,28 @@ export function TacticalDetailPanel({
       ) : (
         <div className="relative flex flex-col items-center justify-center p-6 h-full text-center space-y-4 overflow-hidden">
           <ScenicBannerLayer scene="rhodes-command" fade="diagonal-tr" opacityClassName="opacity-22" />
-          <div className="relative z-10 w-16 h-16 rounded-full border border-slate-700/60 bg-[#12161c] flex items-center justify-center text-slate-500 text-2xl shadow-inner">
+          <div className="relative z-10 w-16 h-16 rounded-full border border-slate-700/60 bg-[#12161c] light:border-slate-300 light:bg-slate-100 flex items-center justify-center text-slate-500 light:text-slate-600 text-2xl shadow-inner">
             🔍
           </div>
           <div className="relative z-10 space-y-1">
-            <h3 className="font-bold text-sm text-slate-200 uppercase tracking-wider m-0">
+            <h3 className="font-bold text-sm text-slate-200 light:text-slate-900 uppercase tracking-wider m-0">
               战术监视器在线
             </h3>
-            <p className="text-xs text-slate-400 leading-relaxed max-w-[220px]">
+            <p className="text-xs text-slate-400 light:text-slate-600 leading-relaxed max-w-[220px]">
               点击棋盘上的任意干员、设施、召唤物或己方手牌，查看完整数值、装备状态与可下发指令。
             </p>
           </div>
 
-          <div className="relative z-10 w-full bg-[#10141a]/90 p-3 border border-[#263140] text-left space-y-2 text-xs font-mono">
-            <div className="flex items-center justify-between text-slate-400">
+          <div className="relative z-10 w-full bg-[#10141a]/90 p-3 border border-[#263140] light:bg-slate-50 light:border-slate-300 text-left space-y-2 text-xs font-mono">
+            <div className="flex items-center justify-between text-slate-400 light:text-slate-600">
               <span>当前阶段:</span>
-              <span className="text-[#e5a52b] font-bold">
+              <span className="text-[#e5a52b] light:text-amber-700 font-bold">
                 {state.phase === 'action'
                   ? viewerPlayer
                     ? (
                         <>
                           行动阶段 (
-                          <span className={actor === viewerPlayer ? 'text-sky-300' : 'text-rose-300'}>
+                          <span className={actor === viewerPlayer ? 'text-sky-300 light:text-sky-700' : 'text-rose-300 light:text-rose-700'}>
                             {actor === viewerPlayer ? '己方' : '敌方'}
                           </span>
                           )
@@ -536,19 +536,19 @@ export function TacticalDetailPanel({
                   : state.phase}
               </span>
             </div>
-            <div className="flex items-center justify-between text-slate-400">
+            <div className="flex items-center justify-between text-slate-400 light:text-slate-600">
               <span>推演回合:</span>
-              <span className="text-white font-bold">第 {state.turn_number} 回合</span>
+              <span className="text-white light:text-slate-900 font-bold">第 {state.turn_number} 回合</span>
             </div>
-            <div className="flex items-center justify-between text-slate-400">
+            <div className="flex items-center justify-between text-slate-400 light:text-slate-600">
               <span>战区规模:</span>
-              <span className="text-cyan-300 font-bold">
+              <span className="text-cyan-300 light:text-sky-700 font-bold">
                 {state.board_profile.laneCount} 路 · {state.board_profile.mode === 'classic' ? '经典三路 (21/32/21)' : '自定义'}
               </span>
             </div>
-            <div className="flex items-center justify-between text-slate-400">
+            <div className="flex items-center justify-between text-slate-400 light:text-slate-600">
               <span>在场实体:</span>
-              <span className="text-emerald-400 font-bold">
+              <span className="text-emerald-400 light:text-emerald-700 font-bold">
                 {Object.values(state.card_instances).filter((i) => i.zone === 'board').length} 个
               </span>
             </div>
@@ -558,7 +558,7 @@ export function TacticalDetailPanel({
 
   if (embedded) {
     return (
-      <div className={`flex flex-col bg-[#161a22] overflow-hidden ${className}`}>
+      <div className={`flex flex-col bg-[#161a22] light:bg-white overflow-hidden ${className}`}>
         {bodyContent}
       </div>
     );
@@ -572,7 +572,7 @@ export function TacticalDetailPanel({
       headerScene="rhodes-bridge"
       scanlines
       grid
-      className={`flex flex-col h-full bg-[#161a22] border-[#2f3b4a] shadow-xl overflow-hidden ${className}`}
+      className={`flex flex-col h-full bg-[#161a22] border-[#2f3b4a] light:bg-white light:border-slate-300 shadow-xl overflow-hidden ${className}`}
     >
       {bodyContent}
     </Panel>

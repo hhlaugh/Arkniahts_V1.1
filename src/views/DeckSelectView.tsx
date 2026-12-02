@@ -187,7 +187,7 @@ export function DeckSelectView({
       >
         <div className="relative overflow-hidden">
           <ScenicBannerLayer scene={columnScene} fade="right" opacityClassName="opacity-18" />
-          <div className="relative z-10 p-3 space-y-2 max-h-[55vh] overflow-y-auto">
+          <div className="relative z-10 p-3 space-y-2 max-h-[55vh] overflow-y-auto tactical-scrollbar">
             {availableDecks.map((deck) => {
               const isSelected = deckIds[playerId] === deck.deck_id;
               const isCustom = deck.deck_id.startsWith('CUSTOM-');
@@ -200,13 +200,13 @@ export function DeckSelectView({
                   onClick={() => setDeckIds((prev) => ({ ...prev, [playerId]: deck.deck_id }))}
                   className={`p-3 border transition-all cursor-pointer select-none space-y-2 ${
                     isSelected
-                      ? 'bg-[#29323d]/95 border-[#e5a52b] ring-1 ring-[#e5a52b]/40 shadow-md'
-                      : 'bg-[#181d22]/90 border-[#313b43] hover:border-[#4b5a66] hover:bg-[#1d232a]/95'
+                      ? 'bg-[#29323d]/95 border-[#e5a52b] ring-1 ring-[#e5a52b]/40 shadow-md light:bg-amber-50/75 light:border-amber-600 light:ring-amber-500/25'
+                      : 'bg-[#181d22]/90 border-[#313b43] hover:border-[#4b5a66] hover:bg-[#1d232a]/95 light:bg-white light:border-slate-200 light:hover:border-slate-400 light:hover:bg-slate-50'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2 min-w-0">
-                      <span className="font-bold text-xs text-white truncate">{deck.deck_name_zh}</span>
+                      <span className="font-bold text-xs text-white light:text-slate-900 truncate">{deck.deck_name_zh}</span>
                       <Badge variant={isCustom ? 'rarity' : 'neutral'} value={isCustom ? 5 : undefined}>
                         {isCustom ? '自定义' : meta ? '官方预设' : '新手预设'}
                       </Badge>
@@ -219,13 +219,13 @@ export function DeckSelectView({
                             e.stopPropagation();
                             toggleExpanded(expandKey);
                           }}
-                          className="px-1.5 py-0.5 text-[10px] font-mono bg-[#11161d] border border-[#3a4756] text-slate-300 hover:text-amber-300 cursor-pointer"
+                          className="px-1.5 py-0.5 text-[10px] font-mono bg-[#11161d] border border-[#3a4756] text-slate-300 hover:text-amber-300 light:bg-slate-100 light:border-slate-300 light:text-slate-700 light:hover:text-amber-700 cursor-pointer"
                         >
                           {isExpanded ? '收起详情' : '打法详情'}
                         </button>
                       )}
                       {isSelected && (
-                        <span className="text-[10px] font-mono text-[#e5a52b] font-bold">
+                        <span className="text-[10px] font-mono text-[#e5a52b] light:text-amber-700 font-bold">
                           ✓ 已选择
                         </span>
                       )}
@@ -234,7 +234,7 @@ export function DeckSelectView({
                   {meta ? (
                     <PresetDeckSummary deck={deck} expanded={isExpanded} />
                   ) : (
-                    <div className="text-[11px] text-slate-400 line-clamp-2 leading-relaxed">
+                    <div className="text-[11px] text-slate-400 light:text-slate-600 line-clamp-2 leading-relaxed">
                       {deckComposition(deck)}
                     </div>
                   )}
@@ -248,41 +248,41 @@ export function DeckSelectView({
   };
 
   return (
-    <div className="relative min-h-screen w-full bg-[#12161b] text-[#e8e9e6] flex flex-col items-center justify-center p-4 sm:p-6 select-none overflow-hidden">
+    <div className="relative min-h-screen w-full bg-[#12161b] text-[#e8e9e6] light:bg-[#eef2f6] light:text-slate-900 flex flex-col items-center justify-center p-4 sm:p-6 select-none overflow-hidden">
       <ScenicBackdrop
         scene="rhodes-command"
         fade="diagonal-tr"
-        opacityClassName="opacity-[0.42]"
+        opacityClassName="opacity-[0.42] light:opacity-[0.2]"
         tint="radial-gradient(circle at 72% 24%, rgba(56,189,248,0.14) 0%, transparent 58%)"
       />
       <Panel
         variant="raised"
         cornerCut="lg"
         scanlines
-        className="relative z-10 w-full max-w-5xl border border-[#52606d] bg-[#161b22]/92 backdrop-blur-sm shadow-[0_24px_64px_rgba(0,0,0,0.8)] flex flex-col overflow-hidden"
+        className="relative z-10 w-full max-w-5xl border border-[#52606d] bg-[#161b22]/92 light:border-[#c5d0dd] light:bg-white/96 backdrop-blur-sm shadow-[0_24px_64px_rgba(0,0,0,0.8)] light:shadow-[0_18px_48px_rgba(15,23,42,0.12)] flex flex-col overflow-hidden"
       >
         {/* Terminal Header */}
-        <div className="relative flex flex-wrap items-center justify-between gap-2 px-4 sm:px-5 py-3.5 bg-[#14171a] border-b border-[#363f45] overflow-hidden">
+        <div className="relative flex flex-wrap items-center justify-between gap-2 px-4 sm:px-5 py-3.5 bg-[#14171a] border-b border-[#363f45] light:bg-slate-50 light:border-slate-200 overflow-hidden">
           <ScenicBannerLayer
             scene="rhodes-bridge"
             fade="right"
-            opacityClassName="opacity-38"
+            opacityClassName="opacity-38 light:opacity-18"
             tint="radial-gradient(circle at 78% 50%, rgba(229,165,43,0.14) 0%, transparent 58%)"
           />
           <div className="relative z-10 flex items-center gap-3">
-            <span className="w-2 h-5 bg-[#e5a52b]" />
+            <span className="w-2 h-5 bg-[#e5a52b] light:bg-amber-600" />
             <div>
-              <h2 className="text-base font-black tracking-widest text-slate-100 uppercase m-0 leading-tight">
+              <h2 className="text-base font-black tracking-widest text-slate-100 light:text-slate-900 uppercase m-0 leading-tight">
                 作战出击配置 · 编制选择
               </h2>
-              <span className="text-[10px] font-mono text-slate-400 tracking-wider">
+              <span className="text-[10px] font-mono text-slate-400 light:text-slate-600 tracking-wider">
                 账户 {accountName} · {mode === 'vs-bot' ? 'PRTS 单人模拟演习模式' : '本地热座双人推演模式'} · {deckMode === 'collection' ? '收录模式（仅已持有干员）' : '自由构筑（全量干员）'}
               </span>
             </div>
           </div>
           {onOpenDeckEditor && (
             <div className="relative z-10 flex items-center gap-2">
-              <div className="flex items-center gap-1 bg-[#161b21] border border-[#3b485e] p-0.5">
+              <div className="flex items-center gap-1 bg-[#161b21] border border-[#3b485e] light:bg-slate-100 light:border-slate-300 p-0.5">
                 {(['collection', 'free'] as DeckMode[]).map((candidate) => (
                   <button
                     key={candidate}
@@ -292,7 +292,9 @@ export function DeckSelectView({
                       setDeckModeState(candidate);
                     }}
                     className={`px-2 py-1 text-[10px] font-mono font-bold transition-colors ${
-                      deckMode === candidate ? 'bg-[#e5a52b] text-black' : 'text-slate-400 hover:text-slate-200'
+                      deckMode === candidate
+                        ? 'bg-[#e5a52b] text-black light:bg-amber-600 light:text-white'
+                        : 'text-slate-400 hover:text-slate-200 light:text-slate-600 light:hover:text-slate-900'
                     }`}
                   >
                     {candidate === 'collection' ? '收录模式' : '自由构筑'}
@@ -308,15 +310,15 @@ export function DeckSelectView({
 
         {/* Incomplete Custom Deck, Collection Mode & Error Notice */}
         {(incompleteCustomDecks.length > 0 || errorMessage || deckMode === 'collection') && (
-          <div className="px-5 pt-3 space-y-2 bg-[#1b2025]">
+          <div className="px-5 pt-3 space-y-2 bg-[#1b2025] light:bg-slate-50">
             {errorMessage && (
-              <div className="px-3 py-2 bg-rose-950/70 border border-rose-500/60 text-rose-200 text-xs flex items-center justify-between">
+              <div className="px-3 py-2 bg-rose-950/70 border border-rose-500/60 text-rose-200 light:bg-rose-50 light:border-rose-300 light:text-rose-700 text-xs flex items-center justify-between">
                 <span>⚠️ {errorMessage}</span>
-                <button onClick={() => setErrorMessage(null)} className="text-rose-400 hover:text-white ml-2">✕</button>
+                <button onClick={() => setErrorMessage(null)} className="text-rose-400 hover:text-white light:text-rose-600 light:hover:text-rose-900 ml-2">✕</button>
               </div>
             )}
             {deckMode === 'collection' && (
-              <div className="px-3 py-2 bg-sky-950/50 border border-sky-500/40 text-sky-200 text-xs flex flex-wrap items-center justify-between gap-2">
+              <div className="px-3 py-2 bg-sky-950/50 border border-sky-500/40 text-sky-200 light:bg-sky-50 light:border-sky-300 light:text-sky-800 text-xs flex flex-wrap items-center justify-between gap-2">
                 <span>
                   ℹ️ 收录模式：仅显示由已持有干员组成的卡组（含低星 starter 预设）；未持有的官方预设已隐藏。切换到自由构筑可使用全部 8 套官方预设。
                 </span>
@@ -326,7 +328,7 @@ export function DeckSelectView({
               </div>
             )}
             {incompleteCustomDecks.length > 0 && (
-              <div className="px-3 py-2 bg-amber-950/50 border border-amber-500/40 text-amber-200 text-xs flex flex-wrap items-center justify-between gap-2">
+              <div className="px-3 py-2 bg-amber-950/50 border border-amber-500/40 text-amber-200 light:bg-amber-50 light:border-amber-300 light:text-amber-800 text-xs flex flex-wrap items-center justify-between gap-2">
                 <span>
                   ℹ️ 有 {incompleteCustomDecks.length} 套自定义卡组当前未满 20 张（已自动清理移除旧测试卡牌），请在卡组构筑器中补全后再用于出击。
                 </span>
@@ -341,16 +343,16 @@ export function DeckSelectView({
         )}
 
         {/* Dual Deck Selection Columns */}
-        <div className="p-3 sm:p-5 flex flex-col md:flex-row gap-3 sm:gap-4 bg-gradient-to-b from-[#1b2025] to-[#14181c]">
+        <div className="p-3 sm:p-5 flex flex-col md:flex-row gap-3 sm:gap-4 bg-gradient-to-b from-[#1b2025] to-[#14181c] light:from-slate-50 light:to-white">
           {renderColumn('player_a')}
           {renderColumn('player_b')}
         </div>
 
         {/* V1.1 Board Profile Selector & Customizer */}
-        <div className="px-3 sm:px-5 py-2.5 bg-[#151a20] border-t border-[#2b343e] space-y-2">
+        <div className="px-3 sm:px-5 py-2.5 bg-[#151a20] border-t border-[#2b343e] light:bg-slate-50 light:border-slate-200 space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-[11px] font-mono text-slate-400 mr-1">地形预设:</span>
+              <span className="text-[11px] font-mono text-slate-400 light:text-slate-600 mr-1">地形预设:</span>
               {BOARD_PRESETS.map((preset) => {
                 const active = !showCustomBoard && boardProfile.profileId === preset.profile.profileId;
                 return (
@@ -363,8 +365,8 @@ export function DeckSelectView({
                     }}
                     className={`px-2 py-1 text-[10px] font-mono border cursor-pointer transition ${
                       active
-                        ? 'bg-[#e5a52b]/20 text-[#e5a52b] border-[#e5a52b] font-bold'
-                        : 'bg-[#101419] text-slate-300 border-[#2f3943] hover:border-slate-500'
+                        ? 'bg-[#e5a52b]/20 text-[#e5a52b] border-[#e5a52b] light:bg-amber-50 light:text-amber-800 light:border-amber-600 font-bold'
+                        : 'bg-[#101419] text-slate-300 border-[#2f3943] hover:border-slate-500 light:bg-white light:text-slate-700 light:border-slate-300 light:hover:border-slate-400'
                     }`}
                   >
                     {preset.label}
@@ -381,28 +383,28 @@ export function DeckSelectView({
                 }}
                 className={`px-2 py-1 text-[10px] font-mono border cursor-pointer transition ${
                   showCustomBoard
-                    ? 'bg-sky-500/20 text-sky-300 border-sky-400 font-bold'
-                    : 'bg-[#101419] text-slate-300 border-[#2f3943] hover:border-slate-500'
+                    ? 'bg-sky-500/20 text-sky-300 border-sky-400 light:bg-sky-50 light:text-sky-700 light:border-sky-500 font-bold'
+                    : 'bg-[#101419] text-slate-300 border-[#2f3943] hover:border-slate-500 light:bg-white light:text-slate-700 light:border-slate-300 light:hover:border-slate-400'
                 }`}
               >
                 ⚙ 自定义 1~5 路
               </button>
             </div>
-            <span className="text-[10px] font-mono text-slate-400">
-              当前: <strong className="text-slate-200">{boardProfile.laneCount} 路</strong> ({boardProfile.lanes.map((l) => `${l.laneId}:F${l.frontSlots}/R${l.rearSlots}`).join(' · ')})
+            <span className="text-[10px] font-mono text-slate-400 light:text-slate-600">
+              当前: <strong className="text-slate-200 light:text-slate-900">{boardProfile.laneCount} 路</strong> ({boardProfile.lanes.map((l) => `${l.laneId}:F${l.frontSlots}/R${l.rearSlots}`).join(' · ')})
             </span>
           </div>
 
           {boardProfile.mode !== 'classic' && (
-            <div className="px-2.5 py-1.5 bg-amber-950/55 border border-amber-500/45 text-[11px] text-amber-200">
+            <div className="px-2.5 py-1.5 bg-amber-950/55 border border-amber-500/45 text-[11px] text-amber-200 light:bg-amber-50 light:border-amber-300 light:text-amber-800">
               ⚠️ 自定义模式尚未单独平衡：1~5 路沿用固定卡牌效果，不会按棋盘尺寸自动增强卡牌；官方预设首选平衡环境为经典 3 路。
             </div>
           )}
 
           {showCustomBoard && (
-            <div className="p-2.5 bg-[#0f1318] border border-[#2a3440] space-y-2">
+            <div className="p-2.5 bg-[#0f1318] border border-[#2a3440] light:bg-white light:border-slate-200 space-y-2">
               <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono">
-                <span className="text-slate-400">路线数:</span>
+                <span className="text-slate-400 light:text-slate-600">路线数:</span>
                 {[1, 2, 3, 4, 5].map((n) => (
                   <button
                     key={n}
@@ -410,39 +412,39 @@ export function DeckSelectView({
                     onClick={() => setCustomLaneCount(n)}
                     className={`px-2 py-0.5 border cursor-pointer ${
                       boardProfile.laneCount === n
-                        ? 'bg-sky-500/25 border-sky-400 text-sky-200 font-bold'
-                        : 'bg-[#161c24] border-[#2e3844] text-slate-400 hover:text-white'
+                        ? 'bg-sky-500/25 border-sky-400 text-sky-200 light:bg-sky-50 light:border-sky-500 light:text-sky-700 font-bold'
+                        : 'bg-[#161c24] border-[#2e3844] text-slate-400 hover:text-white light:bg-slate-50 light:border-slate-300 light:text-slate-600 light:hover:text-slate-900'
                     }`}
                   >
                     {n} 路
                   </button>
                 ))}
                 {!boardValidation.valid && (
-                  <span className="text-rose-300 ml-2">⚠ {boardValidation.errors[0]}</span>
+                  <span className="text-rose-300 light:text-rose-700 ml-2">⚠ {boardValidation.errors[0]}</span>
                 )}
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2">
                 {boardProfile.lanes.map((lane, idx) => (
-                  <div key={lane.laneId} className="p-1.5 bg-[#151b22] border border-[#28323e] space-y-1 text-[10px] font-mono">
-                    <div className="font-bold text-amber-300">{lane.laneId}</div>
-                    <label className="flex items-center justify-between text-slate-300">
+                  <div key={lane.laneId} className="p-1.5 bg-[#151b22] border border-[#28323e] light:bg-slate-50 light:border-slate-200 space-y-1 text-[10px] font-mono">
+                    <div className="font-bold text-amber-300 light:text-amber-700">{lane.laneId}</div>
+                    <label className="flex items-center justify-between text-slate-300 light:text-slate-700">
                       <span>前排 F</span>
                       <select
                         value={lane.frontSlots}
                         onChange={(e) => updateCustomLaneSlot(idx, 'frontSlots', Number(e.target.value))}
-                        className="bg-[#0d1116] border border-[#323d4a] px-1 py-0.5 text-white"
+                        className="bg-[#0d1116] border border-[#323d4a] px-1 py-0.5 text-white light:bg-white light:border-slate-300 light:text-slate-900"
                       >
                         {[0, 1, 2, 3].map((v) => (
                           <option key={v} value={v}>{v}格</option>
                         ))}
                       </select>
                     </label>
-                    <label className="flex items-center justify-between text-slate-300">
+                    <label className="flex items-center justify-between text-slate-300 light:text-slate-700">
                       <span>后排 R</span>
                       <select
                         value={lane.rearSlots}
                         onChange={(e) => updateCustomLaneSlot(idx, 'rearSlots', Number(e.target.value))}
-                        className="bg-[#0d1116] border border-[#323d4a] px-1 py-0.5 text-white"
+                        className="bg-[#0d1116] border border-[#323d4a] px-1 py-0.5 text-white light:bg-white light:border-slate-300 light:text-slate-900"
                       >
                         {[0, 1, 2, 3].map((v) => (
                           <option key={v} value={v}>{v}格</option>
@@ -457,15 +459,15 @@ export function DeckSelectView({
         </div>
 
         {/* Action Controls & Seed Input */}
-        <div className="px-3 sm:px-5 py-3 bg-[#121518] border-t border-[#313b43] flex flex-wrap items-center justify-between gap-2.5">
+        <div className="px-3 sm:px-5 py-3 bg-[#121518] border-t border-[#313b43] light:bg-slate-50 light:border-slate-200 flex flex-wrap items-center justify-between gap-2.5">
           <div className="flex items-center gap-2">
-            <span className="text-xs text-slate-400 font-mono">随机种子:</span>
+            <span className="text-xs text-slate-400 light:text-slate-600 font-mono">随机种子:</span>
             <input
               type="number"
               value={seedText}
               placeholder="留空 = 随机真随机数"
               onChange={(e) => setSeedText(e.target.value)}
-              className="bg-[#1b2127] border border-[#3c4750] px-2.5 py-1 text-xs text-amber-300 font-mono focus:border-amber-400 focus:outline-none w-44"
+              className="bg-[#1b2127] border border-[#3c4750] px-2.5 py-1 text-xs text-amber-300 font-mono focus:border-amber-400 light:bg-white light:border-slate-300 light:text-amber-700 light:focus:border-amber-600 focus:outline-none w-44"
             />
           </div>
 
@@ -493,18 +495,18 @@ export function DeckSelectView({
           </Button>
         }
       >
-        <div className="space-y-3 max-h-[65vh] overflow-y-auto pr-1">
-          <div className="px-3 py-2 bg-sky-950/40 border border-sky-500/35 text-xs text-sky-200">
+        <div className="space-y-3 max-h-[65vh] overflow-y-auto tactical-scrollbar pr-1">
+          <div className="px-3 py-2 bg-sky-950/40 border border-sky-500/35 text-xs text-sky-200 light:bg-sky-50 light:border-sky-300 light:text-sky-800">
             官方预设仅供参考与自由构筑体验，不会改变你的实际干员收藏数量。
           </div>
           {PRESET_DECKS.map((preset) => (
-            <div key={preset.deck_id} className="p-3 bg-[#12171e] border border-[#2b3645] space-y-2">
+            <div key={preset.deck_id} className="p-3 bg-[#12171e] border border-[#2b3645] light:bg-white light:border-slate-200 space-y-2">
               <div className="flex items-center justify-between gap-2">
-                <span className="font-bold text-sm text-white">{preset.deck_name_zh}</span>
-                <span className="text-[10px] font-mono text-slate-400">{preset.deck_id}</span>
+                <span className="font-bold text-sm text-white light:text-slate-900">{preset.deck_name_zh}</span>
+                <span className="text-[10px] font-mono text-slate-400 light:text-slate-500">{preset.deck_id}</span>
               </div>
               <PresetDeckSummary deck={preset} expanded />
-              <div className="text-[10px] text-slate-400 leading-relaxed pt-1 border-t border-[#222c38]">
+              <div className="text-[10px] text-slate-400 light:text-slate-600 leading-relaxed pt-1 border-t border-[#222c38] light:border-slate-200">
                 牌表：{deckComposition(preset)}
               </div>
             </div>

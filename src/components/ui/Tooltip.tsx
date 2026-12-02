@@ -34,9 +34,9 @@ export function Tooltip({
       {visible && content && (
         <div
           role="tooltip"
-          className={`absolute z-50 ${positionClasses} px-2.5 py-1.5 bg-[#171a1d] text-slate-200 text-[11px] leading-snug border border-[#4a555e] shadow-xl pointer-events-none whitespace-normal min-w-[120px] max-w-[260px] animate-fade-in ${className}`}
+          className={`absolute z-50 ${positionClasses} px-2.5 py-1.5 bg-[#171a1d] text-slate-200 border border-[#4a555e] light:bg-white light:text-slate-800 light:border-[#cbd5e1] text-[11px] leading-snug shadow-xl light:shadow-lg pointer-events-none whitespace-normal min-w-[120px] max-w-[260px] animate-fade-in ${className}`}
         >
-          <div className="flex items-center gap-1 border-b border-slate-700/60 pb-0.5 mb-1 text-[9px] font-mono text-[#e5a52b] tracking-wider uppercase">
+          <div className="flex items-center gap-1 border-b border-slate-700/60 light:border-slate-200 pb-0.5 mb-1 text-[9px] font-mono text-[#e5a52b] light:text-[#b45309] tracking-wider uppercase">
             <span>SYS.INFO</span>
           </div>
           {content}

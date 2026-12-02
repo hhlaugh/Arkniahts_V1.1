@@ -638,35 +638,35 @@ export function DeckEditorView({ onBack, initialDeckId, onOpenRules }: DeckEdito
   const activeInspect = inspectCard;
 
   return (
-    <div className="deck-editor-view relative flex flex-col h-[100dvh] w-full bg-[#11141a] text-[#e8e9e6] font-sans select-none overflow-hidden">
+    <div className="deck-editor-view relative flex flex-col h-[100dvh] w-full bg-[#11141a] text-[#e8e9e6] light:bg-[#eef2f6] light:text-slate-900 font-sans select-none overflow-hidden">
       <ScenicBackdrop
         scene="rhodes-command"
         fixed
         fade="top"
-        opacityClassName="opacity-[0.24]"
+        opacityClassName="opacity-[0.24] light:opacity-[0.12]"
         baseColor="#11141a"
       />
       {/* Top Navigation & Deck Action Bar */}
-      <header className="relative z-10 flex flex-wrap items-center justify-between gap-2 px-3 sm:px-4 py-2 bg-[#161b23] border-b border-[#2a3544] shadow-md shrink-0 overflow-hidden">
+      <header className="relative z-10 flex flex-wrap items-center justify-between gap-2 px-3 sm:px-4 py-2 bg-[#161b23] border-b border-[#2a3544] light:bg-white/95 light:border-slate-200 shadow-md light:shadow-sm shrink-0 overflow-hidden">
         <ScenicBannerLayer
           scene="rhodes-command"
           fade="right"
-          opacityClassName="opacity-40"
+          opacityClassName="opacity-40 light:opacity-16"
           tint="radial-gradient(circle at 80% 45%, rgba(56,189,248,0.12) 0%, transparent 60%)"
         />
         <div className="relative z-10 flex flex-wrap items-center gap-2 sm:gap-3 min-w-0">
           <Button variant="ghost" size="sm" onClick={onBack} className="text-xs px-2 sm:px-3">
             ◀ 返回
           </Button>
-          <div className="h-4 w-px bg-[#2d3748] hidden sm:block" />
+          <div className="h-4 w-px bg-[#2d3748] light:bg-slate-200 hidden sm:block" />
           <div className="flex items-center gap-2 min-w-0">
-            <label htmlFor="deck-name-input" className="text-xs text-slate-400 hidden sm:inline shrink-0">
+            <label htmlFor="deck-name-input" className="text-xs text-slate-400 light:text-slate-600 hidden sm:inline shrink-0">
               卡组名称
             </label>
             <input
               id="deck-name-input"
               type="text"
-              className="bg-[#0d1117] text-xs sm:text-sm text-amber-300 font-bold px-2.5 py-1 border border-[#3b485e] focus:border-amber-400 focus:outline-none w-36 sm:w-52"
+              className="bg-[#0d1117] text-xs sm:text-sm text-amber-300 font-bold px-2.5 py-1 border border-[#3b485e] focus:border-amber-400 light:bg-slate-50 light:text-amber-700 light:border-slate-300 light:focus:border-amber-600 focus:outline-none w-36 sm:w-52"
               value={currentDeck.deck_name_zh}
               onChange={(e) => setCurrentDeck((prev) => ({ ...prev, deck_name_zh: e.target.value }))}
               placeholder="输入卡组名称..."
@@ -677,8 +677,8 @@ export function DeckEditorView({ onBack, initialDeckId, onOpenRules }: DeckEdito
           <div
             className={`px-2 py-0.5 text-[11px] font-mono font-bold flex items-center gap-1.5 border ${
               validation.valid
-                ? 'bg-emerald-950/70 border-emerald-500/70 text-emerald-300'
-                : 'bg-rose-950/70 border-rose-500/70 text-rose-300'
+                ? 'bg-emerald-950/70 border-emerald-500/70 text-emerald-300 light:bg-emerald-50 light:border-emerald-300 light:text-emerald-700'
+                : 'bg-rose-950/70 border-rose-500/70 text-rose-300 light:bg-rose-50 light:border-rose-300 light:text-rose-700'
             }`}
           >
             <span>{validation.valid ? '✓ 可出击' : '未完成'}</span>
@@ -686,25 +686,27 @@ export function DeckEditorView({ onBack, initialDeckId, onOpenRules }: DeckEdito
           </div>
 
           {isDirty && (
-            <span className="text-[10px] font-mono text-amber-300 bg-amber-950/50 border border-amber-500/40 px-1.5 py-0.5 hidden md:inline">
+            <span className="text-[10px] font-mono text-amber-300 bg-amber-950/50 border border-amber-500/40 light:text-amber-700 light:bg-amber-50 light:border-amber-300 px-1.5 py-0.5 hidden md:inline">
               未保存修改
             </span>
           )}
-          <span className="text-[11px] font-mono text-slate-400 hidden xl:inline tabular-nums">
+          <span className="text-[11px] font-mono text-slate-400 light:text-slate-600 hidden xl:inline tabular-nums">
             · 账户 {accountName} · 收录 {ownedSpeciesCount}/{DEMO_CARDS.length}
           </span>
         </div>
 
         {/* Global Deck Actions */}
         <div className="relative z-10 flex flex-wrap items-center gap-1.5">
-          <div className="flex items-center gap-1 bg-[#161b21] border border-[#3b485e] p-0.5">
+          <div className="flex items-center gap-1 bg-[#161b21] border border-[#3b485e] light:bg-slate-100 light:border-slate-300 p-0.5">
             {(['collection', 'free'] as DeckMode[]).map((candidate) => (
               <button
                 key={candidate}
                 type="button"
                 onClick={() => toggleDeckMode(candidate)}
                 className={`px-2 py-1 text-[10px] font-mono font-bold transition-colors ${
-                  deckMode === candidate ? 'bg-[#e5a52b] text-black' : 'text-slate-400 hover:text-slate-200'
+                  deckMode === candidate
+                    ? 'bg-[#e5a52b] text-black light:bg-amber-600 light:text-white'
+                    : 'text-slate-400 hover:text-slate-200 light:text-slate-600 light:hover:text-slate-900'
                 }`}
               >
                 {candidate === 'collection' ? '收录模式' : '自由构筑'}
@@ -713,7 +715,7 @@ export function DeckEditorView({ onBack, initialDeckId, onOpenRules }: DeckEdito
           </div>
           <select
             aria-label="载入官方预设模版"
-            className="bg-[#202731] text-xs text-slate-200 px-2 py-1.5 border border-[#3b485e] focus:border-amber-400 focus:outline-none cursor-pointer max-w-[165px]"
+            className="bg-[#202731] text-xs text-slate-200 px-2 py-1.5 border border-[#3b485e] focus:border-amber-400 light:bg-white light:text-slate-800 light:border-slate-300 light:focus:border-amber-600 focus:outline-none cursor-pointer max-w-[165px]"
             defaultValue=""
             onChange={(e) => {
               if (e.target.value) {
@@ -793,21 +795,21 @@ export function DeckEditorView({ onBack, initialDeckId, onOpenRules }: DeckEdito
       {statusNotice && (
         <div
           role="status"
-          className="fixed top-14 left-1/2 -translate-x-1/2 z-50 bg-[#18202b] border border-amber-400 text-amber-200 px-4 py-2 text-xs font-medium shadow-2xl"
+          className="fixed top-14 left-1/2 -translate-x-1/2 z-50 bg-[#18202b] border border-amber-400 text-amber-200 light:bg-white light:border-amber-500 light:text-amber-800 px-4 py-2 text-xs font-medium shadow-2xl"
         >
           {statusNotice}
         </div>
       )}
 
       {/* Mobile Tab Switcher */}
-      <div className="relative z-10 lg:hidden flex items-center bg-[#151a23] border-b border-[#242d3d] px-3 py-1.5 gap-2 shrink-0">
+      <div className="relative z-10 lg:hidden flex items-center bg-[#151a23] border-b border-[#242d3d] light:bg-slate-100 light:border-slate-200 px-3 py-1.5 gap-2 shrink-0">
         <button
           type="button"
           onClick={() => setMobileTab('catalog')}
           className={`flex-1 py-2 text-xs font-bold transition border cursor-pointer ${
             mobileTab === 'catalog'
-              ? 'bg-amber-500/20 border-amber-400 text-amber-300'
-              : 'bg-[#10131a] border-[#252f3f] text-slate-400'
+              ? 'bg-amber-500/20 border-amber-400 text-amber-300 light:bg-amber-50 light:border-amber-600 light:text-amber-700'
+              : 'bg-[#10131a] border-[#252f3f] text-slate-400 light:bg-white light:border-slate-300 light:text-slate-600'
           }`}
         >
           干员目录 ({filteredCards.length})
@@ -817,27 +819,27 @@ export function DeckEditorView({ onBack, initialDeckId, onOpenRules }: DeckEdito
           onClick={() => setMobileTab('deck')}
           className={`flex-1 py-2 text-xs font-bold transition border flex items-center justify-center gap-1.5 cursor-pointer ${
             mobileTab === 'deck'
-              ? 'bg-sky-500/20 border-sky-400 text-sky-300'
-              : 'bg-[#10131a] border-[#252f3f] text-slate-400'
+              ? 'bg-sky-500/20 border-sky-400 text-sky-300 light:bg-sky-50 light:border-sky-600 light:text-sky-700'
+              : 'bg-[#10131a] border-[#252f3f] text-slate-400 light:bg-white light:border-slate-300 light:text-slate-600'
           }`}
         >
           <span>当前编制 ({validation.totalCards}/20)</span>
-          <span className={`w-2 h-2 rounded-full ${validation.valid ? 'bg-emerald-400' : 'bg-rose-400'}`} />
+          <span className={`w-2 h-2 rounded-full ${validation.valid ? 'bg-emerald-400 light:bg-emerald-600' : 'bg-rose-400 light:bg-rose-600'}`} />
         </button>
       </div>
 
       {/* Main Content Area: Split Library & Current Deck */}
       <div className="relative z-10 flex flex-1 overflow-hidden">
         {/* Left: Card Pool & Filters */}
-        <section className={`flex-[3] flex-col border-r border-[#242d3d] bg-[#10141a]/92 overflow-hidden ${mobileTab !== 'catalog' ? 'hidden lg:flex' : 'flex'}`}>
+        <section className={`flex-[3] flex-col border-r border-[#242d3d] bg-[#10141a]/92 light:border-slate-200 light:bg-[#f4f7fa]/92 overflow-hidden ${mobileTab !== 'catalog' ? 'hidden lg:flex' : 'flex'}`}>
           {/* Filter Bar */}
-          <div className="p-2.5 sm:p-3 bg-[#151a23] border-b border-[#242d3d] flex flex-col gap-2 shrink-0">
+          <div className="p-2.5 sm:p-3 bg-[#151a23] border-b border-[#242d3d] light:bg-white light:border-slate-200 flex flex-col gap-2 shrink-0">
             <div className="flex flex-wrap items-center gap-2">
               <div className="relative flex-1 min-w-[180px]">
                 <input
                   type="text"
                   placeholder="搜索中英文代号、技能、标签 (如 银灰 / Texas / 冻结)..."
-                  className="w-full bg-[#0c1016] border border-[#2d3748] px-3 py-1.5 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-amber-400"
+                  className="w-full bg-[#0c1016] border border-[#2d3748] px-3 py-1.5 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-amber-400 light:bg-slate-50 light:border-slate-300 light:text-slate-900 light:placeholder-slate-400 light:focus:border-amber-600"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                 />
@@ -845,7 +847,7 @@ export function DeckEditorView({ onBack, initialDeckId, onOpenRules }: DeckEdito
                   <button
                     type="button"
                     aria-label="清空搜索"
-                    className="absolute right-2 top-1.5 text-xs text-slate-400 hover:text-white cursor-pointer"
+                    className="absolute right-2 top-1.5 text-xs text-slate-400 hover:text-white light:text-slate-500 light:hover:text-slate-900 cursor-pointer"
                     onClick={() => setSearchQuery('')}
                   >
                     ✕
@@ -857,7 +859,7 @@ export function DeckEditorView({ onBack, initialDeckId, onOpenRules }: DeckEdito
                 value={selectedTrait}
                 onChange={(e) => setSelectedTrait(e.target.value as TraitFilter)}
                 aria-label="站位与攻击类型筛选"
-                className="bg-[#0c1016] border border-[#2d3748] text-xs text-slate-300 px-2 py-1.5 focus:outline-none focus:border-amber-400 cursor-pointer"
+                className="bg-[#0c1016] border border-[#2d3748] text-xs text-slate-300 px-2 py-1.5 focus:outline-none focus:border-amber-400 light:bg-slate-50 light:border-slate-300 light:text-slate-800 light:focus:border-amber-600 cursor-pointer"
               >
                 <option value="all">全部定位</option>
                 <option value="melee">近战干员</option>
@@ -871,7 +873,7 @@ export function DeckEditorView({ onBack, initialDeckId, onOpenRules }: DeckEdito
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value as SortMode)}
                 aria-label="排序方式"
-                className="bg-[#0c1016] border border-[#2d3748] text-xs text-slate-300 px-2 py-1.5 focus:outline-none focus:border-amber-400 cursor-pointer"
+                className="bg-[#0c1016] border border-[#2d3748] text-xs text-slate-300 px-2 py-1.5 focus:outline-none focus:border-amber-400 light:bg-slate-50 light:border-slate-300 light:text-slate-800 light:focus:border-amber-600 cursor-pointer"
               >
                 <option value="rarity-desc">星级降序</option>
                 <option value="cost-asc">费用升序</option>
@@ -881,14 +883,14 @@ export function DeckEditorView({ onBack, initialDeckId, onOpenRules }: DeckEdito
                 <option value="name">名称排序</option>
               </select>
 
-              <span className="text-xs font-mono text-slate-400 whitespace-nowrap">
-                匹配 <strong className="text-amber-300">{filteredCards.length}</strong> / {DEMO_CARDS.length}
+              <span className="text-xs font-mono text-slate-400 light:text-slate-600 whitespace-nowrap">
+                匹配 <strong className="text-amber-300 light:text-amber-700">{filteredCards.length}</strong> / {DEMO_CARDS.length}
               </span>
             </div>
 
             {/* Profession Filter Row */}
             <div className="flex items-center gap-1.5 overflow-x-auto py-0.5 text-xs">
-              <span className="text-slate-400 text-[11px] shrink-0 mr-0.5">职业:</span>
+              <span className="text-slate-400 light:text-slate-600 text-[11px] shrink-0 mr-0.5">职业:</span>
               {PROFESSION_FILTERS.map((opt) => (
                 <button
                   key={opt.id}
@@ -896,8 +898,8 @@ export function DeckEditorView({ onBack, initialDeckId, onOpenRules }: DeckEdito
                   onClick={() => setSelectedClass(opt.id)}
                   className={`px-2 py-0.5 text-[11px] font-medium cursor-pointer transition border shrink-0 ${
                     selectedClass === opt.id
-                      ? 'bg-amber-500/20 text-amber-300 border-amber-400 font-bold'
-                      : 'bg-[#1c2330] text-slate-300 border-[#2b3648] hover:text-white hover:border-slate-500'
+                      ? 'bg-amber-500/20 text-amber-300 border-amber-400 light:bg-amber-50 light:text-amber-700 light:border-amber-600 font-bold'
+                      : 'bg-[#1c2330] text-slate-300 border-[#2b3648] hover:text-white hover:border-slate-500 light:bg-slate-100 light:text-slate-700 light:border-slate-300 light:hover:text-slate-900 light:hover:border-slate-400'
                   }`}
                 >
                   {opt.label}
@@ -909,7 +911,7 @@ export function DeckEditorView({ onBack, initialDeckId, onOpenRules }: DeckEdito
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
               <div className="flex flex-wrap items-center gap-3">
                 <div className="flex items-center gap-1">
-                  <span className="text-slate-400 text-[11px] mr-0.5">费用:</span>
+                  <span className="text-slate-400 light:text-slate-600 text-[11px] mr-0.5">费用:</span>
                   {['all', '1', '2', '3', '4', '5+'].map((c) => (
                     <button
                       key={c}
@@ -917,8 +919,8 @@ export function DeckEditorView({ onBack, initialDeckId, onOpenRules }: DeckEdito
                       onClick={() => setSelectedCost(c)}
                       className={`px-2 py-0.5 text-[11px] font-mono cursor-pointer transition border ${
                         selectedCost === c
-                          ? 'bg-sky-500/25 text-sky-200 border-sky-400 font-bold'
-                          : 'bg-[#1c2330] text-slate-300 border-[#2b3648] hover:text-white'
+                          ? 'bg-sky-500/25 text-sky-200 border-sky-400 light:bg-sky-50 light:text-sky-700 light:border-sky-600 font-bold'
+                          : 'bg-[#1c2330] text-slate-300 border-[#2b3648] hover:text-white light:bg-slate-100 light:text-slate-700 light:border-slate-300 light:hover:text-slate-900'
                       }`}
                     >
                       {c === 'all' ? '全部' : `${c}费`}
@@ -927,7 +929,7 @@ export function DeckEditorView({ onBack, initialDeckId, onOpenRules }: DeckEdito
                 </div>
 
                 <div className="flex items-center gap-1">
-                  <span className="text-slate-400 text-[11px] mr-0.5">星级:</span>
+                  <span className="text-slate-400 light:text-slate-600 text-[11px] mr-0.5">星级:</span>
                   {['all', '6', '5', '4', '3'].map((r) => (
                     <button
                       key={r}
@@ -935,8 +937,8 @@ export function DeckEditorView({ onBack, initialDeckId, onOpenRules }: DeckEdito
                       onClick={() => setSelectedRarity(r)}
                       className={`px-2 py-0.5 text-[11px] font-mono cursor-pointer transition border ${
                         selectedRarity === r
-                          ? 'bg-amber-500/25 text-amber-200 border-amber-400 font-bold'
-                          : 'bg-[#1c2330] text-slate-300 border-[#2b3648] hover:text-white'
+                          ? 'bg-amber-500/25 text-amber-200 border-amber-400 light:bg-amber-50 light:text-amber-700 light:border-amber-600 font-bold'
+                          : 'bg-[#1c2330] text-slate-300 border-[#2b3648] hover:text-white light:bg-slate-100 light:text-slate-700 light:border-slate-300 light:hover:text-slate-900'
                       }`}
                     >
                       {r === 'all' ? '全部' : `${r}★`}
@@ -950,7 +952,7 @@ export function DeckEditorView({ onBack, initialDeckId, onOpenRules }: DeckEdito
                   <button
                     type="button"
                     onClick={resetFilters}
-                    className="text-[11px] text-sky-300 hover:text-sky-200 underline cursor-pointer"
+                    className="text-[11px] text-sky-300 hover:text-sky-200 light:text-sky-700 light:hover:text-sky-800 underline cursor-pointer"
                   >
                     重置筛选
                   </button>
@@ -958,7 +960,7 @@ export function DeckEditorView({ onBack, initialDeckId, onOpenRules }: DeckEdito
                 <button
                   type="button"
                   onClick={() => setShowDesktopInspector((prev) => !prev)}
-                  className="hidden lg:inline text-[11px] text-slate-400 hover:text-slate-200 cursor-pointer"
+                  className="hidden lg:inline text-[11px] text-slate-400 hover:text-slate-200 light:text-slate-600 light:hover:text-slate-900 cursor-pointer"
                 >
                   {showDesktopInspector ? '▾ 收起底部档案' : '▸ 展开底部档案'}
                 </button>
@@ -970,7 +972,7 @@ export function DeckEditorView({ onBack, initialDeckId, onOpenRules }: DeckEdito
           <div className="flex-1 overflow-y-auto p-2.5 sm:p-3 grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-2.5 sm:gap-3 content-start">
             {filteredCards.length === 0 ? (
               <div className="col-span-full py-16 text-center space-y-3">
-                <div className="text-xs font-mono text-slate-400">
+                <div className="text-xs font-mono text-slate-400 light:text-slate-600">
                   {deckMode === 'collection' && !hasActiveFilters
                     ? '当前账号已收录干员暂为空或未匹配条件，可切换到自由构筑查看全量卡池'
                     : '没有符合当前条件的干员'}
@@ -1033,17 +1035,17 @@ export function DeckEditorView({ onBack, initialDeckId, onOpenRules }: DeckEdito
 
           {/* Desktop Bottom Card Detail Inspector Bar */}
           {activeInspect && showDesktopInspector && (
-            <div className="hidden lg:flex bg-[#141923] border-t border-[#283244] p-3 items-start gap-4 shrink-0">
+            <div className="hidden lg:flex bg-[#141923] border-t border-[#283244] light:bg-white light:border-slate-200 p-3 items-start gap-4 shrink-0">
               <OperatorPortrait
                 key={activeInspect.card_id}
                 cardId={activeInspect.card_id}
                 variant="avatar"
-                className="w-16 h-16 shrink-0 shadow-md border border-[#2b374a]"
+                className="w-16 h-16 shrink-0 shadow-md border border-[#2b374a] light:border-slate-300"
               />
               <div className="flex flex-col gap-1 w-52 shrink-0">
                 <div className="flex items-center gap-2">
                   <Badge variant="rarity" value={activeInspect.rarity} />
-                  <span className="text-slate-100 font-bold text-sm truncate">
+                  <span className="text-slate-100 light:text-slate-900 font-bold text-sm truncate">
                     {activeInspect.card_name_zh}
                   </span>
                 </div>
@@ -1051,43 +1053,43 @@ export function DeckEditorView({ onBack, initialDeckId, onOpenRules }: DeckEdito
                   <Badge variant="class" value={getCardClassInfo(activeInspect).key}>
                     {getCardClassInfo(activeInspect).label}
                   </Badge>
-                  <span className="text-amber-300 font-mono font-bold">{activeInspect.cost} CP</span>
+                  <span className="text-amber-300 light:text-amber-700 font-mono font-bold">{activeInspect.cost} CP</span>
                   {activeInspect.card_type === 'operator' && (
-                    <span className="text-slate-400 text-[11px] font-mono">
+                    <span className="text-slate-400 light:text-slate-600 text-[11px] font-mono">
                       {activeInspect.attack_type === 'melee' ? '近战' : '远程'} · {activeInspect.deploy_rule === 'front_only' ? '仅前排' : activeInspect.deploy_rule === 'back_only' ? '仅后排' : '全阵位'}
                     </span>
                   )}
                 </div>
                 {activeInspect.card_type === 'operator' && (
                   <div className="flex gap-3 text-xs font-mono pt-0.5">
-                    <span className="text-rose-400 font-bold">ATK {activeInspect.atk ?? 0}</span>
-                    <span className="text-emerald-400 font-bold">HP {activeInspect.hp ?? 0}</span>
+                    <span className="text-rose-400 light:text-rose-700 font-bold">ATK {activeInspect.atk ?? 0}</span>
+                    <span className="text-emerald-400 light:text-emerald-700 font-bold">HP {activeInspect.hp ?? 0}</span>
                   </div>
                 )}
                 {(activeInspect.card_type === 'facility' || activeInspect.card_type === 'support') && (
                   <div className="text-[11px] font-mono pt-0.5">
                     {activeInspect.card_type === 'facility' || activeInspect.support_subtype === 'facility' ? (
-                      <span className="text-amber-300 font-bold">
+                      <span className="text-amber-300 light:text-amber-700 font-bold">
                         🏗️ 场地设施（前后排占格 · {activeInspect.hp ?? 3} HP · 每回合自身 -1 HP · 不受治疗/增益/减益/位移）
                       </span>
                     ) : (
-                      <span className="text-cyan-300 font-bold">🔧 支援装备（附着友方 · 每干员限装 1 件）</span>
+                      <span className="text-cyan-300 light:text-sky-700 font-bold">🔧 支援装备（附着友方 · 每干员限装 1 件）</span>
                     )}
                   </div>
                 )}
                 {activeInspect.card_type === 'tactic' && (
-                  <div className="text-[11px] font-mono pt-0.5 text-purple-300 font-bold">
+                  <div className="text-[11px] font-mono pt-0.5 text-purple-300 light:text-purple-700 font-bold">
                     战术指令（一次性效果 · 结算进弃牌堆）
                   </div>
                 )}
               </div>
-              <div className="flex-1 text-xs text-slate-300 leading-relaxed min-w-0">
-                <div className="text-slate-200">
-                  <strong className="text-amber-300 mr-1.5">特性/效果:</strong>
+              <div className="flex-1 text-xs text-slate-300 light:text-slate-700 leading-relaxed min-w-0">
+                <div className="text-slate-200 light:text-slate-800">
+                  <strong className="text-amber-300 light:text-amber-700 mr-1.5">特性/效果:</strong>
                   <span>{activeInspect.rules_text_zh || '无特殊常驻被动效果'}</span>
                 </div>
                 {activeInspect.synergy_tags && (
-                  <div className="mt-1 text-[10px] font-mono text-slate-400">
+                  <div className="mt-1 text-[10px] font-mono text-slate-400 light:text-slate-500">
                     标签: {activeInspect.synergy_tags}
                   </div>
                 )}
@@ -1098,13 +1100,13 @@ export function DeckEditorView({ onBack, initialDeckId, onOpenRules }: DeckEdito
         </section>
 
         {/* Right: Current Deck Structure, Analytics & Saved Decks */}
-        <section className={`flex-[2] max-w-full lg:max-w-[430px] flex-col bg-[#141822] overflow-hidden ${mobileTab !== 'deck' ? 'hidden lg:flex' : 'flex'}`}>
+        <section className={`flex-[2] max-w-full lg:max-w-[430px] flex-col bg-[#141822] light:bg-white overflow-hidden ${mobileTab !== 'deck' ? 'hidden lg:flex' : 'flex'}`}>
           {/* Deck Analytics & Status Header */}
-          <div className="p-3 bg-[#171d27] border-b border-[#283244] flex flex-col gap-2.5 shrink-0">
+          <div className="p-3 bg-[#171d27] border-b border-[#283244] light:bg-slate-50 light:border-slate-200 flex flex-col gap-2.5 shrink-0">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <span className="w-1.5 h-3.5 bg-[#e5a52b]" />
-                <span className="font-bold text-sm text-slate-100">
+                <span className="w-1.5 h-3.5 bg-[#e5a52b] light:bg-amber-600" />
+                <span className="font-bold text-sm text-slate-100 light:text-slate-900">
                   当前构筑 ({validation.totalCards} / 20)
                 </span>
               </div>
@@ -1113,7 +1115,7 @@ export function DeckEditorView({ onBack, initialDeckId, onOpenRules }: DeckEdito
                 className={`text-xs cursor-pointer transition px-2 py-0.5 border ${
                   confirmClear
                     ? 'text-rose-100 bg-rose-700 border-rose-400 font-bold'
-                    : 'text-rose-300 border-rose-800/60 hover:bg-rose-950/60'
+                    : 'text-rose-300 border-rose-800/60 hover:bg-rose-950/60 light:text-rose-700 light:border-rose-300 light:hover:bg-rose-50'
                 }`}
                 onClick={() => {
                   if (!confirmClear) {
@@ -1134,8 +1136,8 @@ export function DeckEditorView({ onBack, initialDeckId, onOpenRules }: DeckEdito
             <div
               className={`p-2 text-xs leading-relaxed border ${
                 validation.valid
-                  ? 'bg-emerald-950/40 border-emerald-500/60 text-emerald-300'
-                  : 'bg-rose-950/40 border-rose-500/60 text-rose-300'
+                  ? 'bg-emerald-950/40 border-emerald-500/60 text-emerald-300 light:bg-emerald-50 light:border-emerald-300 light:text-emerald-700'
+                  : 'bg-rose-950/40 border-rose-500/60 text-rose-300 light:bg-rose-50 light:border-rose-300 light:text-rose-700'
               }`}
             >
               {validation.valid ? (
@@ -1150,18 +1152,18 @@ export function DeckEditorView({ onBack, initialDeckId, onOpenRules }: DeckEdito
             </div>
 
             {/* Summary KPIs + Cost Curve + Class Distribution */}
-            <div className="bg-[#0e1219] p-2.5 border border-[#242d3d] space-y-2">
-              <div className="flex items-center justify-between text-[11px] font-mono text-slate-300 border-b border-[#1d2533] pb-1.5">
-                <span>平均费用 <strong className="text-amber-300">{deckAnalytics.avgCost} CP</strong></span>
-                <span className="text-slate-600">·</span>
-                <span>近战 <strong className="text-slate-100">{deckAnalytics.meleeCount}</strong> / 远程 <strong className="text-slate-100">{deckAnalytics.rangedCount}</strong></span>
-                <span className="text-slate-600">·</span>
-                <span>种数 <strong className="text-sky-300">{validation.uniqueCards}</strong></span>
+            <div className="bg-[#0e1219] p-2.5 border border-[#242d3d] light:bg-white light:border-slate-200 space-y-2">
+              <div className="flex items-center justify-between text-[11px] font-mono text-slate-300 light:text-slate-700 border-b border-[#1d2533] light:border-slate-200 pb-1.5">
+                <span>平均费用 <strong className="text-amber-300 light:text-amber-700">{deckAnalytics.avgCost} CP</strong></span>
+                <span className="text-slate-600 light:text-slate-300">·</span>
+                <span>近战 <strong className="text-slate-100 light:text-slate-900">{deckAnalytics.meleeCount}</strong> / 远程 <strong className="text-slate-100 light:text-slate-900">{deckAnalytics.rangedCount}</strong></span>
+                <span className="text-slate-600 light:text-slate-300">·</span>
+                <span>种数 <strong className="text-sky-300 light:text-sky-700">{validation.uniqueCards}</strong></span>
               </div>
 
               {/* Interactive Cost Curve */}
               <div>
-                <div className="text-[10px] text-slate-400 font-mono mb-1 flex justify-between">
+                <div className="text-[10px] text-slate-400 light:text-slate-500 font-mono mb-1 flex justify-between">
                   <span>费用分布 (点击柱条快速按费筛选)</span>
                   <span>前{deckAnalytics.frontOnlyCount} · 后{deckAnalytics.backOnlyCount} · 全{deckAnalytics.flexPosCount}</span>
                 </div>
@@ -1176,17 +1178,17 @@ export function DeckEditorView({ onBack, initialDeckId, onOpenRules }: DeckEdito
                         onClick={() => setSelectedCost((prev) => (prev === bucket ? 'all' : bucket))}
                         title={`点击筛选 ${bucket} 费干员`}
                         className={`flex-1 flex flex-col items-center h-full justify-end cursor-pointer transition rounded-xs ${
-                          isCostFiltered ? 'bg-amber-500/15 ring-1 ring-amber-400/60' : 'hover:bg-white/5'
+                          isCostFiltered ? 'bg-amber-500/15 ring-1 ring-amber-400/60 light:bg-amber-50 light:ring-amber-500' : 'hover:bg-white/5 light:hover:bg-slate-100'
                         }`}
                       >
-                        <span className="text-[9px] font-mono text-amber-300 font-bold leading-none mb-0.5">
+                        <span className="text-[9px] font-mono text-amber-300 light:text-amber-700 font-bold leading-none mb-0.5">
                           {count > 0 ? count : ''}
                         </span>
                         <div
-                          className={`w-full transition-all min-h-[2px] ${isCostFiltered ? 'bg-amber-400' : 'bg-sky-500/80'}`}
+                          className={`w-full transition-all min-h-[2px] ${isCostFiltered ? 'bg-amber-400 light:bg-amber-600' : 'bg-sky-500/80 light:bg-sky-600'}`}
                           style={{ height: `${Math.max(5, heightPercent)}%` }}
                         />
-                        <span className="text-[9px] font-mono text-slate-400 mt-0.5">{bucket}费</span>
+                        <span className="text-[9px] font-mono text-slate-400 light:text-slate-500 mt-0.5">{bucket}费</span>
                       </button>
                     );
                   })}
@@ -1195,12 +1197,12 @@ export function DeckEditorView({ onBack, initialDeckId, onOpenRules }: DeckEdito
 
               {/* Class Distribution Strip */}
               {deckAnalytics.classBreakdown.length > 0 && (
-                <div className="pt-1 border-t border-[#1d2533] flex flex-wrap gap-x-2.5 gap-y-1 text-[10px] font-mono">
+                <div className="pt-1 border-t border-[#1d2533] light:border-slate-200 flex flex-wrap gap-x-2.5 gap-y-1 text-[10px] font-mono">
                   {deckAnalytics.classBreakdown.map((cls) => (
-                    <span key={cls.key} className="inline-flex items-center gap-1 text-slate-300">
+                    <span key={cls.key} className="inline-flex items-center gap-1 text-slate-300 light:text-slate-700">
                       <span className="w-1.5 h-2.5 inline-block" style={{ backgroundColor: cls.color }} />
                       <span>{cls.label}</span>
-                      <strong className="text-white">{cls.count}</strong>
+                      <strong className="text-white light:text-slate-900">{cls.count}</strong>
                     </span>
                   ))}
                 </div>
@@ -1223,7 +1225,7 @@ export function DeckEditorView({ onBack, initialDeckId, onOpenRules }: DeckEdito
                 return (
                   <div
                     key={item.card_id}
-                    className="flex items-center justify-between gap-2 p-1.5 bg-[#181e2b] border border-[#242f42] hover:border-[#3c4d69] text-xs transition"
+                    className="flex items-center justify-between gap-2 p-1.5 bg-[#181e2b] border border-[#242f42] hover:border-[#3c4d69] light:bg-slate-50 light:border-slate-200 light:hover:border-slate-400 text-xs transition"
                     onMouseEnter={() => setInspectCard(def)}
                     onClick={() => setInspectCard(def)}
                   >
@@ -1233,20 +1235,20 @@ export function DeckEditorView({ onBack, initialDeckId, onOpenRules }: DeckEdito
                         variant="mini"
                         className="w-6 h-6 shrink-0"
                       />
-                      <span className="w-5 text-center font-mono font-bold text-amber-300 text-xs shrink-0">
+                      <span className="w-5 text-center font-mono font-bold text-amber-300 light:text-amber-700 text-xs shrink-0">
                         {def.cost}
                       </span>
                       <span
-                        className="text-[10px] font-bold px-1 py-0.5 text-slate-100 bg-[#0d1118] border-l-2 shrink-0"
+                        className="text-[10px] font-bold px-1 py-0.5 text-slate-100 bg-[#0d1118] light:text-slate-800 light:bg-white light:border light:border-slate-200 border-l-2 shrink-0"
                         style={{ borderLeftColor: cardInfo.color }}
                       >
                         {cardInfo.label}
                       </span>
-                      <span className="font-semibold text-slate-100 truncate">
+                      <span className="font-semibold text-slate-100 light:text-slate-900 truncate">
                         {def.card_name_zh}
                       </span>
                       {def.card_type === 'operator' && (
-                        <span className="text-[10px] font-mono text-slate-400 shrink-0 hidden sm:inline">
+                        <span className="text-[10px] font-mono text-slate-400 light:text-slate-500 shrink-0 hidden sm:inline">
                           攻{def.atk ?? 0}/血{def.hp ?? 0}
                         </span>
                       )}
@@ -1255,22 +1257,22 @@ export function DeckEditorView({ onBack, initialDeckId, onOpenRules }: DeckEdito
                     <div className="flex items-center gap-1 shrink-0" onClick={(e) => e.stopPropagation()}>
                       <button
                         type="button"
-                        className="w-7 h-7 bg-[#232d3f] hover:bg-[#313f57] text-slate-200 font-bold flex items-center justify-center cursor-pointer border border-[#3b4b66]"
+                        className="w-7 h-7 bg-[#232d3f] hover:bg-[#313f57] text-slate-200 font-bold flex items-center justify-center cursor-pointer border border-[#3b4b66] light:bg-white light:hover:bg-slate-100 light:text-slate-800 light:border-slate-300"
                         onClick={() => removeCard(item.card_id)}
                         title="减少一张"
                         aria-label={`减少一张 ${def.card_name_zh}`}
                       >
                         -
                       </button>
-                      <span className="w-5 text-center font-bold font-mono text-sky-300">
+                      <span className="w-5 text-center font-bold font-mono text-sky-300 light:text-sky-700">
                         {item.quantity}
                       </span>
                       <button
                         type="button"
                         className={`w-7 h-7 font-bold flex items-center justify-center border ${
                           item.quantity >= 2 || validation.totalCards >= 20
-                            ? 'bg-slate-800 text-slate-600 border-slate-700 cursor-not-allowed'
-                            : 'bg-[#232d3f] hover:bg-[#313f57] text-slate-200 border-[#3b4b66] cursor-pointer'
+                            ? 'bg-slate-800 text-slate-600 border-slate-700 light:bg-slate-100 light:text-slate-400 light:border-slate-200 cursor-not-allowed'
+                            : 'bg-[#232d3f] hover:bg-[#313f57] text-slate-200 border-[#3b4b66] light:bg-white light:hover:bg-slate-100 light:text-slate-800 light:border-slate-300 cursor-pointer'
                         }`}
                         onClick={() => addCard(item.card_id)}
                         disabled={item.quantity >= 2 || validation.totalCards >= 20}
@@ -1287,8 +1289,8 @@ export function DeckEditorView({ onBack, initialDeckId, onOpenRules }: DeckEdito
           </div>
 
           {/* Saved Custom Decks Drawer */}
-          <div className="p-2.5 bg-[#10141d] border-t border-[#283244] shrink-0">
-            <div className="text-[11px] text-slate-400 font-semibold mb-1.5 flex justify-between">
+          <div className="p-2.5 bg-[#10141d] border-t border-[#283244] light:bg-slate-50 light:border-slate-200 shrink-0">
+            <div className="text-[11px] text-slate-400 light:text-slate-600 font-semibold mb-1.5 flex justify-between">
               <span>已保存自定义卡组 ({customDecks.length})</span>
             </div>
             <div className="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto">
@@ -1308,13 +1310,13 @@ export function DeckEditorView({ onBack, initialDeckId, onOpenRules }: DeckEdito
                       type="button"
                       className={`px-2 py-1 text-xs text-left max-w-[175px] cursor-pointer border transition flex items-center gap-1.5 ${
                         isActive
-                          ? 'bg-amber-500/20 border-amber-400 text-amber-200 font-bold'
-                          : 'bg-[#1b2230] border-[#293548] text-slate-300 hover:bg-[#252f42]'
+                          ? 'bg-amber-500/20 border-amber-400 text-amber-200 light:bg-amber-50 light:border-amber-600 light:text-amber-800 font-bold'
+                          : 'bg-[#1b2230] border-[#293548] text-slate-300 hover:bg-[#252f42] light:bg-white light:border-slate-300 light:text-slate-700 light:hover:bg-slate-100'
                       }`}
                       onClick={() => handleSelectCustomDeck(deck)}
                     >
                       <span className="truncate">{deck.deck_name_zh}</span>
-                      <span className={`text-[10px] font-mono shrink-0 ${isDeckValid ? 'text-emerald-400' : 'text-rose-400'}`}>
+                      <span className={`text-[10px] font-mono shrink-0 ${isDeckValid ? 'text-emerald-400 light:text-emerald-700' : 'text-rose-400 light:text-rose-700'}`}>
                         {deckTotal}/20
                       </span>
                     </button>
@@ -1403,11 +1405,11 @@ export function DeckEditorView({ onBack, initialDeckId, onOpenRules }: DeckEdito
         }
       >
         <div className="space-y-2.5">
-          <p className="text-xs text-slate-300 m-0">
+          <p className="text-xs text-slate-300 light:text-slate-600 m-0">
             请粘贴或复制卡组 JSON 配置代码（标准编制为 20 张干员与对应数量）：
           </p>
           <textarea
-            className="w-full h-48 bg-[#0d1117] border border-[#2b374a] p-2.5 text-xs font-mono text-sky-300 focus:outline-none focus:border-amber-400"
+            className="w-full h-48 bg-[#0d1117] border border-[#2b374a] p-2.5 text-xs font-mono text-sky-300 focus:outline-none focus:border-amber-400 light:bg-slate-50 light:border-slate-300 light:text-sky-800 light:focus:border-amber-600"
             value={importJsonText}
             onChange={(e) => setImportJsonText(e.target.value)}
             placeholder='{"deck_name_zh": "突击卡组", "cards": [{"card_id": "OP-VAN-006", "quantity": 2}, ...]}'
@@ -1429,15 +1431,15 @@ export function DeckEditorView({ onBack, initialDeckId, onOpenRules }: DeckEdito
         }
       >
         <div className="space-y-3 max-h-[65vh] overflow-y-auto pr-1">
-          <p className="text-xs text-slate-300 m-0">
+          <p className="text-xs text-slate-300 light:text-slate-600 m-0">
             复制预设仅生成独立自定义副本供编辑，不会覆盖你已保存的卡组或修改干员收藏数量。
           </p>
           {PRESET_DECKS.map((preset) => (
-            <div key={preset.deck_id} className="p-3 bg-[#12171e] border border-[#2b3645] space-y-2">
+            <div key={preset.deck_id} className="p-3 bg-[#12171e] border border-[#2b3645] light:bg-slate-50 light:border-slate-200 space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <span className="font-bold text-sm text-white">{preset.deck_name_zh}</span>
-                  <span className="text-[10px] font-mono text-slate-400">{preset.deck_id}</span>
+                  <span className="font-bold text-sm text-white light:text-slate-900">{preset.deck_name_zh}</span>
+                  <span className="text-[10px] font-mono text-slate-400 light:text-slate-500">{preset.deck_id}</span>
                 </div>
                 <Button
                   variant="primary"

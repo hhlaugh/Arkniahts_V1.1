@@ -70,12 +70,93 @@ export function SettingsModal({
       }
     >
       <div className="space-y-5 text-xs">
-        {/* 1. 音频与背景音乐 */}
-        <section className="space-y-3 border border-[#323d48] bg-[#161b20] p-3.5">
-          <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#2a333d]">
+        {/* 0. 视觉风格主题切换 */}
+        <section className="space-y-3 border border-[#323d48] bg-[#161b20] light:border-[#cbd5e1] light:bg-[#f8fafc] p-3.5">
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#2a333d] light:border-[#e2e8f0]">
             <div className="flex items-center gap-2">
-              <span className="w-1.5 h-3.5 bg-[#e5a52b]" />
-              <h4 className="font-bold text-slate-100 tracking-wider uppercase m-0">
+              <span className="w-1.5 h-3.5 bg-[#e5a52b] light:bg-[#d97706]" />
+              <h4 className="font-bold text-slate-100 light:text-slate-900 tracking-wider uppercase m-0">
+                视觉终端风格 (UI THEME)
+              </h4>
+            </div>
+            <span className="text-[10px] font-mono text-slate-400 light:text-slate-600">
+              {settings.uiTheme === 'light' ? '当前：白昼工业' : '当前：暗夜终端'}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <button
+              type="button"
+              data-testid="theme-switch-dark"
+              aria-pressed={settings.uiTheme === 'dark'}
+              onClick={() => {
+                updateAppSettings({ uiTheme: 'dark' });
+                playTacticalSfx('click');
+              }}
+              className={`text-left p-2.5 border transition-colors cursor-pointer ${
+                settings.uiTheme === 'dark'
+                  ? 'bg-[#1a222d] border-[#e5a52b] ring-1 ring-[#e5a52b]/45 light:bg-slate-900 light:border-[#d97706] light:text-white'
+                  : 'bg-[#111519] border-[#2c3642] hover:border-slate-500 light:bg-white light:border-slate-300 light:hover:border-slate-400'
+              }`}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <span className="inline-flex w-4 h-4 border border-slate-500 bg-[#171a1d] items-center justify-center">
+                    <span className="w-2 h-2 bg-[#e5a52b]" />
+                  </span>
+                  <span className={`font-bold text-xs ${settings.uiTheme === 'dark' ? 'text-amber-300' : 'text-slate-200 light:text-slate-800'}`}>
+                    暗夜终端 · PRTS
+                  </span>
+                </div>
+                {settings.uiTheme === 'dark' && (
+                  <span className="text-[10px] font-mono font-bold text-amber-300">启用中</span>
+                )}
+              </div>
+              <p className={`m-0 mt-1 text-[11px] ${settings.uiTheme === 'dark' ? 'text-slate-300' : 'text-slate-400 light:text-slate-600'}`}>
+                经典深灰钛金舰桥战术终端与琥珀高对比标识
+              </p>
+            </button>
+
+            <button
+              type="button"
+              data-testid="theme-switch-light"
+              aria-pressed={settings.uiTheme === 'light'}
+              onClick={() => {
+                updateAppSettings({ uiTheme: 'light' });
+                playTacticalSfx('click');
+              }}
+              className={`text-left p-2.5 border transition-colors cursor-pointer ${
+                settings.uiTheme === 'light'
+                  ? 'bg-white border-[#d97706] ring-1 ring-[#d97706]/45 shadow-sm'
+                  : 'bg-[#111519] border-[#2c3642] hover:border-sky-400/70 light:bg-white light:border-slate-300'
+              }`}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <span className="inline-flex w-4 h-4 border border-slate-400 bg-[#eef2f6] items-center justify-center">
+                    <span className="w-2 h-2 bg-[#0284c7]" />
+                  </span>
+                  <span className={`font-bold text-xs ${settings.uiTheme === 'light' ? 'text-slate-900' : 'text-slate-200 light:text-slate-900'}`}>
+                    白昼工业 · 陶瓷实验室
+                  </span>
+                </div>
+                {settings.uiTheme === 'light' && (
+                  <span className="text-[10px] font-mono font-bold text-amber-700">启用中</span>
+                )}
+              </div>
+              <p className={`m-0 mt-1 text-[11px] ${settings.uiTheme === 'light' ? 'text-slate-600' : 'text-slate-400 light:text-slate-600'}`}>
+                浅色未来航天陶瓷、阳极铝线框与高可读蓝琥珀标尺
+              </p>
+            </button>
+          </div>
+        </section>
+
+        {/* 1. 音频与背景音乐 */}
+        <section className="space-y-3 border border-[#323d48] bg-[#161b20] light:border-[#cbd5e1] light:bg-[#f8fafc] p-3.5">
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#2a333d] light:border-[#e2e8f0]">
+            <div className="flex items-center gap-2">
+              <span className="w-1.5 h-3.5 bg-[#e5a52b] light:bg-[#d97706]" />
+              <h4 className="font-bold text-slate-100 light:text-slate-900 tracking-wider uppercase m-0">
                 音频与背景音乐 (AUDIO)
               </h4>
             </div>
@@ -92,8 +173,8 @@ export function SettingsModal({
               aria-pressed={settings.muted}
               className={`px-2.5 py-1 border font-mono font-bold text-[11px] transition-colors cursor-pointer ${
                 settings.muted
-                  ? 'bg-rose-950/70 border-rose-500/70 text-rose-200'
-                  : 'bg-emerald-950/60 border-emerald-500/60 text-emerald-200'
+                  ? 'bg-rose-950/70 border-rose-500/70 text-rose-200 light:bg-rose-50 light:border-rose-300 light:text-rose-700'
+                  : 'bg-emerald-950/60 border-emerald-500/60 text-emerald-200 light:bg-emerald-50 light:border-emerald-300 light:text-emerald-700'
               }`}
             >
               {settings.muted ? '🔇 已静音（点击恢复）' : '🔊 声音开启'}
@@ -101,12 +182,12 @@ export function SettingsModal({
           </div>
 
           {/* 当前场景曲目状态 */}
-          <div className="flex flex-wrap items-center justify-between gap-2 px-2.5 py-2 bg-[#111519] border border-[#28313b]">
+          <div className="flex flex-wrap items-center justify-between gap-2 px-2.5 py-2 bg-[#111519] border border-[#28313b] light:bg-white light:border-[#dbe3ed]">
             <div className="min-w-0">
-              <div className="text-[10px] font-mono text-slate-400">当前场景 BGM</div>
-              <div className="text-xs font-bold text-amber-300 truncate">
+              <div className="text-[10px] font-mono text-slate-400 light:text-slate-500">当前场景 BGM</div>
+              <div className="text-xs font-bold text-amber-300 light:text-amber-700 truncate">
                 ♪ {bgm.track.title}
-                <span className="ml-2 text-[10px] font-normal text-slate-400">
+                <span className="ml-2 text-[10px] font-normal text-slate-400 light:text-slate-500">
                   {bgm.track.subtitle}
                 </span>
               </div>
@@ -120,7 +201,7 @@ export function SettingsModal({
                 ▶ 播放音乐
               </Button>
             ) : (
-              <span className="text-[10px] font-mono text-slate-400">
+              <span className="text-[10px] font-mono text-slate-400 light:text-slate-600">
                 {settings.muted ? '静音中' : bgm.playing ? '播放中' : '待命中'}
               </span>
             )}
@@ -129,10 +210,10 @@ export function SettingsModal({
           {/* 主音量 */}
           <div className="space-y-1">
             <div className="flex items-center justify-between font-mono text-[11px]">
-              <label htmlFor="setting-master-volume" className="text-slate-200 font-bold">
+              <label htmlFor="setting-master-volume" className="text-slate-200 light:text-slate-800 font-bold">
                 主音量 (Master)
               </label>
-              <span className="text-amber-300 tabular-nums">{settings.masterVolume}%</span>
+              <span className="text-amber-300 light:text-amber-700 tabular-nums">{settings.masterVolume}%</span>
             </div>
             <input
               id="setting-master-volume"
@@ -143,17 +224,17 @@ export function SettingsModal({
               onChange={(e) =>
                 updateAppSettings({ masterVolume: Number(e.target.value), muted: false })
               }
-              className="w-full accent-[#e5a52b] cursor-pointer"
+              className="w-full accent-[#e5a52b] light:accent-[#d97706] cursor-pointer"
             />
           </div>
 
           {/* 背景音乐 BGM 音量 */}
           <div className="space-y-1">
             <div className="flex items-center justify-between font-mono text-[11px]">
-              <label htmlFor="setting-bgm-volume" className="text-slate-200 font-bold">
+              <label htmlFor="setting-bgm-volume" className="text-slate-200 light:text-slate-800 font-bold">
                 背景音乐 (BGM)
               </label>
-              <span className="text-sky-300 tabular-nums">{settings.bgmVolume}%</span>
+              <span className="text-sky-300 light:text-sky-700 tabular-nums">{settings.bgmVolume}%</span>
             </div>
             <input
               id="setting-bgm-volume"
@@ -164,25 +245,25 @@ export function SettingsModal({
               onChange={(e) =>
                 updateAppSettings({ bgmVolume: Number(e.target.value), muted: false })
               }
-              className="w-full accent-sky-400 cursor-pointer"
+              className="w-full accent-sky-400 light:accent-sky-600 cursor-pointer"
             />
           </div>
 
           {/* 音效 SFX 音量 */}
           <div className="space-y-1">
             <div className="flex items-center justify-between font-mono text-[11px]">
-              <label htmlFor="setting-sfx-volume" className="text-slate-200 font-bold">
+              <label htmlFor="setting-sfx-volume" className="text-slate-200 light:text-slate-800 font-bold">
                 系统与交互音效 (SFX)
               </label>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={() => playTacticalSfx('confirm')}
-                  className="px-1.5 py-0.5 border border-[#3d4a57] bg-[#1b2229] hover:border-amber-400 text-slate-200 text-[10px] font-mono cursor-pointer"
+                  className="px-1.5 py-0.5 border border-[#3d4a57] bg-[#1b2229] hover:border-amber-400 text-slate-200 light:border-slate-300 light:bg-white light:text-slate-700 light:hover:border-amber-600 text-[10px] font-mono cursor-pointer"
                 >
                   试听音效
                 </button>
-                <span className="text-emerald-300 tabular-nums">{settings.sfxVolume}%</span>
+                <span className="text-emerald-300 light:text-emerald-700 tabular-nums">{settings.sfxVolume}%</span>
               </div>
             </div>
             <input
@@ -194,16 +275,16 @@ export function SettingsModal({
               onChange={(e) =>
                 updateAppSettings({ sfxVolume: Number(e.target.value), muted: false })
               }
-              className="w-full accent-emerald-400 cursor-pointer"
+              className="w-full accent-emerald-400 light:accent-emerald-600 cursor-pointer"
             />
           </div>
         </section>
 
         {/* 2. 战斗演出与视觉特效 */}
-        <section className="space-y-3 border border-[#323d48] bg-[#161b20] p-3.5">
-          <div className="flex items-center gap-2 pb-2 border-b border-[#2a333d]">
-            <span className="w-1.5 h-3.5 bg-sky-400" />
-            <h4 className="font-bold text-slate-100 tracking-wider uppercase m-0">
+        <section className="space-y-3 border border-[#323d48] bg-[#161b20] light:border-[#cbd5e1] light:bg-[#f8fafc] p-3.5">
+          <div className="flex items-center gap-2 pb-2 border-b border-[#2a333d] light:border-[#e2e8f0]">
+            <span className="w-1.5 h-3.5 bg-sky-400 light:bg-sky-600" />
+            <h4 className="font-bold text-slate-100 light:text-slate-900 tracking-wider uppercase m-0">
               特效与战斗演出 (EFFECTS)
             </h4>
           </div>
@@ -211,8 +292,8 @@ export function SettingsModal({
           {/* 动画倍速 */}
           <div className="space-y-1.5">
             <div className="flex items-center justify-between text-[11px]">
-              <span className="text-slate-200 font-bold">战斗动画与轨迹演出速度</span>
-              <span className="text-[10px] font-mono text-slate-400">
+              <span className="text-slate-200 light:text-slate-800 font-bold">战斗动画与轨迹演出速度</span>
+              <span className="text-[10px] font-mono text-slate-400 light:text-slate-500">
                 实时同步战斗界面倍率
               </span>
             </div>
@@ -230,13 +311,13 @@ export function SettingsModal({
                     }}
                     className={`px-2 py-2 border font-mono font-bold text-[11px] transition-colors cursor-pointer ${
                       active
-                        ? 'bg-amber-500/20 border-[#e5a52b] text-amber-200 ring-1 ring-[#e5a52b]/40'
-                        : 'bg-[#12161b] border-[#313b45] text-slate-300 hover:border-slate-500'
+                        ? 'bg-amber-500/20 border-[#e5a52b] text-amber-200 ring-1 ring-[#e5a52b]/40 light:bg-amber-100 light:border-amber-600 light:text-amber-900 light:ring-amber-500/40'
+                        : 'bg-[#12161b] border-[#313b45] text-slate-300 hover:border-slate-500 light:bg-white light:border-slate-300 light:text-slate-700 light:hover:border-slate-400'
                     }`}
                   >
                     <span>{opt.label}</span>
                     {opt.hint && (
-                      <span className="ml-1 text-[9px] text-amber-400">({opt.hint})</span>
+                      <span className="ml-1 text-[9px] text-amber-400 light:text-amber-700">({opt.hint})</span>
                     )}
                   </button>
                 );
@@ -245,10 +326,10 @@ export function SettingsModal({
           </div>
 
           {/* 战斗攻击路径与粒子冲击特效 */}
-          <div className="flex items-center justify-between gap-3 px-2.5 py-2 bg-[#111519] border border-[#28313b]">
+          <div className="flex items-center justify-between gap-3 px-2.5 py-2 bg-[#111519] border border-[#28313b] light:bg-white light:border-[#dbe3ed]">
             <div>
-              <div className="font-bold text-slate-200">战斗攻击路径与冲击特效</div>
-              <div className="text-[11px] text-slate-400">
+              <div className="font-bold text-slate-200 light:text-slate-800">战斗攻击路径与冲击特效</div>
+              <div className="text-[11px] text-slate-400 light:text-slate-600">
                 显示航道攻击矢量轨迹、准星锁定、受击闪光与部署光柱
               </div>
             </div>
@@ -262,8 +343,8 @@ export function SettingsModal({
               }}
               className={`shrink-0 px-3 py-1.5 border font-mono font-bold text-[11px] cursor-pointer transition-colors ${
                 settings.combatVfxEnabled
-                  ? 'bg-sky-500/20 border-sky-400 text-sky-200'
-                  : 'bg-[#1a1f26] border-[#3a4552] text-slate-400'
+                  ? 'bg-sky-500/20 border-sky-400 text-sky-200 light:bg-sky-100 light:border-sky-600 light:text-sky-800'
+                  : 'bg-[#1a1f26] border-[#3a4552] text-slate-400 light:bg-slate-100 light:border-slate-300 light:text-slate-500'
               }`}
             >
               {settings.combatVfxEnabled ? '已开启' : '已关闭'}
@@ -271,10 +352,10 @@ export function SettingsModal({
           </div>
 
           {/* 终端扫描线与网格装饰 */}
-          <div className="flex items-center justify-between gap-3 px-2.5 py-2 bg-[#111519] border border-[#28313b]">
+          <div className="flex items-center justify-between gap-3 px-2.5 py-2 bg-[#111519] border border-[#28313b] light:bg-white light:border-[#dbe3ed]">
             <div>
-              <div className="font-bold text-slate-200">PRTS 终端扫描线与网格光效</div>
-              <div className="text-[11px] text-slate-400">
+              <div className="font-bold text-slate-200 light:text-slate-800">PRTS 终端扫描线与网格光效</div>
+              <div className="text-[11px] text-slate-400 light:text-slate-600">
                 控制界面扫描线纹理、战术方格与高阶背景光晕
               </div>
             </div>
@@ -288,8 +369,8 @@ export function SettingsModal({
               }}
               className={`shrink-0 px-3 py-1.5 border font-mono font-bold text-[11px] cursor-pointer transition-colors ${
                 settings.scanlineFxEnabled
-                  ? 'bg-sky-500/20 border-sky-400 text-sky-200'
-                  : 'bg-[#1a1f26] border-[#3a4552] text-slate-400'
+                  ? 'bg-sky-500/20 border-sky-400 text-sky-200 light:bg-sky-100 light:border-sky-600 light:text-sky-800'
+                  : 'bg-[#1a1f26] border-[#3a4552] text-slate-400 light:bg-slate-100 light:border-slate-300 light:text-slate-500'
               }`}
             >
               {settings.scanlineFxEnabled ? '已开启' : '已关闭'}
@@ -299,10 +380,10 @@ export function SettingsModal({
 
         {/* 3. 当前登录账户操作 */}
         {activeUsername && onLogout && (
-          <section className="flex items-center justify-between gap-3 border border-[#323d48] bg-[#161b20] p-3.5">
+          <section className="flex items-center justify-between gap-3 border border-[#323d48] bg-[#161b20] light:border-[#cbd5e1] light:bg-[#f8fafc] p-3.5">
             <div>
-              <div className="text-[10px] font-mono text-slate-400">当前接入博士</div>
-              <div className="text-xs font-bold text-white">{activeUsername}</div>
+              <div className="text-[10px] font-mono text-slate-400 light:text-slate-500">当前接入博士</div>
+              <div className="text-xs font-bold text-white light:text-slate-900">{activeUsername}</div>
             </div>
             <Button
               variant="danger"

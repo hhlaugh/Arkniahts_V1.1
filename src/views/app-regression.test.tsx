@@ -429,6 +429,11 @@ describe('Phase 7 全面回归验收测试套件', () => {
     expect(battleHotseatHtml).toContain('aria-label="放大棋盘视野"');
     expect(battleHotseatHtml).toContain('aria-label="缩小棋盘视野"');
     expect(battleHotseatHtml).toContain('aria-label="重置棋盘视野缩放"');
+    expect(battleHotseatHtml).toContain('data-testid="board-lanes"');
+    expect(battleHotseatHtml).toContain('board-grid-uniform');
+    expect(battleHotseatHtml).toContain('data-testid="board-row"');
+    expect(battleHotseatHtml).toContain('board-cell-uniform');
+    expect(battleHotseatHtml).not.toContain('grid-template-columns:repeat(');
 
     const battleBotHtml = renderToString(
       <BattleView snapshot={battleSnap} controller={controller} humanPlayer="player_a" onExit={noop} />,

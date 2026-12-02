@@ -8,6 +8,7 @@ import { cardDefinitionOf, effectSummary } from '../cards/CardView';
 import { getCardPresentation, getSummonPresentation } from '../../data/card-presentation';
 import { extractCardKeywords } from '../../data/keywords';
 import { OperatorPortrait } from '../cards/OperatorPortrait';
+import { useAppSettings } from '../../data/app-settings';
 import { RARITY_THEMES } from '../ui/tokens';
 import { getHealingRangeLabel } from './tacticalSelectors';
 import tacticalCardBackplate from '../../assets/images/tactical_card_backplate_1795070703422.jpg';
@@ -174,6 +175,8 @@ export function clampPopoverPosition(
  * - 卡牌侧边单独排列紧凑词条解释小框，自动根据屏幕剩余空间置于左或右侧
  */
 export function CardPreviewPopover({ state, hovered, invalidReason, onDismiss }: CardPreviewPopoverProps) {
+  const { uiTheme } = useAppSettings();
+  const isLight = uiTheme === 'light';
   const popoverRef = useRef<HTMLDivElement>(null);
   const [measuredHeight, setMeasuredHeight] = useState<number>(DEFAULT_ESTIMATED_HEIGHT);
   const [viewport, setViewport] = useState<{ width: number; height: number }>(() => {
@@ -301,14 +304,16 @@ export function CardPreviewPopover({ state, hovered, invalidReason, onDismiss }:
   const atkDeltaColor =
     isBoardUnit && entityStats
       ? effectiveAtk > baseAtk
-        ? 'text-emerald-300'
+        ? 'text-emerald-300 light:text-emerald-700'
         : effectiveAtk < baseAtk
-          ? 'text-amber-300'
-          : 'text-rose-200'
-      : 'text-rose-200';
+          ? 'text-amber-300 light:text-amber-700'
+          : 'text-rose-200 light:text-rose-700'
+      : 'text-rose-200 light:text-rose-700';
 
   const hpDeltaColor =
-    isBoardUnit && liveCombat && liveCombat.current_hp < maxHp ? 'text-amber-300' : 'text-emerald-200';
+    isBoardUnit && liveCombat && liveCombat.current_hp < maxHp
+      ? 'text-amber-300 light:text-amber-700'
+      : 'text-emerald-200 light:text-emerald-700';
 
   const attackModeLabel =
     attackProfile?.mode === 'ranged'
@@ -398,7 +403,7 @@ export function CardPreviewPopover({ state, hovered, invalidReason, onDismiss }:
         <div className="flex flex-col shrink-0" style={{ width: `${layout.cardWidth}px` }}>
           <article
             data-testid="magnified-card-preview"
-            className="board-chamfer-sm relative overflow-hidden bg-[#0e131b] border shadow-[0_14px_34px_rgba(0,0,0,0.82)] flex flex-col"
+            className="board-chamfer-sm relative overflow-hidden bg-[#0e131b] light:bg-white border shadow-[0_14px_34px_rgba(0,0,0,0.82)] light:shadow-[0_18px_40px_rgba(15,23,42,0.22)] flex flex-col"
             style={{
               width: `${layout.cardWidth}px`,
               borderColor: `${rarityTheme.color}99`,
@@ -410,13 +415,15 @@ export function CardPreviewPopover({ state, hovered, invalidReason, onDismiss }:
               alt=""
               aria-hidden="true"
               referrerPolicy="no-referrer"
-              className="pointer-events-none select-none absolute inset-0 w-full h-full object-cover opacity-[0.26]"
+              className={`pointer-events-none select-none absolute inset-0 w-full h-full object-cover ${
+                isLight ? 'opacity-[0.07] invert' : 'opacity-[0.26]'
+              }`}
             />
             <div
               aria-hidden="true"
               className="pointer-events-none absolute inset-0"
               style={{
-                backgroundImage: `radial-gradient(circle at 86% 6%, ${rarityTheme.color}30 0%, transparent 56%)`,
+                backgroundImage: `radial-gradient(circle at 86% 6%, ${rarityTheme.color}${isLight ? '22' : '30'} 0%, transparent 56%)`,
               }}
             />
 
@@ -424,7 +431,7 @@ export function CardPreviewPopover({ state, hovered, invalidReason, onDismiss }:
             <div
               className={`relative z-10 ${
                 viewport.height < 520 ? 'h-[92px]' : 'h-[124px] sm:h-[150px]'
-              } w-full overflow-hidden border-b border-[#2c3849]`}
+              } w-full overflow-hidden border-b border-[#2c3849] light:border-slate-300`}
             >
               <OperatorPortrait
                 cardId={instance.card_id}
@@ -436,8 +443,9 @@ export function CardPreviewPopover({ state, hovered, invalidReason, onDismiss }:
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-0"
                 style={{
-                  background:
-                    'linear-gradient(180deg, rgba(8,12,18,0.58) 0%, transparent 32%, rgba(9,13,19,0.72) 70%, rgba(10,14,20,0.98) 100%)',
+                  background: isLight
+                    ? 'linear-gradient(180deg, rgba(248,250,252,0.35) 0%, transparent 32%, rgba(248,250,252,0.55) 70%, rgba(255,255,255,0.92) 100%)'
+                    : 'linear-gradient(180deg, rgba(8,12,18,0.58) 0%, transparent 32%, rgba(9,13,19,0.72) 70%, rgba(10,14,20,0.98) 100%)',
                 }}
               />
 
@@ -448,10 +456,10 @@ export function CardPreviewPopover({ state, hovered, invalidReason, onDismiss }:
                   data-effective-cost={String(effectiveCost)}
                   className={`flex items-baseline gap-0.5 px-2 py-0.5 font-mono font-black shadow-lg ${
                     invalidReason && !isBoardUnit
-                      ? 'bg-slate-900 text-rose-300 border border-rose-500/75'
+                      ? 'bg-slate-900 text-rose-300 border border-rose-500/75 light:bg-rose-50 light:text-rose-700 light:border-rose-500'
                       : isDiscounted
                         ? 'bg-emerald-400 text-slate-950 ring-1 ring-emerald-200/80'
-                        : 'bg-[#e5a52b] text-slate-950'
+                        : 'bg-[#e5a52b] text-slate-950 light:bg-amber-600 light:text-white'
                   }`}
                   style={{ clipPath: 'polygon(12% 0, 100% 0, 88% 100%, 0 100%)' }}
                 >
@@ -462,7 +470,7 @@ export function CardPreviewPopover({ state, hovered, invalidReason, onDismiss }:
                   )}
                 </div>
                 {redeployCd > 0 && (
-                  <span className="px-1.5 py-0.5 bg-amber-950/90 border border-amber-500/70 text-[9px] font-mono font-bold text-amber-300 leading-none">
+                  <span className="px-1.5 py-0.5 bg-amber-950/90 border border-amber-500/70 text-[9px] font-mono font-bold text-amber-300 light:bg-amber-50/95 light:border-amber-500 light:text-amber-800 leading-none">
                     冷却 {redeployCd}
                   </span>
                 )}
@@ -473,17 +481,17 @@ export function CardPreviewPopover({ state, hovered, invalidReason, onDismiss }:
                 <span
                   className={`text-[10px] font-bold px-1.5 py-0.5 border-r-2 leading-none ${
                     isFacilityDef
-                      ? 'bg-amber-950/92 text-amber-200 border border-amber-500/65'
+                      ? 'bg-amber-950/92 text-amber-200 border border-amber-500/65 light:bg-amber-50/95 light:text-amber-900 light:border-amber-500'
                       : isEquipmentDef
-                        ? 'bg-cyan-950/92 text-cyan-200 border border-cyan-500/65'
-                        : 'bg-[#0a0e14]/90 text-slate-100'
+                        ? 'bg-cyan-950/92 text-cyan-200 border border-cyan-500/65 light:bg-sky-50/95 light:text-sky-900 light:border-sky-500'
+                        : 'bg-[#0a0e14]/90 text-slate-100 light:bg-white/92 light:text-slate-900 light:border light:border-slate-300'
                   }`}
                   style={{ borderRightColor: classColor }}
                 >
                   {classLabelZh}
                 </span>
                 <span
-                  className="text-[9px] font-mono font-bold px-1 bg-[#0a0e14]/80 leading-tight tracking-tight"
+                  className="text-[9px] font-mono font-bold px-1 bg-[#0a0e14]/80 light:bg-white/90 light:border light:border-slate-300 leading-tight tracking-tight"
                   style={{ color: rarityTheme.color }}
                 >
                   {'★'.repeat(rarity)}
@@ -491,21 +499,21 @@ export function CardPreviewPopover({ state, hovered, invalidReason, onDismiss }:
               </div>
 
               {/* 立绘下沿：炉石式居中卡名横幅 */}
-              <div className="absolute inset-x-2 bottom-1.5 px-2.5 py-1 bg-[#0d121a]/92 border border-[#3a485a] text-center shadow-md">
+              <div className="absolute inset-x-2 bottom-1.5 px-2.5 py-1 bg-[#0d121a]/92 light:bg-white/94 border border-[#3a485a] light:border-slate-300 text-center shadow-md">
                 <div className="flex items-baseline justify-center gap-1.5">
-                  <h4 className="m-0 text-sm sm:text-[15px] font-black text-white tracking-wide truncate">
+                  <h4 className="m-0 text-sm sm:text-[15px] font-black text-white light:text-slate-900 tracking-wide truncate">
                     {isSummon ? presentation.codeNameZh : definition.card_name_zh}
                   </h4>
-                  <span className="text-[9px] font-mono text-slate-400 uppercase truncate max-w-[42%]">
+                  <span className="text-[9px] font-mono text-slate-400 light:text-slate-500 uppercase truncate max-w-[42%]">
                     {presentation.codeNameEn}
                   </span>
                 </div>
-                <div className="flex items-center justify-center flex-wrap gap-x-1.5 text-[9px] sm:text-[10px] font-mono text-slate-300 leading-tight mt-0.5">
+                <div className="flex items-center justify-center flex-wrap gap-x-1.5 text-[9px] sm:text-[10px] font-mono text-slate-300 light:text-slate-600 leading-tight mt-0.5">
                   <span>{cardTypeLabel}</span>
                   {cellLabel && (
                     <>
-                      <span className="text-slate-600" aria-hidden="true">·</span>
-                      <span className="text-amber-300 font-bold">{cellLabel}</span>
+                      <span className="text-slate-600 light:text-slate-400" aria-hidden="true">·</span>
+                      <span className="text-amber-300 light:text-amber-700 font-bold">{cellLabel}</span>
                     </>
                   )}
                 </div>
@@ -516,20 +524,20 @@ export function CardPreviewPopover({ state, hovered, invalidReason, onDismiss }:
             <div className="relative z-10 px-2.5 pt-2 pb-1.5">
               <div
                 data-testid="card-rules-box"
-                className="bg-[#121822]/95 border border-[#2a3647] px-2.5 sm:px-3 py-2 space-y-1.5 text-[10px] sm:text-[11px] leading-relaxed min-h-[58px] flex flex-col justify-center"
+                className="bg-[#121822]/95 light:bg-slate-50 border border-[#2a3647] light:border-slate-300 px-2.5 sm:px-3 py-2 space-y-1.5 text-[10px] sm:text-[11px] leading-relaxed min-h-[58px] flex flex-col justify-center"
               >
                 {rulesText && (
-                  <p className="m-0 text-slate-100 text-center">{rulesText}</p>
+                  <p className="m-0 text-slate-100 light:text-slate-800 text-center">{rulesText}</p>
                 )}
 
                 {healingRangeLabel && (
-                  <div className="pt-1 border-t border-emerald-500/30 text-[10px] font-mono text-emerald-300 text-center">
+                  <div className="pt-1 border-t border-emerald-500/30 text-[10px] font-mono text-emerald-300 light:text-emerald-700 text-center">
                     ✚ 治疗范围：{healingRangeLabel}
                   </div>
                 )}
 
                 {isBackRowMelee && (
-                  <div className="pt-1 border-t border-amber-500/30 text-[10px] font-mono text-amber-300 text-center">
+                  <div className="pt-1 border-t border-amber-500/30 text-[10px] font-mono text-amber-300 light:text-amber-700 text-center">
                     ⚠️ 近战处于后排，无法攻击敌方后排与基地
                   </div>
                 )}
@@ -537,21 +545,21 @@ export function CardPreviewPopover({ state, hovered, invalidReason, onDismiss }:
                 {equippedNames.length > 0 && (
                   <div
                     data-testid="card-equipped-badge"
-                    className="pt-1 border-t border-cyan-500/35 text-[10px] font-mono text-cyan-200 text-center space-y-0.5"
+                    className="pt-1 border-t border-cyan-500/35 text-[10px] font-mono text-cyan-200 light:text-sky-800 text-center space-y-0.5"
                   >
                     <div className="font-bold">🔧 已附着装备：{equippedNames.join('、')}</div>
                     {equippedModifierSummary && (
-                      <div className="text-[9px] text-cyan-300/85">（{equippedModifierSummary}）</div>
+                      <div className="text-[9px] text-cyan-300/85 light:text-sky-700">（{equippedModifierSummary}）</div>
                     )}
                   </div>
                 )}
 
                 {liveCombat && liveCombat.statuses.length > 0 && (
-                  <div className="pt-1 border-t border-[#222c3a] text-[10px] font-mono text-rose-200 flex flex-wrap justify-center gap-x-2 gap-y-0.5">
+                  <div className="pt-1 border-t border-[#222c3a] light:border-slate-200 text-[10px] font-mono text-rose-200 light:text-rose-700 flex flex-wrap justify-center gap-x-2 gap-y-0.5">
                     {liveCombat.statuses.map((s, idx) => (
                       <span
                         key={`${s.kind}-${s.status_id ?? s.applied_sequence ?? idx}`}
-                        className={s.kind === 'assault' ? 'text-amber-300 font-bold' : undefined}
+                        className={s.kind === 'assault' ? 'text-amber-300 light:text-amber-700 font-bold' : undefined}
                       >
                         {STATUS_LABEL[s.kind] ?? s.kind} {s.remaining_owner_turns}回
                       </span>
@@ -560,7 +568,7 @@ export function CardPreviewPopover({ state, hovered, invalidReason, onDismiss }:
                 )}
 
                 {invalidReason && (
-                  <div className="pt-1 border-t border-rose-500/35 text-[10px] font-bold text-rose-300 text-center">
+                  <div className="pt-1 border-t border-rose-500/35 text-[10px] font-bold text-rose-300 light:text-rose-700 text-center">
                     ⚠️ {invalidReason}
                   </div>
                 )}
@@ -574,35 +582,35 @@ export function CardPreviewPopover({ state, hovered, invalidReason, onDismiss }:
                   {/* 左下角：攻击力徽章 */}
                   <div
                     data-testid="card-atk-badge"
-                    className="flex items-baseline gap-1 px-2.5 py-1 bg-[#1e1217] border border-rose-500/75 shadow-md shrink-0"
+                    className="flex items-baseline gap-1 px-2.5 py-1 bg-[#1e1217] light:bg-rose-50 border border-rose-500/75 light:border-rose-400 shadow-md shrink-0"
                     style={{ clipPath: 'polygon(0 0, 86% 0, 100% 28%, 100% 100%, 14% 100%, 0 72%)' }}
                   >
-                    <span className="text-[9px] font-bold text-rose-300/85">ATK</span>
+                    <span className="text-[9px] font-bold text-rose-300/85 light:text-rose-700">ATK</span>
                     <span className={`text-sm sm:text-base font-black leading-none ${atkDeltaColor}`}>
                       {effectiveAtk}
                     </span>
                   </div>
 
                   {/* 中间：干员分支 / 职业标识 */}
-                  <span className="text-[9px] text-slate-400 tracking-wide truncate pb-1 text-center min-w-0">
+                  <span className="text-[9px] text-slate-400 light:text-slate-600 tracking-wide truncate pb-1 text-center min-w-0">
                     {centerSubLabel}
                   </span>
 
                   {/* 右下角：生命值徽章（含护盾） */}
                   <div
                     data-testid="card-hp-badge"
-                    className="flex items-baseline gap-1 px-2.5 py-1 bg-[#0e1f19] border border-emerald-500/75 shadow-md shrink-0"
+                    className="flex items-baseline gap-1 px-2.5 py-1 bg-[#0e1f19] light:bg-emerald-50 border border-emerald-500/75 light:border-emerald-500 shadow-md shrink-0"
                     style={{ clipPath: 'polygon(14% 0, 100% 0, 100% 72%, 86% 100%, 0 100%, 0 28%)' }}
                   >
-                    <span className="text-[9px] font-bold text-emerald-300/85">HP</span>
+                    <span className="text-[9px] font-bold text-emerald-300/85 light:text-emerald-700">HP</span>
                     <span className={`text-sm sm:text-base font-black leading-none ${hpDeltaColor}`}>
                       {effectiveHp}
                     </span>
                     {isBoardUnit && effectiveHp < maxHp && (
-                      <span className="text-[9px] text-slate-400 leading-none">/{maxHp}</span>
+                      <span className="text-[9px] text-slate-400 light:text-slate-500 leading-none">/{maxHp}</span>
                     )}
                     {shield > 0 && (
-                      <span className="text-[9px] font-bold text-sky-300 leading-none">
+                      <span className="text-[9px] font-bold text-sky-300 light:text-sky-700 leading-none">
                         (+{shield}盾)
                       </span>
                     )}
@@ -610,51 +618,51 @@ export function CardPreviewPopover({ state, hovered, invalidReason, onDismiss }:
                 </>
               ) : entityKind === 'facility' && liveCombat && entityStats ? (
                 <>
-                  <span className="text-[10px] font-bold text-amber-300 pb-0.5 pl-0.5">
+                  <span className="text-[10px] font-bold text-amber-300 light:text-amber-700 pb-0.5 pl-0.5">
                     {facilityDisabled ? '⏸ 已瘫痪' : '⚙ 生效中'} · 每回-1HP
                   </span>
                   <div
                     data-testid="card-hp-badge"
-                    className="flex items-baseline gap-1 px-2.5 py-1 bg-[#0e1f19] border border-emerald-500/75 shadow-md shrink-0"
+                    className="flex items-baseline gap-1 px-2.5 py-1 bg-[#0e1f19] light:bg-emerald-50 border border-emerald-500/75 light:border-emerald-500 shadow-md shrink-0"
                     style={{ clipPath: 'polygon(14% 0, 100% 0, 100% 72%, 86% 100%, 0 100%, 0 28%)' }}
                   >
-                    <span className="text-[9px] font-bold text-emerald-300/85">HP</span>
+                    <span className="text-[9px] font-bold text-emerald-300/85 light:text-emerald-700">HP</span>
                     <span className={`text-sm font-black leading-none ${hpDeltaColor}`}>
                       {effectiveHp}
                     </span>
-                    <span className="text-[9px] text-slate-400 leading-none">/{entityStats.maxHp}</span>
+                    <span className="text-[9px] text-slate-400 light:text-slate-500 leading-none">/{entityStats.maxHp}</span>
                   </div>
                 </>
               ) : isFacilityDef ? (
                 <>
-                  <span className="text-[10px] font-bold text-amber-200 bg-amber-950/80 border border-amber-500/55 px-1.5 py-0.5">
+                  <span className="text-[10px] font-bold text-amber-200 light:text-amber-800 bg-amber-950/80 light:bg-amber-50 border border-amber-500/55 px-1.5 py-0.5">
                     🏗️ 前后排占格 · 每回-1HP
                   </span>
                   <div
                     data-testid="card-hp-badge"
-                    className="flex items-baseline gap-1 px-2.5 py-1 bg-[#0e1f19] border border-emerald-500/75 shadow-md shrink-0"
+                    className="flex items-baseline gap-1 px-2.5 py-1 bg-[#0e1f19] light:bg-emerald-50 border border-emerald-500/75 light:border-emerald-500 shadow-md shrink-0"
                     style={{ clipPath: 'polygon(14% 0, 100% 0, 100% 72%, 86% 100%, 0 100%, 0 28%)' }}
                   >
-                    <span className="text-[9px] font-bold text-emerald-300/85">HP</span>
-                    <span className="text-sm font-black leading-none text-emerald-200">{definition.hp ?? 3}</span>
+                    <span className="text-[9px] font-bold text-emerald-300/85 light:text-emerald-700">HP</span>
+                    <span className="text-sm font-black leading-none text-emerald-200 light:text-emerald-700">{definition.hp ?? 3}</span>
                   </div>
                 </>
               ) : isEquipmentDef ? (
-                <div className="w-full flex items-center justify-between px-1.5 py-1 bg-cyan-950/70 border border-cyan-500/50 text-[10px] font-bold text-cyan-200">
+                <div className="w-full flex items-center justify-between px-1.5 py-1 bg-cyan-950/70 light:bg-sky-50 border border-cyan-500/50 light:border-sky-400 text-[10px] font-bold text-cyan-200 light:text-sky-800">
                   <span>🔧 附着友方单位（限装 1 件）</span>
-                  <span className="text-amber-300">{definition.cost} CP</span>
+                  <span className="text-amber-300 light:text-amber-700">{definition.cost} CP</span>
                 </div>
               ) : (
-                <div className="w-full flex items-center justify-between px-1 py-0.5 text-[10px] font-bold text-slate-300 border-t border-[#222c3a]">
+                <div className="w-full flex items-center justify-between px-1 py-0.5 text-[10px] font-bold text-slate-300 light:text-slate-700 border-t border-[#222c3a] light:border-slate-200">
                   <span>{cardTypeLabel}</span>
-                  <span className="text-amber-300">{definition.cost} CP</span>
+                  <span className="text-amber-300 light:text-amber-700">{definition.cost} CP</span>
                 </div>
               )}
             </div>
           </article>
 
           {isPinned && (
-            <div className="mt-1 px-2.5 py-1 bg-[#080c12]/92 border border-[#2c3849] text-center text-[9px] font-mono text-slate-300 shadow-md">
+            <div className="mt-1 px-2.5 py-1 bg-[#080c12]/92 light:bg-white/95 border border-[#2c3849] light:border-slate-300 text-center text-[9px] font-mono text-slate-300 light:text-slate-600 shadow-md">
               轻点任意处关闭预览
             </div>
           )}
@@ -672,23 +680,23 @@ export function CardPreviewPopover({ state, hovered, invalidReason, onDismiss }:
               <div
                 key={entry.keyword}
                 data-testid="keyword-callout-box"
-                className="board-chamfer-sm bg-[#0d1219]/96 border border-[#3a485a] shadow-[0_8px_20px_rgba(0,0,0,0.72)] px-2.5 py-1.5"
+                className="board-chamfer-sm bg-[#0d1219]/96 light:bg-white/96 border border-[#3a485a] light:border-slate-300 shadow-[0_8px_20px_rgba(0,0,0,0.72)] light:shadow-[0_10px_24px_rgba(15,23,42,0.16)] px-2.5 py-1.5"
               >
                 <div className="flex items-baseline justify-between gap-1.5 mb-0.5">
-                  <span className="text-[11px] sm:text-xs font-bold text-[#e5a52b] leading-tight">
+                  <span className="text-[11px] sm:text-xs font-bold text-[#e5a52b] light:text-amber-700 leading-tight">
                     {entry.keyword}
                   </span>
-                  <span className="text-[9px] font-mono text-slate-400 shrink-0 leading-none">
+                  <span className="text-[9px] font-mono text-slate-400 light:text-slate-500 shrink-0 leading-none">
                     {entry.category}
                   </span>
                 </div>
-                <p className="m-0 text-[10px] sm:text-[11px] text-slate-200 leading-snug">
+                <p className="m-0 text-[10px] sm:text-[11px] text-slate-200 light:text-slate-700 leading-snug">
                   {entry.brief}
                 </p>
               </div>
             ))}
             {hiddenKeywordCount > 0 && (
-              <div className="board-chamfer-sm bg-[#0d1219]/92 border border-[#2b3646] px-2 py-1 text-[9px] font-mono text-slate-400">
+              <div className="board-chamfer-sm bg-[#0d1219]/92 light:bg-slate-50 border border-[#2b3646] light:border-slate-300 px-2 py-1 text-[9px] font-mono text-slate-400 light:text-slate-600">
                 另有 {hiddenKeywordCount} 条相关词条
               </div>
             )}
@@ -702,7 +710,7 @@ export function CardPreviewPopover({ state, hovered, invalidReason, onDismiss }:
     return (
       <div
         data-testid="card-preview-backdrop"
-        className="fixed inset-0 z-50 bg-black/35 animate-fade-in"
+        className="fixed inset-0 z-50 bg-black/35 light:bg-slate-900/25 animate-fade-in"
         onPointerDown={(e) => {
           e.preventDefault();
           e.stopPropagation();

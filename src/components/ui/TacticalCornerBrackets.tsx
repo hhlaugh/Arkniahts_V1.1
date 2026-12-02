@@ -1,4 +1,5 @@
 import React from 'react';
+import { useAppSettings } from '../../data/app-settings';
 
 export type TacticalTone = 'cyan' | 'amber' | 'rose' | 'slate';
 export type TacticalBracketSize = 'sm' | 'md' | 'lg';
@@ -28,6 +29,25 @@ const TONE_STROKES: Record<TacticalTone, { readonly primary: string; readonly se
   },
 };
 
+const LIGHT_TONE_STROKES: Record<TacticalTone, { readonly primary: string; readonly secondary: string }> = {
+  cyan: {
+    primary: 'rgba(2, 132, 199, 0.88)',
+    secondary: 'rgba(14, 165, 233, 0.42)',
+  },
+  amber: {
+    primary: 'rgba(217, 119, 6, 0.9)',
+    secondary: 'rgba(245, 158, 11, 0.45)',
+  },
+  rose: {
+    primary: 'rgba(225, 29, 72, 0.85)',
+    secondary: 'rgba(244, 63, 94, 0.4)',
+  },
+  slate: {
+    primary: 'rgba(71, 85, 105, 0.72)',
+    secondary: 'rgba(148, 163, 184, 0.42)',
+  },
+};
+
 const SIZE_DIMENSIONS: Record<TacticalBracketSize, string> = {
   sm: 'w-6 h-6',
   md: 'w-8 h-8',
@@ -44,7 +64,8 @@ export function TacticalCornerBrackets({
   size = 'md',
   className = '',
 }: TacticalCornerBracketsProps) {
-  const { primary, secondary } = TONE_STROKES[tone];
+  const { uiTheme } = useAppSettings();
+  const { primary, secondary } = (uiTheme === 'light' ? LIGHT_TONE_STROKES : TONE_STROKES)[tone];
   const dim = SIZE_DIMENSIONS[size];
 
   return (
@@ -132,11 +153,19 @@ const SLASH_FILL: Record<TacticalTone, string> = {
   slate: '#94a3b8',
 };
 
+const LIGHT_SLASH_FILL: Record<TacticalTone, string> = {
+  cyan: '#0284c7',
+  amber: '#d97706',
+  rose: '#e11d48',
+  slate: '#64748b',
+};
+
 /**
  * 模块左上角倾斜斜杠刻度装饰条（呼应战术作战模式卡片的工业边界识别）。
  */
 export function TacticalCornerSlashes({ tone = 'amber', className = '' }: TacticalCornerSlashesProps) {
-  const fill = SLASH_FILL[tone];
+  const { uiTheme } = useAppSettings();
+  const fill = (uiTheme === 'light' ? LIGHT_SLASH_FILL : SLASH_FILL)[tone];
   return (
     <svg
       aria-hidden="true"

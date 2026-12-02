@@ -79,14 +79,14 @@ import { getEntityKind } from '../game/range';
 import type { CardInstance, CardInstanceId, GameAction, LaneId, PlayerId, Position } from '../game/types';
 
 const SLOT_POPUP_STYLE: Record<FloatingPopupKind, string> = {
-  damage: 'bg-[#0e1116]/95 text-rose-300 border-rose-500/85 border-l-2',
-  shield: 'bg-[#0e1116]/95 text-sky-300 border-sky-400/85 border-l-2',
-  heal: 'bg-[#0e1116]/95 text-emerald-300 border-emerald-400/85 border-l-2',
-  sp: 'bg-[#0e1116]/95 text-cyan-300 border-cyan-400/85 border-l-2',
-  skill: 'bg-[#0e1116]/95 text-amber-300 border-[#e5a52b] border-l-2',
-  deploy: 'bg-[#0e1116]/92 text-amber-200 border-[#e5a52b]/80 border-l-2',
-  status: 'bg-[#0e1116]/95 text-purple-300 border-purple-400/85 border-l-2',
-  facility_decay: 'bg-[#1a130b]/95 text-amber-200 border-amber-400/90',
+  damage: 'bg-[#0e1116]/95 text-rose-300 border-rose-500/85 light:bg-white/95 light:text-rose-700 light:border-rose-500 border-l-2',
+  shield: 'bg-[#0e1116]/95 text-sky-300 border-sky-400/85 light:bg-white/95 light:text-sky-700 light:border-sky-500 border-l-2',
+  heal: 'bg-[#0e1116]/95 text-emerald-300 border-emerald-400/85 light:bg-white/95 light:text-emerald-700 light:border-emerald-500 border-l-2',
+  sp: 'bg-[#0e1116]/95 text-cyan-300 border-cyan-400/85 light:bg-white/95 light:text-cyan-700 light:border-cyan-500 border-l-2',
+  skill: 'bg-[#0e1116]/95 text-amber-300 border-[#e5a52b] light:bg-white/95 light:text-amber-700 light:border-amber-500 border-l-2',
+  deploy: 'bg-[#0e1116]/92 text-amber-200 border-[#e5a52b]/80 light:bg-white/95 light:text-amber-700 light:border-amber-500 border-l-2',
+  status: 'bg-[#0e1116]/95 text-purple-300 border-purple-400/85 light:bg-white/95 light:text-purple-700 light:border-purple-500 border-l-2',
+  facility_decay: 'bg-[#1a130b]/95 text-amber-200 border-amber-400/90 light:bg-amber-50/95 light:text-amber-800 light:border-amber-500',
 };
 
 const SUMMON_OPTION_LABELS: Readonly<Record<string, string>> = {
@@ -1736,7 +1736,8 @@ export function BattleView({ snapshot, controller, onDispatch, humanPlayer = nul
               setError(reason);
             }
           }}
-          className={`group relative min-w-0 select-none focus-visible:outline-none ${
+          data-testid="board-slot"
+          className={`board-cell-uniform group relative select-none focus-visible:outline-none ${
             useCompactBoard ? 'h-[54px]' : 'h-[58px] sm:h-[70px] lg:h-[82px]'
           } ${isSlotTapped ? 'anim-cell-hit-shake' : ''} ${
             isDeployTarget
@@ -1763,8 +1764,8 @@ export function BattleView({ snapshot, controller, onDispatch, humanPlayer = nul
                     : isHealRangeCell
                       ? 'bg-emerald-500/65'
                       : isEnemy
-                        ? 'bg-[#353d4a] group-hover:bg-rose-400/70'
-                        : 'bg-[#334052] group-hover:bg-sky-400/75'
+                        ? 'bg-[#353d4a] group-hover:bg-rose-400/70 light:bg-slate-300 light:group-hover:bg-rose-400'
+                        : 'bg-[#334052] group-hover:bg-sky-400/75 light:bg-slate-300 light:group-hover:bg-sky-400'
             }`}
           >
             <div className="board-slot relative overflow-hidden flex items-center justify-center w-full h-full">
@@ -1775,12 +1776,12 @@ export function BattleView({ snapshot, controller, onDispatch, humanPlayer = nul
                 aria-hidden="true"
                 referrerPolicy="no-referrer"
                 data-testid={`deploy-pad-${isEnemy ? 'enemy' : 'ally'}`}
-                className={`pointer-events-none select-none absolute inset-0 w-full h-full object-cover grayscale contrast-125 transition-opacity duration-150 ${
+                className={`pointer-events-none select-none absolute inset-0 w-full h-full object-cover grayscale contrast-125 light:invert transition-opacity duration-150 ${
                   isDeployTarget
-                    ? 'opacity-[0.16]'
+                    ? 'opacity-[0.16] light:opacity-[0.1]'
                     : isAttackLaneCell || isHealRangeCell
-                      ? 'opacity-[0.12]'
-                      : 'opacity-[0.06] group-hover:opacity-[0.12]'
+                      ? 'opacity-[0.12] light:opacity-[0.07]'
+                      : 'opacity-[0.06] group-hover:opacity-[0.12] light:opacity-[0.04] light:group-hover:opacity-[0.08]'
                 }`}
               />
               {/* 极简硬朗侧边索引线 */}
@@ -1788,7 +1789,7 @@ export function BattleView({ snapshot, controller, onDispatch, humanPlayer = nul
                 aria-hidden="true"
                 className={`pointer-events-none absolute left-0 top-1 bottom-1 w-[2px] ${
                   isDeployTarget
-                    ? 'bg-[#e5a52b]'
+                    ? 'bg-[#e5a52b] light:bg-amber-600'
                     : slotInvalidReason
                       ? 'bg-rose-500/70'
                       : isAttackLaneCell
@@ -1796,8 +1797,8 @@ export function BattleView({ snapshot, controller, onDispatch, humanPlayer = nul
                         : isHealRangeCell
                           ? 'bg-emerald-400/80'
                           : isEnemy
-                            ? 'bg-rose-400/45'
-                            : 'bg-sky-400/45'
+                            ? 'bg-rose-400/45 light:bg-rose-400/70'
+                            : 'bg-sky-400/45 light:bg-sky-500/70'
                 }`}
               />
               {isSlotTapped && (
@@ -1809,7 +1810,7 @@ export function BattleView({ snapshot, controller, onDispatch, humanPlayer = nul
               )}
               <div className="relative z-10 flex flex-col items-center justify-center w-full px-1">
               {isDeployTarget ? (
-                <div className={`flex flex-col items-center gap-0.5 font-bold text-[10px] sm:text-xs tracking-wider text-center px-1 ${isMoveDestSlot ? 'text-cyan-300' : 'text-[#e5a52b]'}`}>
+                <div className={`flex flex-col items-center gap-0.5 font-bold text-[10px] sm:text-xs tracking-wider text-center px-1 ${isMoveDestSlot ? 'text-cyan-300 light:text-sky-700' : 'text-[#e5a52b] light:text-amber-700'}`}>
                   <span className="truncate max-w-full">
                     {isMoveDestSlot
                       ? '→ 移至此格'
@@ -1828,22 +1829,22 @@ export function BattleView({ snapshot, controller, onDispatch, humanPlayer = nul
                   </span>
                 </div>
               ) : slotInvalidReason ? (
-                <div className="flex flex-col items-center gap-0.5 text-rose-300 font-bold text-[10px] text-center px-1">
+                <div className="flex flex-col items-center gap-0.5 text-rose-300 light:text-rose-700 font-bold text-[10px] text-center px-1">
                   <span>✕ 不可部署</span>
-                  <span className="text-[9px] font-normal text-rose-200/90 line-clamp-1">{slotInvalidReason}</span>
+                  <span className="text-[9px] font-normal text-rose-200/90 light:text-rose-700/90 line-clamp-1">{slotInvalidReason}</span>
                 </div>
               ) : isAttackLaneCell ? (
-                <div className="flex flex-col items-center gap-0.5 text-rose-300/90 font-mono text-[9px] sm:text-[10px]">
+                <div className="flex flex-col items-center gap-0.5 text-rose-300/90 light:text-rose-700 font-mono text-[9px] sm:text-[10px]">
                   <span>⚔ 攻击航道</span>
-                  <span className="text-[8px] text-rose-400/80">{posName}</span>
+                  <span className="text-[8px] text-rose-400/80 light:text-rose-600">{posName}</span>
                 </div>
               ) : isHealRangeCell ? (
-                <div className="flex flex-col items-center gap-0.5 text-emerald-300/95 font-mono text-[9px] sm:text-[10px]">
+                <div className="flex flex-col items-center gap-0.5 text-emerald-300/95 light:text-emerald-700 font-mono text-[9px] sm:text-[10px]">
                   <span>✚ 可治疗范围</span>
-                  <span className="text-[8px] text-emerald-400/80">{posName}</span>
+                  <span className="text-[8px] text-emerald-400/80 light:text-emerald-600">{posName}</span>
                 </div>
               ) : (
-                <span className={`text-[9px] sm:text-[10px] font-mono tracking-[0.14em] ${isEnemy ? 'text-rose-200/60' : 'text-sky-200/60'}`}>
+                <span className={`text-[9px] sm:text-[10px] font-mono tracking-[0.14em] ${isEnemy ? 'text-rose-200/60 light:text-rose-700/60' : 'text-sky-200/60 light:text-sky-700/65'}`}>
                   {posName}
                 </span>
               )}
@@ -1855,8 +1856,8 @@ export function BattleView({ snapshot, controller, onDispatch, humanPlayer = nul
                   aria-hidden="true"
                   className={`absolute inset-1 flex items-center justify-center border pointer-events-none z-30 anim-ghost-fade ${
                     slotGhost.kind === 'defeat'
-                      ? 'bg-rose-950/85 border-rose-500/80 text-rose-200'
-                      : 'bg-emerald-950/85 border-emerald-500/80 text-emerald-200'
+                      ? 'bg-rose-950/85 border-rose-500/80 text-rose-200 light:bg-rose-50/95 light:border-rose-400 light:text-rose-800'
+                      : 'bg-emerald-950/85 border-emerald-500/80 text-emerald-200 light:bg-emerald-50/95 light:border-emerald-400 light:text-emerald-800'
                   }`}
                 >
                   <span className="font-mono font-bold text-[10px] px-1 truncate">
@@ -1948,10 +1949,11 @@ export function BattleView({ snapshot, controller, onDispatch, humanPlayer = nul
     return (
       <div
         key={instance.card_instance_id}
+        data-testid="board-slot"
         ref={(el) => {
           slotElRefs.current[slotKey] = el;
         }}
-        className="relative min-w-0"
+        className="board-cell-uniform relative"
       >
         <UnitView
           state={displayState}
@@ -2021,13 +2023,13 @@ export function BattleView({ snapshot, controller, onDispatch, humanPlayer = nul
     selectedInstance || attackPreview || healPreview ? (
       <>
         <div className="flex items-center gap-1.5 min-w-0 flex-1">
-          <span className="w-1.5 h-3.5 bg-[#e5a52b] shrink-0" />
+          <span className="w-1.5 h-3.5 bg-[#e5a52b] light:bg-amber-600 shrink-0" />
           {selectedInstance ? (
             <span className="truncate text-[11px] sm:text-xs">
-              <strong>{selectedDefinition?.card_name_zh}</strong>
+              <strong className="light:text-slate-900">{selectedDefinition?.card_name_zh}</strong>
               {selectedInstance.zone === 'hand' ? (
                 selectedDeployActions.length > 0 || selectedFacilityActions.length > 0 ? (
-                  <span className="text-slate-200">
+                  <span className="text-slate-200 light:text-slate-700">
                     {' '}· {isMobile ? (useSideRail ? '左拖或点黄格部署' : '上拖或点黄格部署') : '点黄格部署'}
                     {activeHandIsFacility ? '设施' : ''}（
                     {selectedDefinition?.card_type === 'operator'
@@ -2035,11 +2037,11 @@ export function BattleView({ snapshot, controller, onDispatch, humanPlayer = nul
                       : (selectedDefinition?.cost ?? 0)}{' '}
                     CP）
                     {selectedHealRangeLabel && (
-                      <span className="text-emerald-300 ml-1.5">· ✚ 治疗范围：{selectedHealRangeLabel}</span>
+                      <span className="text-emerald-300 light:text-emerald-700 ml-1.5">· ✚ 治疗范围：{selectedHealRangeLabel}</span>
                     )}
                   </span>
                 ) : selectedPlayActions.length > 0 ? (
-                  <span className="text-cyan-300">
+                  <span className="text-cyan-300 light:text-sky-700">
                     {pendingPlayDraft && isTwoUnitSwapPlay
                       ? ' · 请点击第二名友方干员完成位置交换'
                       : pendingPlayDraft && isUnitAndLaneMovePlay
@@ -2060,56 +2062,56 @@ export function BattleView({ snapshot, controller, onDispatch, humanPlayer = nul
                                   ? ' · 拖向目标或点击青色高亮单位发动'
                                   : ' · 点击青色高亮目标发动'}
                     {selectedHealRangeLabel && (
-                      <span className="text-emerald-300 ml-1.5">· ✚ {selectedHealRangeLabel}</span>
+                      <span className="text-emerald-300 light:text-emerald-700 ml-1.5">· ✚ {selectedHealRangeLabel}</span>
                     )}
                   </span>
                 ) : (
-                  <span className="text-rose-300">
+                  <span className="text-rose-300 light:text-rose-700">
                     {' '}· {getInvalidCardReason(state, actor, selectedInstance.card_instance_id) ?? '当前无法使用'}
                   </span>
                 )
               ) : healPreview && (!attackPreview || attackPreview.laneSlots.length === 0) ? (
-                <span className="text-slate-200">
-                  {' '}· <span className="text-emerald-300">✚ 治疗范围：{healPreview.scopeLabel}</span>
+                <span className="text-slate-200 light:text-slate-700">
+                  {' '}· <span className="text-emerald-300 light:text-emerald-700">✚ 治疗范围：{healPreview.scopeLabel}</span>
                   {healPreview.priorityTargetIds.length > 0 && (
-                    <span className="text-emerald-200 ml-1.5">
+                    <span className="text-emerald-200 light:text-emerald-700 ml-1.5">
                       （优先治疗：{healPreview.priorityTargetIds.map((id) => cardDefinitionOf(state, id)?.card_name_zh ?? id).join('、')}）
                     </span>
                   )}
                   {canQuickActOnSelectedUnit && selectedUnitActions.canSkillDirect && (
-                    <span className="text-amber-300 ml-1.5">· ⚡双击可发动技能</span>
+                    <span className="text-amber-300 light:text-amber-700 ml-1.5">· ⚡双击可发动技能</span>
                   )}
                   {canQuickActOnSelectedUnit && selectedUnitActions.skillTargets.size > 0 && (
-                    <span className="text-cyan-300 ml-1.5">· ⚡点青格目标发动技能</span>
+                    <span className="text-cyan-300 light:text-sky-700 ml-1.5">· ⚡点青格目标发动技能</span>
                   )}
                 </span>
               ) : attackPreview ? (
-                <span className="text-slate-200">
+                <span className="text-slate-200 light:text-slate-700">
                   {' '}· ⚔ 预计攻击：
                   {attackPreviewTargetName ? (
-                    <strong className="text-rose-300">
+                    <strong className="text-rose-300 light:text-rose-700">
                       {attackPreview.tauntBlocked ? `【${attackPreviewTargetName}】(嘲讽)` : `【${attackPreviewTargetName}】`}
                     </strong>
                   ) : attackPreview.attacksBase ? (
-                    <strong className="text-rose-300">对方基地</strong>
+                    <strong className="text-rose-300 light:text-rose-700">对方基地</strong>
                   ) : (
-                    <strong className="text-amber-300">无合法目标</strong>
+                    <strong className="text-amber-300 light:text-amber-700">无合法目标</strong>
                   )}
                   {attackPreview.cannotAttackReason && (
-                    <span className="text-slate-400 ml-1.5">({attackPreview.cannotAttackReason})</span>
+                    <span className="text-slate-400 light:text-slate-500 ml-1.5">({attackPreview.cannotAttackReason})</span>
                   )}
                   {healPreview && (
-                    <span className="text-emerald-300 ml-1.5">· ✚ 治疗：{healPreview.scopeLabel}</span>
+                    <span className="text-emerald-300 light:text-emerald-700 ml-1.5">· ✚ 治疗：{healPreview.scopeLabel}</span>
                   )}
                   {canQuickActOnSelectedUnit && selectedUnitActions.canSkillDirect && (
-                    <span className="text-amber-300 ml-1.5">· ⚡双击可发动技能</span>
+                    <span className="text-amber-300 light:text-amber-700 ml-1.5">· ⚡双击可发动技能</span>
                   )}
                   {canQuickActOnSelectedUnit && selectedUnitActions.skillTargets.size > 0 && (
-                    <span className="text-cyan-300 ml-1.5">· ⚡点青格目标发动技能</span>
+                    <span className="text-cyan-300 light:text-sky-700 ml-1.5">· ⚡点青格目标发动技能</span>
                   )}
                 </span>
               ) : (
-                <span className="text-slate-300">
+                <span className="text-slate-300 light:text-slate-700">
                   {' '}·{' '}
                   {selectedEntityKind === 'facility'
                     ? isMobile
@@ -2122,32 +2124,32 @@ export function BattleView({ snapshot, controller, onDispatch, humanPlayer = nul
               )}
             </span>
           ) : healPreview && (!attackPreview || attackPreview.laneSlots.length === 0) ? (
-            <span className="truncate text-[11px] sm:text-xs text-slate-200">
-              <span className="text-emerald-300">✚ 治疗范围：{healPreview.scopeLabel}</span>
+            <span className="truncate text-[11px] sm:text-xs text-slate-200 light:text-slate-700">
+              <span className="text-emerald-300 light:text-emerald-700">✚ 治疗范围：{healPreview.scopeLabel}</span>
               {healPreview.priorityTargetIds.length > 0 && (
-                <span className="text-emerald-200 ml-1.5">
+                <span className="text-emerald-200 light:text-emerald-700 ml-1.5">
                   · 优先治疗：{healPreview.priorityTargetIds.map((id) => cardDefinitionOf(state, id)?.card_name_zh ?? id).join('、')}
                 </span>
               )}
             </span>
           ) : (
             attackPreview && (
-              <span className="truncate text-[11px] sm:text-xs text-slate-200">
+              <span className="truncate text-[11px] sm:text-xs text-slate-200 light:text-slate-700">
                 ⚔ 索敌预演：
                 {attackPreviewTargetName ? (
-                  <strong className="text-rose-300">
+                  <strong className="text-rose-300 light:text-rose-700">
                     {attackPreview.tauntBlocked ? `【${attackPreviewTargetName}】(嘲讽拦截)` : `【${attackPreviewTargetName}】`}
                   </strong>
                 ) : attackPreview.attacksBase ? (
-                  <strong className="text-rose-300">对方基地</strong>
+                  <strong className="text-rose-300 light:text-rose-700">对方基地</strong>
                 ) : (
-                  <strong className="text-amber-300">无合法目标</strong>
+                  <strong className="text-amber-300 light:text-amber-700">无合法目标</strong>
                 )}
                 {attackPreview.cannotAttackReason && (
-                  <span className="text-slate-400 ml-1.5">· {attackPreview.cannotAttackReason}</span>
+                  <span className="text-slate-400 light:text-slate-500 ml-1.5">· {attackPreview.cannotAttackReason}</span>
                 )}
                 {healPreview && (
-                  <span className="text-emerald-300 ml-1.5">· ✚ 治疗：{healPreview.scopeLabel}</span>
+                  <span className="text-emerald-300 light:text-emerald-700 ml-1.5">· ✚ 治疗：{healPreview.scopeLabel}</span>
                 )}
               </span>
             )
@@ -2261,7 +2263,7 @@ export function BattleView({ snapshot, controller, onDispatch, humanPlayer = nul
                 setPendingPlayDraft(null);
                 setSelection(null);
               }}
-              className="text-slate-400 hover:text-white px-2 py-0.5 text-[10px] min-h-[28px] sm:min-h-[26px]"
+              className="text-slate-400 hover:text-white light:text-slate-600 light:hover:text-slate-900 px-2 py-0.5 text-[10px] min-h-[28px] sm:min-h-[26px]"
             >
               ✕ 取消
             </Button>
@@ -2275,7 +2277,7 @@ export function BattleView({ snapshot, controller, onDispatch, humanPlayer = nul
 
   return (
     <div
-      className="grid grid-rows-[auto_auto_minmax(0,1fr)] h-[100dvh] w-full bg-[#0d1016] text-[#e8e9e6] font-sans overflow-hidden select-none"
+      className="grid grid-rows-[auto_auto_minmax(0,1fr)] h-[100dvh] w-full bg-[#0d1016] text-[#e8e9e6] light:bg-[#eef2f6] light:text-slate-900 font-sans overflow-hidden select-none"
       style={{ '--combat-anim-scale': String(combatAnim.cssAnimScale) } as React.CSSProperties}
     >
       {/* 1. 顶部敌方阵地与战局控制 HUD */}
@@ -2330,7 +2332,7 @@ export function BattleView({ snapshot, controller, onDispatch, humanPlayer = nul
       <div className="shrink-0">
 
         {networkStatus?.pausedForGuest && (
-          <div className="px-4 py-1.5 bg-amber-950/90 border-b border-amber-500/60 text-amber-300 text-xs flex items-center justify-center gap-2">
+          <div className="px-4 py-1.5 bg-amber-950/90 border-b border-amber-500/60 text-amber-300 light:bg-amber-50 light:border-amber-400 light:text-amber-800 text-xs flex items-center justify-center gap-2">
             <span>⏸️ 访客网络已断开，对局已自动暂停，等待重连（宽限期 120 秒）…</span>
           </div>
         )}
@@ -2338,11 +2340,11 @@ export function BattleView({ snapshot, controller, onDispatch, humanPlayer = nul
         {hasPending && activePendingChoice && (
           <div
             data-testid="battle-pending-banner"
-            className="px-3 sm:px-4 py-1.5 bg-[#1a2332] border-b border-cyan-400/60 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-100"
+            className="px-3 sm:px-4 py-1.5 bg-[#1a2332] border-b border-cyan-400/60 light:bg-sky-50 light:border-sky-400 light:text-slate-900 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-100"
           >
             <div className="flex items-center gap-2">
-              <span className="w-2 h-2 bg-cyan-400 shrink-0" />
-              <span className="text-[11px] sm:text-xs font-medium text-cyan-100">
+              <span className="w-2 h-2 bg-cyan-400 light:bg-sky-600 shrink-0" />
+              <span className="text-[11px] sm:text-xs font-medium text-cyan-100 light:text-sky-900">
                 {pendingChoicePromptText}
               </span>
             </div>
@@ -2385,7 +2387,7 @@ export function BattleView({ snapshot, controller, onDispatch, humanPlayer = nul
       {/* 3. 核心三栏桌面工作区 / 移动端自适应战场 */}
       <div className="flex min-h-0 overflow-hidden relative">
         {!isMobile && showLog && (
-          <aside className="w-68 xl:w-76 border-r border-[#242e3d] bg-[#121620] flex flex-col shrink-0 overflow-hidden shadow-lg z-20">
+          <aside className="w-68 xl:w-76 border-r border-[#242e3d] bg-[#121620] light:border-slate-300 light:bg-white flex flex-col shrink-0 overflow-hidden shadow-lg z-20">
             <Panel
               variant="default"
               title={`战斗日志 (${snapshot.logHistory.length})`}
@@ -2409,7 +2411,7 @@ export function BattleView({ snapshot, controller, onDispatch, humanPlayer = nul
         <main
           className={`relative flex-1 min-w-0 min-h-0 grid ${
             useSideRail ? 'grid-cols-[minmax(0,1fr)_auto]' : 'grid-rows-[minmax(0,1fr)_auto]'
-          } bg-[#0a0d12] overflow-hidden`}
+          } bg-[#0a0d12] light:bg-[#eef2f6] overflow-hidden`}
           onClick={clearNonModalSelection}
         >
           {/* 中央三路交锋推演棋盘（含非阻塞回合横幅与跳过演出按钮） */}
@@ -2430,7 +2432,7 @@ export function BattleView({ snapshot, controller, onDispatch, humanPlayer = nul
                   e.stopPropagation();
                   handleSkipAnimations();
                 }}
-                className="absolute top-2 right-2 sm:right-3 z-40 px-2 sm:px-2.5 py-1 bg-[#12171e]/95 hover:bg-[#1a212b] border border-[#e5a52b]/65 text-[#e5a52b] font-mono font-semibold text-[10px] sm:text-[11px] cursor-pointer transition-colors"
+                className="absolute top-2 right-2 sm:right-3 z-40 px-2 sm:px-2.5 py-1 bg-[#12171e]/95 hover:bg-[#1a212b] border border-[#e5a52b]/65 text-[#e5a52b] light:bg-white/95 light:hover:bg-amber-50 light:border-amber-600 light:text-amber-700 font-mono font-semibold text-[10px] sm:text-[11px] cursor-pointer transition-colors"
                 title="立即跳过余下战斗演出"
               >
                 ⏭ 跳过演出 ({combatAnim.remainingQueueCount})
@@ -2440,6 +2442,7 @@ export function BattleView({ snapshot, controller, onDispatch, humanPlayer = nul
             <TacticalBoardViewport
               isMobile={isMobile}
               wideBoard={isWideBoard}
+              boardLayoutKey={`${boardLanes.map((l) => `${l.frontSlots}${l.rearSlots}`).join('-')}-${useCompactBoard ? 'c' : 'n'}`}
               disableGestures={Boolean(touchDragState || draggingCardId)}
               disableMotion={combatAnim.effectiveDisabled}
               arenaBackdropUrl={battlefieldArenaSurface}
@@ -2449,23 +2452,25 @@ export function BattleView({ snapshot, controller, onDispatch, humanPlayer = nul
             >
               <div
                 ref={boardGridRef}
-                className={`relative w-full transition-colors duration-150 ${
+                className={`relative w-fit mx-auto transition-colors duration-150 ${
                   touchDragState?.resolution.kind === 'direct_play'
-                    ? 'ring-1 ring-cyan-400/80 bg-cyan-950/15'
+                    ? 'ring-1 ring-cyan-400/80 bg-cyan-950/15 light:bg-sky-50/40'
                     : ''
                 }`}
               >
                 {touchDragState?.resolution.kind === 'direct_play' && (
                   <div
                     aria-hidden="true"
-                    className="pointer-events-none absolute top-2 left-1/2 -translate-x-1/2 z-40 px-3 py-1 bg-[#0e1218]/95 border border-cyan-400 text-cyan-200 font-mono font-bold text-[11px] whitespace-nowrap"
+                    className="pointer-events-none absolute top-2 left-1/2 -translate-x-1/2 z-40 px-3 py-1 bg-[#0e1218]/95 border border-cyan-400 text-cyan-200 light:bg-white/95 light:border-sky-500 light:text-sky-800 font-mono font-bold text-[11px] whitespace-nowrap"
                   >
                     ⚡ 松手直接释放战术指令
                   </div>
                 )}
                 <div
-                  className="grid gap-2 sm:gap-3.5 lg:gap-5 w-full"
-                  style={{ gridTemplateColumns: `repeat(${boardLanes.length}, minmax(0, 1fr))` }}
+                  data-testid="board-lanes"
+                  className={`board-grid-uniform ${
+                    useCompactBoard || boardLanes.length >= 4 ? 'board-grid-uniform--compact' : ''
+                  } flex items-stretch justify-center gap-2 sm:gap-3.5 lg:gap-4 w-max mx-auto`}
                 >
                   {boardLanes.map((laneProfile) => {
                     const lane = laneProfile.laneId;
@@ -2475,22 +2480,23 @@ export function BattleView({ snapshot, controller, onDispatch, humanPlayer = nul
                     return (
                       <div
                         key={lane}
-                        className={`holo-frame board-lane-shell transition-colors duration-150 ${
+                        data-testid={`board-lane-${lane}`}
+                        className={`holo-frame board-lane-shell shrink-0 w-fit transition-colors duration-150 ${
                           laneStrike
                             ? laneStrike.toBase
                               ? 'bg-rose-400/95'
                               : laneStrike.kind === 'skill'
                                 ? 'bg-cyan-400/95'
                                 : 'bg-[#e5a52b]/95'
-                            : 'bg-[#334050]'
+                            : 'bg-[#334050] light:bg-slate-300'
                         }`}
                       >
                         <div className="board-lane board-lane-grid relative flex flex-col w-full h-full overflow-hidden">
                         {/* 航道标头 */}
-                        <div className="relative z-10 px-2 sm:px-2.5 py-1 bg-[#141a22]/94 border-b border-[#283240] flex items-center justify-between text-xs">
-                          <span className="font-bold text-slate-100 tracking-wider text-[10px] sm:text-xs truncate">{laneDisplayName}</span>
+                        <div className="relative z-10 px-2 sm:px-2.5 py-1 bg-[#141a22]/94 border-b border-[#283240] light:bg-slate-100/95 light:border-slate-300 flex items-center justify-between gap-2 text-xs">
+                          <span className="font-bold text-slate-100 light:text-slate-900 tracking-wider text-[10px] sm:text-xs truncate">{laneDisplayName}</span>
                           {isDirectBaseLane ? (
-                            <span className="text-[8px] sm:text-[9px] font-mono font-bold text-rose-300 tracking-wider whitespace-nowrap">
+                            <span className="text-[8px] sm:text-[9px] font-mono font-bold text-rose-300 light:text-rose-700 tracking-wider whitespace-nowrap">
                               ⚔ 直击
                             </span>
                           ) : (
@@ -2500,11 +2506,11 @@ export function BattleView({ snapshot, controller, onDispatch, humanPlayer = nul
                           )}
                         </div>
 
-                        {/* 敌方战区 (上方后排 + 前排)：融入网格负空间的极简排布 */}
-                        <div className={`relative z-10 p-1.5 sm:p-2.5 space-y-1 sm:space-y-1.5 ${actor === topPlayer ? 'bg-rose-500/[0.03]' : ''}`}>
-                          <div className={`${useCompactBoard ? 'hidden' : 'hidden sm:flex'} items-center justify-between px-0.5 pb-0.5 text-[9px] font-mono tracking-wider text-rose-300/65`}>
+                        {/* 敌方战区 (上方后排 + 前排)：格位等宽等高，少格排居中留白不拉伸 */}
+                        <div className={`relative z-10 p-1.5 sm:p-2.5 space-y-1 sm:space-y-1.5 ${actor === topPlayer ? 'bg-rose-500/[0.03] light:bg-rose-500/[0.04]' : ''}`}>
+                          <div className={`${useCompactBoard ? 'hidden' : 'hidden sm:flex'} items-center justify-between px-0.5 pb-0.5 text-[9px] font-mono tracking-wider text-rose-300/65 light:text-rose-700/75`}>
                             <span className="inline-flex items-center gap-1.5">
-                              <span className="w-1 h-2 bg-rose-400/70" />
+                              <span className="w-1 h-2 bg-rose-400/70 light:bg-rose-500" />
                               <span>{isHotseat ? (topPlayer === 'player_a' ? '玩家 A 防线' : '玩家 B 防线') : '敌方战区'}</span>
                             </span>
                             <span className="text-[8px] text-slate-500">
@@ -2517,8 +2523,8 @@ export function BattleView({ snapshot, controller, onDispatch, humanPlayer = nul
                           </div>
                           {laneProfile.rearSlots > 0 && (
                             <div
-                              className="grid gap-1 sm:gap-1.5"
-                              style={{ gridTemplateColumns: `repeat(${laneProfile.rearSlots}, minmax(0, 1fr))` }}
+                              data-testid="board-row"
+                              className="flex items-center justify-center gap-1 sm:gap-1.5"
                             >
                               {Array.from({ length: laneProfile.rearSlots }, (_, idx) =>
                                 renderSlot(topPlayer, lane, 'back', idx + 1, laneProfile.rearSlots),
@@ -2526,12 +2532,12 @@ export function BattleView({ snapshot, controller, onDispatch, humanPlayer = nul
                             </div>
                           )}
                           {laneProfile.rearSlots > 0 && laneProfile.frontSlots > 0 && (
-                            <div aria-hidden="true" className="h-[1px] mx-1 bg-rose-500/15" />
+                            <div aria-hidden="true" className="h-[1px] mx-1 bg-rose-500/15 light:bg-rose-400/25" />
                           )}
                           {laneProfile.frontSlots > 0 && (
                             <div
-                              className="grid gap-1 sm:gap-1.5"
-                              style={{ gridTemplateColumns: `repeat(${laneProfile.frontSlots}, minmax(0, 1fr))` }}
+                              data-testid="board-row"
+                              className="flex items-center justify-center gap-1 sm:gap-1.5"
                             >
                               {Array.from({ length: laneProfile.frontSlots }, (_, idx) =>
                                 renderSlot(topPlayer, lane, 'front', idx + 1, laneProfile.frontSlots),
@@ -2541,21 +2547,21 @@ export function BattleView({ snapshot, controller, onDispatch, humanPlayer = nul
                         </div>
 
                         {/* 极简工业交锋基准线 */}
-                        <div className="relative z-10 py-1 sm:py-1.5 px-2 sm:px-3 bg-[#0a0d12]/70 border-y border-[#232c37] flex items-center justify-center gap-2 select-none">
-                          <div className="flex-1 h-[1px] bg-[#293340]" />
-                          <span className="text-[8px] sm:text-[9px] font-mono font-bold text-[#e5a52b]/90 tracking-[0.18em] flex items-center gap-1 whitespace-nowrap">
+                        <div className="relative z-10 py-1 sm:py-1.5 px-2 sm:px-3 bg-[#0a0d12]/70 border-y border-[#232c37] light:bg-slate-200/85 light:border-slate-300 flex items-center justify-center gap-2 select-none">
+                          <div className="flex-1 h-[1px] bg-[#293340] light:bg-slate-300" />
+                          <span className="text-[8px] sm:text-[9px] font-mono font-bold text-[#e5a52b]/90 light:text-amber-700 tracking-[0.18em] flex items-center gap-1 whitespace-nowrap">
                             <span>⚔</span>
                             <span>{isDirectBaseLane ? '直击基地' : '交锋线'}</span>
                           </span>
-                          <div className="flex-1 h-[1px] bg-[#293340]" />
+                          <div className="flex-1 h-[1px] bg-[#293340] light:bg-slate-300" />
                         </div>
 
-                        {/* 己方战区 (下方前排 + 后排) */}
-                        <div className={`relative z-10 p-1.5 sm:p-2.5 space-y-1 sm:space-y-1.5 ${actor === bottomPlayer ? 'bg-sky-400/[0.03]' : ''}`}>
+                        {/* 己方战区 (下方前排 + 后排)：格位等宽等高，少格排居中留白不拉伸 */}
+                        <div className={`relative z-10 p-1.5 sm:p-2.5 space-y-1 sm:space-y-1.5 ${actor === bottomPlayer ? 'bg-sky-400/[0.03] light:bg-sky-500/[0.04]' : ''}`}>
                           {laneProfile.frontSlots > 0 && (
                             <div
-                              className="grid gap-1 sm:gap-1.5"
-                              style={{ gridTemplateColumns: `repeat(${laneProfile.frontSlots}, minmax(0, 1fr))` }}
+                              data-testid="board-row"
+                              className="flex items-center justify-center gap-1 sm:gap-1.5"
                             >
                               {Array.from({ length: laneProfile.frontSlots }, (_, idx) =>
                                 renderSlot(bottomPlayer, lane, 'front', idx + 1, laneProfile.frontSlots),
@@ -2563,21 +2569,21 @@ export function BattleView({ snapshot, controller, onDispatch, humanPlayer = nul
                             </div>
                           )}
                           {laneProfile.frontSlots > 0 && laneProfile.rearSlots > 0 && (
-                            <div aria-hidden="true" className="h-[1px] mx-1 bg-sky-400/15" />
+                            <div aria-hidden="true" className="h-[1px] mx-1 bg-sky-400/15 light:bg-sky-400/25" />
                           )}
                           {laneProfile.rearSlots > 0 && (
                             <div
-                              className="grid gap-1 sm:gap-1.5"
-                              style={{ gridTemplateColumns: `repeat(${laneProfile.rearSlots}, minmax(0, 1fr))` }}
+                              data-testid="board-row"
+                              className="flex items-center justify-center gap-1 sm:gap-1.5"
                             >
                               {Array.from({ length: laneProfile.rearSlots }, (_, idx) =>
                                 renderSlot(bottomPlayer, lane, 'back', idx + 1, laneProfile.rearSlots),
                               )}
                             </div>
                           )}
-                          <div className={`${useCompactBoard ? 'hidden' : 'hidden sm:flex'} items-center justify-between px-0.5 pt-0.5 text-[9px] font-mono tracking-wider text-sky-300/65`}>
+                          <div className={`${useCompactBoard ? 'hidden' : 'hidden sm:flex'} items-center justify-between px-0.5 pt-0.5 text-[9px] font-mono tracking-wider text-sky-300/65 light:text-sky-700/75`}>
                             <span className="inline-flex items-center gap-1.5">
-                              <span className="w-1 h-2 bg-sky-400/70" />
+                              <span className="w-1 h-2 bg-sky-400/70 light:bg-sky-600" />
                               <span>{isHotseat ? (bottomPlayer === 'player_a' ? '玩家 A 防线' : '玩家 B 防线') : '我方防线'}</span>
                             </span>
                             <span className="text-[8px] text-slate-500">
@@ -2676,7 +2682,7 @@ export function BattleView({ snapshot, controller, onDispatch, humanPlayer = nul
         </main>
 
         {!isMobile && showDetail && (
-          <aside className="w-72 xl:w-80 border-l border-[#242e3d] bg-[#121620] flex flex-col shrink-0 overflow-hidden shadow-lg z-20">
+          <aside className="w-72 xl:w-80 border-l border-[#242e3d] bg-[#121620] light:border-slate-300 light:bg-white flex flex-col shrink-0 overflow-hidden shadow-lg z-20">
             <TacticalDetailPanel
               state={state}
               selection={selection}
@@ -2744,13 +2750,13 @@ export function BattleView({ snapshot, controller, onDispatch, humanPlayer = nul
           </>
         }
       >
-        <div className="space-y-2 text-xs text-slate-200 leading-relaxed">
+        <div className="space-y-2 text-xs text-slate-200 light:text-slate-700 leading-relaxed">
           <p className="m-0">
             {isHotseat
               ? `当前行动方【${PLAYER_LABEL[surrenderActor]}】将宣告撤退，直接判定对方获胜并进入战后结算页面。`
               : '宣告撤退将直接判定己方战败，并立即进入作战结算报告。'}
           </p>
-          <p className="m-0 text-slate-400">该操作不可撤销，请确认是否立即结束推演。</p>
+          <p className="m-0 text-slate-400 light:text-slate-500">该操作不可撤销，请确认是否立即结束推演。</p>
         </div>
       </Modal>
 
@@ -2780,12 +2786,12 @@ export function BattleView({ snapshot, controller, onDispatch, humanPlayer = nul
           </>
         }
       >
-        <div className="space-y-2 text-xs text-slate-200 leading-relaxed">
+        <div className="space-y-2 text-xs text-slate-200 light:text-slate-700 leading-relaxed">
           <p className="m-0">
             退出将立即中止当前对局并返回主菜单，不会保留当前战局进度或发放战后奖励。
           </p>
           {canSurrender && (
-            <p className="m-0 text-slate-400">如需认输并查看战报结算，请使用「投降」功能。</p>
+            <p className="m-0 text-slate-400 light:text-slate-500">如需认输并查看战报结算，请使用「投降」功能。</p>
           )}
         </div>
       </Modal>
@@ -2794,10 +2800,10 @@ export function BattleView({ snapshot, controller, onDispatch, humanPlayer = nul
       {error && (
         <div
           role="alert"
-          className="fixed top-[calc(3.5rem+env(safe-area-inset-top,0px))] sm:top-auto sm:bottom-6 left-1/2 -translate-x-1/2 z-50 px-3 sm:px-4 py-2 bg-rose-950/95 border border-rose-500 text-rose-100 text-xs shadow-2xl animate-fade-in flex items-center gap-2 max-w-[92vw]"
+          className="fixed top-[calc(3.5rem+env(safe-area-inset-top,0px))] sm:top-auto sm:bottom-6 left-1/2 -translate-x-1/2 z-50 px-3 sm:px-4 py-2 bg-rose-950/95 border border-rose-500 text-rose-100 light:bg-rose-50 light:border-rose-500 light:text-rose-900 text-xs shadow-2xl animate-fade-in flex items-center gap-2 max-w-[92vw]"
         >
           <span>⚠️ {error}</span>
-          <button type="button" onClick={() => setError(null)} className="ml-2 text-rose-300 hover:text-white shrink-0">
+          <button type="button" onClick={() => setError(null)} className="ml-2 text-rose-300 hover:text-white light:text-rose-700 light:hover:text-rose-950 shrink-0">
             ✕
           </button>
         </div>

@@ -149,9 +149,9 @@ export function CardLibraryView({ onBack, onOpenDeckEditor, onOpenRules }: CardL
   };
 
   const renderDossierBody = () => (
-    <div className="flex flex-col h-full bg-[#161a22] text-[#e8e9e6]">
+    <div className="flex flex-col h-full bg-[#161a22] text-[#e8e9e6] light:bg-white light:text-slate-900">
       {/* Operator Portrait Showcase */}
-      <div className="relative w-full h-56 sm:h-64 bg-[#0d1015] border-b border-[#2d3848] overflow-hidden flex items-center justify-center shrink-0">
+      <div className="relative w-full h-56 sm:h-64 bg-[#0d1015] border-b border-[#2d3848] light:bg-slate-100 light:border-slate-200 overflow-hidden flex items-center justify-center shrink-0">
         <OperatorPortrait
           key={inspectCard.card_id}
           cardId={inspectCard.card_id}
@@ -159,7 +159,7 @@ export function CardLibraryView({ onBack, onOpenDeckEditor, onOpenRules }: CardL
           variant="portrait"
           className="w-full h-full"
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#161a22] via-transparent to-transparent pointer-events-none" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#161a22] light:from-white/85 via-transparent to-transparent pointer-events-none" />
 
         {/* Rarity & Class Overlay */}
         <div className="absolute top-3 left-3 flex items-center gap-2">
@@ -176,22 +176,22 @@ export function CardLibraryView({ onBack, onOpenDeckEditor, onOpenRules }: CardL
       </div>
 
       {/* Dossier Information Body */}
-      <div className="p-4 flex-1 overflow-y-auto space-y-4 text-xs">
+      <div className="p-4 flex-1 overflow-y-auto tactical-scrollbar space-y-4 text-xs">
         {/* Names & ID */}
         <div>
           <div className="flex items-baseline justify-between gap-2">
-            <h2 className="text-xl font-black text-white tracking-wider m-0">
+            <h2 className="text-xl font-black text-white light:text-slate-900 tracking-wider m-0">
               {inspectCard.card_name_zh}
             </h2>
-            <span className="font-mono text-slate-400 text-[11px]">
+            <span className="font-mono text-slate-400 light:text-slate-500 text-[11px]">
               {inspectCard.card_id}
             </span>
           </div>
           <div className="flex items-center justify-between text-xs font-mono pt-0.5">
-            <span className="text-[#e5a52b] tracking-widest uppercase">
+            <span className="text-[#e5a52b] light:text-amber-700 tracking-widest uppercase">
               {inspectPresentation.codeNameEn}
             </span>
-            <span className={(owned[inspectCard.card_id] ?? 0) > 0 ? 'text-emerald-300 font-bold' : 'text-slate-400'}>
+            <span className={(owned[inspectCard.card_id] ?? 0) > 0 ? 'text-emerald-300 light:text-emerald-700 font-bold' : 'text-slate-400 light:text-slate-500'}>
               {(owned[inspectCard.card_id] ?? 0) > 0
                 ? `当前持有 ${owned[inspectCard.card_id]} / 2 张`
                 : '未收录 · 可通过干员寻访收录'}
@@ -201,7 +201,7 @@ export function CardLibraryView({ onBack, onOpenDeckEditor, onOpenRules }: CardL
 
         {/* Non-operator subtype badge */}
         {inspectCard.card_type !== 'operator' && (
-          <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono text-amber-300 bg-[#0e1218] p-2 border border-[#2b3644]">
+          <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono text-amber-300 bg-[#0e1218] p-2 border border-[#2b3644] light:text-amber-800 light:bg-amber-50 light:border-amber-300">
             <span>
               {inspectCard.card_type === 'tactic'
                 ? '战术指令（一次性效果，结算后进入弃牌堆）'
@@ -216,23 +216,23 @@ export function CardLibraryView({ onBack, onOpenDeckEditor, onOpenRules }: CardL
 
         {/* Combat Stats Grid (Operators Only) */}
         {inspectCard.card_type === 'operator' && (
-          <div className="grid grid-cols-2 gap-2 bg-[#0e1218] p-2.5 border border-[#2b3644] text-center font-mono">
+          <div className="grid grid-cols-2 gap-2 bg-[#0e1218] p-2.5 border border-[#2b3644] light:bg-slate-50 light:border-slate-200 text-center font-mono">
             <div className="space-y-0.5">
-              <span className="text-[10px] text-slate-400 uppercase block">ATK 攻击</span>
-              <span className="text-sm font-bold text-rose-400">{inspectCard.atk ?? 0}</span>
+              <span className="text-[10px] text-slate-400 light:text-slate-500 uppercase block">ATK 攻击</span>
+              <span className="text-sm font-bold text-rose-400 light:text-rose-700">{inspectCard.atk ?? 0}</span>
             </div>
-            <div className="space-y-0.5 border-l border-[#232c38]">
-              <span className="text-[10px] text-slate-400 uppercase block">HP 生命</span>
-              <span className="text-sm font-bold text-emerald-400">{inspectCard.hp ?? 0}</span>
+            <div className="space-y-0.5 border-l border-[#232c38] light:border-slate-200">
+              <span className="text-[10px] text-slate-400 light:text-slate-500 uppercase block">HP 生命</span>
+              <span className="text-sm font-bold text-emerald-400 light:text-emerald-700">{inspectCard.hp ?? 0}</span>
             </div>
           </div>
         )}
 
         {/* Deployment Rules & Attack Type (clean unboxed metadata strip) */}
         {inspectCard.card_type === 'operator' && (
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] font-mono text-slate-300 px-1">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] font-mono text-slate-300 light:text-slate-700 px-1">
             <span>{inspectCard.attack_type === 'melee' ? '近战攻击' : '远程攻击'}</span>
-            <span className="text-slate-600">·</span>
+            <span className="text-slate-600 light:text-slate-300">·</span>
             <span>
               {inspectCard.deploy_rule === 'front_only'
                 ? '仅前排部署'
@@ -242,14 +242,14 @@ export function CardLibraryView({ onBack, onOpenDeckEditor, onOpenRules }: CardL
             </span>
             {typeof inspectCard.redeploy_cd_base === 'number' && (
               <>
-                <span className="text-slate-600">·</span>
+                <span className="text-slate-600 light:text-slate-300">·</span>
                 <span>再部署 CD {inspectCard.redeploy_cd_base} 回合</span>
               </>
             )}
             {inspectCard.floating && (
               <>
-                <span className="text-slate-600">·</span>
-                <span className="text-amber-300 font-bold">浮空特性</span>
+                <span className="text-slate-600 light:text-slate-300">·</span>
+                <span className="text-amber-300 light:text-amber-700 font-bold">浮空特性</span>
               </>
             )}
           </div>
@@ -257,11 +257,11 @@ export function CardLibraryView({ onBack, onOpenDeckEditor, onOpenRules }: CardL
 
         {/* Passive Traits & Rules */}
         <div className="space-y-1">
-          <span className="text-[11px] font-bold text-amber-300 uppercase tracking-wide flex items-center gap-1.5">
-            <span className="w-1 h-3 bg-amber-400" />
+          <span className="text-[11px] font-bold text-amber-300 light:text-amber-700 uppercase tracking-wide flex items-center gap-1.5">
+            <span className="w-1 h-3 bg-amber-400 light:bg-amber-600" />
             被动特性 / 战术效果
           </span>
-          <p className="text-slate-300 leading-relaxed bg-[#11151c] p-2.5 border border-[#273240] m-0">
+          <p className="text-slate-300 light:text-slate-700 leading-relaxed bg-[#11151c] p-2.5 border border-[#273240] light:bg-slate-50 light:border-slate-200 m-0">
             {inspectCard.rules_text_zh || '基础通用单位，无特殊常驻被动效果。'}
           </p>
         </div>
@@ -270,7 +270,7 @@ export function CardLibraryView({ onBack, onOpenDeckEditor, onOpenRules }: CardL
 
         {/* Synergy Tags & Lore Notes */}
         {(inspectCard.synergy_tags || inspectPresentation.source.notes) && (
-          <div className="pt-2 border-t border-[#263140] space-y-1 text-[11px] text-slate-400 font-mono">
+          <div className="pt-2 border-t border-[#263140] light:border-slate-200 space-y-1 text-[11px] text-slate-400 light:text-slate-600 font-mono">
             {inspectCard.synergy_tags && (
               <div>战术标签: {inspectCard.synergy_tags}</div>
             )}
@@ -284,32 +284,32 @@ export function CardLibraryView({ onBack, onOpenDeckEditor, onOpenRules }: CardL
   );
 
   return (
-    <div className="relative flex flex-col h-[100dvh] w-full bg-[#10141a] text-[#e8e9e6] font-sans overflow-hidden select-none">
+    <div className="relative flex flex-col h-[100dvh] w-full bg-[#10141a] text-[#e8e9e6] light:bg-[#eef2f6] light:text-slate-900 font-sans overflow-hidden select-none">
       <ScenicBackdrop
         scene="terra-landscape"
         fixed
         fade="top"
-        opacityClassName="opacity-[0.22]"
+        opacityClassName="opacity-[0.22] light:opacity-[0.14]"
         baseColor="#10141a"
       />
       {/* 1. Top PRTS Archive Header */}
-      <header className="relative z-10 flex items-center justify-between px-3 sm:px-4 py-2 bg-[#141820] border-b border-[#263140] text-slate-100 shadow-md shrink-0 overflow-hidden">
+      <header className="relative z-10 flex items-center justify-between px-3 sm:px-4 py-2 bg-[#141820] border-b border-[#263140] text-slate-100 light:bg-white/95 light:border-slate-200 light:text-slate-900 shadow-md light:shadow-sm shrink-0 overflow-hidden">
         <ScenicBannerLayer
           scene="terra-landscape"
           fade="right"
-          opacityClassName="opacity-42"
+          opacityClassName="opacity-42 light:opacity-16"
           tint="radial-gradient(circle at 80% 45%, rgba(229,165,43,0.12) 0%, transparent 60%)"
         />
         <div className="relative z-10 flex items-center gap-2 sm:gap-3">
-          <Button variant="ghost" size="sm" onClick={onBack} className="text-xs px-2 sm:px-3 text-slate-300">
+          <Button variant="ghost" size="sm" onClick={onBack} className="text-xs px-2 sm:px-3 text-slate-300 light:text-slate-700">
             ◀ 返回
           </Button>
           <div className="flex items-center gap-2">
-            <span className="w-1.5 h-4 bg-[#e5a52b]" />
-            <h1 className="text-sm sm:text-base font-black tracking-wider uppercase m-0 text-white">
+            <span className="w-1.5 h-4 bg-[#e5a52b] light:bg-amber-600" />
+            <h1 className="text-sm sm:text-base font-black tracking-wider uppercase m-0 text-white light:text-slate-900">
               罗德岛战术卡牌图鉴
             </h1>
-            <span className="text-[11px] font-mono text-slate-400 hidden sm:inline tabular-nums">
+            <span className="text-[11px] font-mono text-slate-400 light:text-slate-600 hidden sm:inline tabular-nums">
               · {DEMO_CARDS.length} 张卡牌（72 干员 · 24 战术 · 6 设施 · 6 支援）· 账户 {accountName} 已收录 {ownedSpeciesCount}/{DEMO_CARDS.length}
             </span>
           </div>
@@ -332,16 +332,16 @@ export function CardLibraryView({ onBack, onOpenDeckEditor, onOpenRules }: CardL
       {/* 2. Main Work Area: Filtered Catalog Grid + Inspect Panel */}
       <div className="relative z-10 flex flex-1 overflow-hidden">
         {/* Left Column: Search, Filter Chips, and Grid of Cards */}
-        <section className="flex-[3] flex flex-col border-r border-[#242e3d] bg-[#0d1016]/90 overflow-hidden">
+        <section className="flex-[3] flex flex-col border-r border-[#242e3d] bg-[#0d1016]/90 light:border-slate-200 light:bg-[#f4f7fa]/92 overflow-hidden">
           {/* Filter Bar */}
-          <div className="p-2 sm:p-3 bg-[#131720] border-b border-[#242e3d] flex flex-col gap-2 shrink-0">
+          <div className="p-2 sm:p-3 bg-[#131720] border-b border-[#242e3d] light:bg-white light:border-slate-200 flex flex-col gap-2 shrink-0">
             {/* Search Input & Sort Selector */}
             <div className="flex items-center gap-2 sm:gap-3">
               <div className="relative flex-1">
                 <input
                   type="text"
                   placeholder="搜索干员代号、中英文名、技能、战术标签 (如 银灰 / Texas / 先锋)..."
-                  className="w-full bg-[#090c10] border border-[#2b3544] px-3 py-1.5 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-amber-400"
+                  className="w-full bg-[#090c10] border border-[#2b3544] px-3 py-1.5 text-xs text-slate-200 placeholder-slate-500 light:bg-slate-50 light:border-slate-300 light:text-slate-900 light:placeholder-slate-400 focus:outline-none focus:border-amber-400 light:focus:border-amber-600"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                 />
@@ -349,7 +349,7 @@ export function CardLibraryView({ onBack, onOpenDeckEditor, onOpenRules }: CardL
                   <button
                     type="button"
                     aria-label="清空搜索"
-                    className="absolute right-2 top-1.5 text-xs text-slate-400 hover:text-white cursor-pointer"
+                    className="absolute right-2 top-1.5 text-xs text-slate-400 hover:text-white light:text-slate-500 light:hover:text-slate-900 cursor-pointer"
                     onClick={() => setSearchQuery('')}
                   >
                     ✕
@@ -361,7 +361,7 @@ export function CardLibraryView({ onBack, onOpenDeckEditor, onOpenRules }: CardL
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
                 aria-label="排序方式"
-                className="bg-[#090c10] border border-[#2b3544] text-xs text-slate-300 px-2 py-1.5 focus:outline-none focus:border-amber-400 cursor-pointer"
+                className="bg-[#090c10] border border-[#2b3544] text-xs text-slate-300 light:bg-slate-50 light:border-slate-300 light:text-slate-800 px-2 py-1.5 focus:outline-none focus:border-amber-400 light:focus:border-amber-600 cursor-pointer"
               >
                 <option value="rarity-desc">星级降序</option>
                 <option value="cost-asc">费用升序</option>
@@ -371,14 +371,14 @@ export function CardLibraryView({ onBack, onOpenDeckEditor, onOpenRules }: CardL
                 <option value="name">名称排序</option>
               </select>
 
-              <span className="text-xs font-mono text-slate-400 whitespace-nowrap hidden sm:inline">
-                显示 <strong className="text-amber-300">{filteredCards.length}</strong> / {DEMO_CARDS.length}
+              <span className="text-xs font-mono text-slate-400 light:text-slate-600 whitespace-nowrap hidden sm:inline">
+                显示 <strong className="text-amber-300 light:text-amber-700">{filteredCards.length}</strong> / {DEMO_CARDS.length}
               </span>
             </div>
 
             {/* Filter Chips: Classes & Card Types (Horizontal scroll on mobile) */}
             <div className="flex items-center gap-1.5 overflow-x-auto py-0.5 text-xs">
-              <span className="text-slate-400 text-[11px] mr-1 shrink-0">类别:</span>
+              <span className="text-slate-400 light:text-slate-600 text-[11px] mr-1 shrink-0">类别:</span>
               {[
                 { id: 'all', label: '全部' },
                 { id: 'vanguard', label: '先锋' },
@@ -399,8 +399,8 @@ export function CardLibraryView({ onBack, onOpenDeckEditor, onOpenRules }: CardL
                   onClick={() => setSelectedClass(c.id)}
                   className={`px-2 py-0.5 text-[11px] font-medium transition cursor-pointer border shrink-0 ${
                     selectedClass === c.id
-                      ? 'bg-amber-500/20 text-amber-300 border-amber-500/60 font-bold'
-                      : 'bg-[#12161d] text-slate-400 border-[#263140] hover:text-white hover:border-slate-600'
+                      ? 'bg-amber-500/20 text-amber-300 border-amber-500/60 light:bg-amber-50 light:text-amber-800 light:border-amber-500 font-bold'
+                      : 'bg-[#12161d] text-slate-400 border-[#263140] hover:text-white hover:border-slate-600 light:bg-slate-50 light:text-slate-600 light:border-slate-200 light:hover:text-slate-900 light:hover:border-slate-400'
                   }`}
                 >
                   {c.label}
@@ -412,7 +412,7 @@ export function CardLibraryView({ onBack, onOpenDeckEditor, onOpenRules }: CardL
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
               <div className="flex flex-wrap items-center gap-3">
                 <div className="flex items-center gap-1">
-                  <span className="text-slate-400 text-[11px] mr-1">星级:</span>
+                  <span className="text-slate-400 light:text-slate-600 text-[11px] mr-1">星级:</span>
                   {['all', '6', '5', '4', '3'].map((r) => (
                     <button
                       key={r}
@@ -420,8 +420,8 @@ export function CardLibraryView({ onBack, onOpenDeckEditor, onOpenRules }: CardL
                       onClick={() => setSelectedRarity(r)}
                       className={`px-1.5 sm:px-2 py-0.5 text-[11px] font-mono transition cursor-pointer border ${
                         selectedRarity === r
-                          ? 'bg-amber-500/20 text-amber-300 border-amber-500/60 font-bold'
-                          : 'bg-[#12161d] text-slate-400 border-[#263140] hover:text-white hover:border-slate-600'
+                          ? 'bg-amber-500/20 text-amber-300 border-amber-500/60 light:bg-amber-50 light:text-amber-800 light:border-amber-500 font-bold'
+                          : 'bg-[#12161d] text-slate-400 border-[#263140] hover:text-white hover:border-slate-600 light:bg-slate-50 light:text-slate-600 light:border-slate-200 light:hover:text-slate-900 light:hover:border-slate-400'
                       }`}
                     >
                       {r === 'all' ? '全部' : `${r}★`}
@@ -430,7 +430,7 @@ export function CardLibraryView({ onBack, onOpenDeckEditor, onOpenRules }: CardL
                 </div>
 
                 <div className="flex items-center gap-1">
-                  <span className="text-slate-400 text-[11px] mr-1">费用:</span>
+                  <span className="text-slate-400 light:text-slate-600 text-[11px] mr-1">费用:</span>
                   {[
                     { id: 'all', label: '全部' },
                     { id: '1-2', label: '1~2' },
@@ -444,8 +444,8 @@ export function CardLibraryView({ onBack, onOpenDeckEditor, onOpenRules }: CardL
                       onClick={() => setSelectedCost(cost.id)}
                       className={`px-1.5 sm:px-2 py-0.5 text-[11px] font-mono transition cursor-pointer border ${
                         selectedCost === cost.id
-                          ? 'bg-amber-500/20 text-amber-300 border-amber-500/60 font-bold'
-                          : 'bg-[#12161d] text-slate-400 border-[#263140] hover:text-white hover:border-slate-600'
+                          ? 'bg-amber-500/20 text-amber-300 border-amber-500/60 light:bg-amber-50 light:text-amber-800 light:border-amber-500 font-bold'
+                          : 'bg-[#12161d] text-slate-400 border-[#263140] hover:text-white hover:border-slate-600 light:bg-slate-50 light:text-slate-600 light:border-slate-200 light:hover:text-slate-900 light:hover:border-slate-400'
                       }`}
                     >
                       {cost.label}
@@ -453,7 +453,7 @@ export function CardLibraryView({ onBack, onOpenDeckEditor, onOpenRules }: CardL
                   ))}
                 </div>
                 <div className="flex items-center gap-1">
-                  <span className="text-slate-400 text-[11px] mr-1">收录:</span>
+                  <span className="text-slate-400 light:text-slate-600 text-[11px] mr-1">收录:</span>
                   {[
                     { id: 'all', label: '全部' },
                     { id: 'owned', label: '已收录' },
@@ -465,8 +465,8 @@ export function CardLibraryView({ onBack, onOpenDeckEditor, onOpenRules }: CardL
                       onClick={() => setSelectedOwned(item.id as 'all' | 'owned' | 'unowned')}
                       className={`px-1.5 sm:px-2 py-0.5 text-[11px] font-mono transition cursor-pointer border ${
                         selectedOwned === item.id
-                          ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/60 font-bold'
-                          : 'bg-[#12161d] text-slate-400 border-[#263140] hover:text-white hover:border-slate-600'
+                          ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/60 light:bg-emerald-50 light:text-emerald-700 light:border-emerald-500 font-bold'
+                          : 'bg-[#12161d] text-slate-400 border-[#263140] hover:text-white hover:border-slate-600 light:bg-slate-50 light:text-slate-600 light:border-slate-200 light:hover:text-slate-900 light:hover:border-slate-400'
                       }`}
                     >
                       {item.label}
@@ -479,7 +479,7 @@ export function CardLibraryView({ onBack, onOpenDeckEditor, onOpenRules }: CardL
                 <button
                   type="button"
                   onClick={resetFilters}
-                  className="text-[11px] text-sky-300 hover:text-sky-200 underline cursor-pointer"
+                  className="text-[11px] text-sky-300 hover:text-sky-200 light:text-sky-700 light:hover:text-sky-900 underline cursor-pointer"
                 >
                   重置筛选
                 </button>
@@ -488,10 +488,10 @@ export function CardLibraryView({ onBack, onOpenDeckEditor, onOpenRules }: CardL
           </div>
 
           {/* Cards Grid (2 cols on phone, 3 on tablet, 4 on desktop) */}
-          <div className="flex-1 overflow-y-auto p-2 sm:p-3 grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-2.5 sm:gap-3 content-start">
+          <div className="flex-1 overflow-y-auto tactical-scrollbar p-2 sm:p-3 grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-2.5 sm:gap-3 content-start">
             {filteredCards.length === 0 ? (
               <div className="col-span-full py-20 text-center space-y-3">
-                <div className="text-slate-400 font-mono text-xs">
+                <div className="text-slate-400 light:text-slate-500 font-mono text-xs">
                   没有找到匹配的干员档案
                 </div>
                 {hasActiveFilters && (
@@ -526,7 +526,7 @@ export function CardLibraryView({ onBack, onOpenDeckEditor, onOpenRules }: CardL
         </section>
 
         {/* Right Column: Desktop High-Res Archive Dossier & Param Inspection */}
-        <section className="hidden lg:flex flex-[2] max-w-md w-full flex-col bg-[#161a22] overflow-hidden border-l border-[#263040]">
+        <section className="hidden lg:flex flex-[2] max-w-md w-full flex-col bg-[#161a22] light:bg-white overflow-hidden border-l border-[#263040] light:border-slate-200">
           <Panel
             variant="raised"
             title="干员战术档案"

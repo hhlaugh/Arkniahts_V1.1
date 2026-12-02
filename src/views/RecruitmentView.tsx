@@ -13,6 +13,7 @@ import { Badge } from '../components/ui/Badge';
 import { Modal } from '../components/ui/Modal';
 import { OrundumIcon } from '../components/ui/OrundumIcon';
 import { ScenicBackdrop, ScenicBannerLayer } from '../components/ui/ScenicBackdrop';
+import { useAppSettings } from '../data/app-settings';
 import headhuntingBannerArt from '../assets/images/headhunting_banner_art_1795044169776.jpg';
 
 interface RecruitmentViewProps {
@@ -39,6 +40,8 @@ interface PendingReveal {
  * seed 存入 pullHistory，结果可复现可审计。重复持有（≥2）自动转化为合成玉。
  */
 export function RecruitmentView({ onBack, onOpenDeckEditor }: RecruitmentViewProps) {
+  const { uiTheme } = useAppSettings();
+  const isLight = uiTheme === 'light';
   const [accountName] = useState(() => getActiveAccountName());
   const [isTest] = useState(() => isTestAccount());
   const [collection, setCollection] = useState(() => getActiveCollection());
@@ -185,11 +188,11 @@ export function RecruitmentView({ onBack, onOpenDeckEditor }: RecruitmentViewPro
         {slot && (
           <div className="text-center text-[10px] font-mono leading-none tabular-nums">
             {slot.convertedOriginite > 0 ? (
-              <span className="text-emerald-300">重复转化 +{slot.convertedOriginite} 玉</span>
+              <span className="text-emerald-300 light:text-emerald-700">重复转化 +{slot.convertedOriginite} 玉</span>
             ) : slot.isNew ? (
-              <span className="text-amber-300 font-bold">新收录 · 1/2</span>
+              <span className="text-amber-300 light:text-amber-700 font-bold">新收录 · 1/2</span>
             ) : (
-              <span className="text-sky-300">持有 +1 · {slot.afterCount}/2</span>
+              <span className="text-sky-300 light:text-sky-700">持有 +1 · {slot.afterCount}/2</span>
             )}
           </div>
         )}
@@ -198,51 +201,51 @@ export function RecruitmentView({ onBack, onOpenDeckEditor }: RecruitmentViewPro
   };
 
   return (
-    <div className="relative min-h-screen w-full bg-[#12161b] text-[#e8e9e6] flex flex-col items-center justify-center p-3 sm:p-6 select-none overflow-hidden">
+    <div className="relative min-h-screen w-full bg-[#12161b] text-[#e8e9e6] light:bg-[#eef2f6] light:text-slate-900 flex flex-col items-center justify-center p-3 sm:p-6 select-none overflow-hidden">
       <ScenicBackdrop
         scene="terra-landscape"
         fade="diagonal-tr"
-        opacityClassName="opacity-[0.42]"
+        opacityClassName="opacity-[0.42] light:opacity-[0.2]"
         tint="radial-gradient(circle at 76% 24%, rgba(229,165,43,0.16) 0%, transparent 58%)"
       />
       <Panel
         variant="raised"
         cornerCut="lg"
         scanlines
-        className="relative z-10 w-full max-w-4xl border border-[#4a555b] bg-[#161b22]/92 backdrop-blur-sm shadow-2xl flex flex-col overflow-hidden"
+        className="relative z-10 w-full max-w-4xl border border-[#4a555b] bg-[#161b22]/92 light:border-[#c5d0dd] light:bg-white/96 backdrop-blur-sm shadow-2xl light:shadow-[0_18px_48px_rgba(15,23,42,0.12)] flex flex-col overflow-hidden"
       >
         {/* Terminal Header */}
-        <div className="relative flex flex-wrap items-center justify-between gap-2 px-4 sm:px-5 py-3 bg-[#14171a] border-b border-[#363f45] overflow-hidden">
+        <div className="relative flex flex-wrap items-center justify-between gap-2 px-4 sm:px-5 py-3 bg-[#14171a] border-b border-[#363f45] light:bg-slate-50 light:border-slate-200 overflow-hidden">
           <ScenicBannerLayer
             scene="lungmen-night"
             fade="right"
-            opacityClassName="opacity-35"
+            opacityClassName="opacity-35 light:opacity-18"
             tint="radial-gradient(circle at 80% 45%, rgba(229,165,43,0.16) 0%, transparent 58%)"
           />
           <div className="relative z-10 flex items-center gap-2 sm:gap-3">
             <Button variant="ghost" size="sm" onClick={onBack} className="text-xs px-2 sm:px-3">
               ◀ 返回
             </Button>
-            <span className="w-1.5 h-5 bg-[#e5a52b]" />
+            <span className="w-1.5 h-5 bg-[#e5a52b] light:bg-amber-600" />
             <div>
-              <h2 className="text-sm sm:text-base font-black tracking-widest text-slate-100 uppercase m-0 leading-tight">
+              <h2 className="text-sm sm:text-base font-black tracking-widest text-slate-100 light:text-slate-900 uppercase m-0 leading-tight">
                 干员寻访 · RECRUITMENT
               </h2>
-              <span className="text-[10px] font-mono text-slate-400 tracking-wider tabular-nums">
+              <span className="text-[10px] font-mono text-slate-400 light:text-slate-600 tracking-wider tabular-nums">
                 {DEFAULT_POOL.label} · 6★ 2% · 51 抽起递增 · 99 抽必出
               </span>
             </div>
           </div>
           <div className="relative z-10 flex flex-wrap items-center gap-2.5 text-xs font-mono tabular-nums">
             {isTest && (
-              <span className="text-[9px] font-black text-rose-300 bg-rose-950/70 border border-rose-500/60 px-1.5 py-0.5">
+              <span className="text-[9px] font-black text-rose-300 bg-rose-950/70 border border-rose-500/60 light:text-rose-700 light:bg-rose-50 light:border-rose-300 px-1.5 py-0.5">
                 TEST
               </span>
             )}
-            <span className="text-slate-400">
-              账户 <strong className="text-slate-200">{accountName}</strong> · 已收录 {ownedSpeciesCount}/{DEMO_CARDS.length}
+            <span className="text-slate-400 light:text-slate-600">
+              账户 <strong className="text-slate-200 light:text-slate-900">{accountName}</strong> · 已收录 {ownedSpeciesCount}/{DEMO_CARDS.length}
             </span>
-            <span className="inline-flex items-center gap-1.5 text-amber-300 font-bold">
+            <span className="inline-flex items-center gap-1.5 text-amber-300 light:text-amber-700 font-bold">
               <OrundumIcon size="sm" />
               <span>合成玉 {balance}</span>
             </span>
@@ -255,11 +258,11 @@ export function RecruitmentView({ onBack, onOpenDeckEditor }: RecruitmentViewPro
         </div>
 
         {/* Body */}
-        <div className="p-4 sm:p-5 space-y-4 bg-gradient-to-b from-[#1b2025] to-[#14181c]">
+        <div className="p-4 sm:p-5 space-y-4 bg-gradient-to-b from-[#1b2025] to-[#14181c] light:from-slate-50 light:to-white">
           {notice && (
-            <div className="px-3 py-2 bg-rose-950/70 border border-rose-500/60 text-rose-200 text-xs flex items-center justify-between">
+            <div className="px-3 py-2 bg-rose-950/70 border border-rose-500/60 text-rose-200 light:bg-rose-50 light:border-rose-300 light:text-rose-700 text-xs flex items-center justify-between">
               <span>⚠️ {notice}</span>
-              <button type="button" onClick={() => setNotice(null)} className="text-rose-400 hover:text-white ml-2 cursor-pointer">
+              <button type="button" onClick={() => setNotice(null)} className="text-rose-400 hover:text-white light:text-rose-600 light:hover:text-rose-900 ml-2 cursor-pointer">
                 ✕
               </button>
             </div>
@@ -268,18 +271,18 @@ export function RecruitmentView({ onBack, onOpenDeckEditor }: RecruitmentViewPro
           {/* Pity Progress & Actions */}
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex-1 min-w-[220px]">
-              <div className="text-[11px] font-mono text-slate-300 mb-1 tabular-nums">
+              <div className="text-[11px] font-mono text-slate-300 light:text-slate-700 mb-1 tabular-nums">
                 6★ 保底进度：{since6Star}/{DEFAULT_POOL.pity.hardPityAt}
                 {since6Star >= DEFAULT_POOL.pity.softPityFrom ? ' · 概率提升中' : ''}
                 {since6Star > 0 ? ` · 距必出还剩 ${DEFAULT_POOL.pity.hardPityAt - since6Star} 抽` : ''}
               </div>
-              <div className="relative h-2 bg-[#0d1117] border border-[#2b353e] overflow-hidden">
-                <div className="h-full bg-gradient-to-r from-amber-700 to-amber-400 transition-all" style={{ width: `${pityPercent}%` }} />
+              <div className="relative h-2 bg-[#0d1117] border border-[#2b353e] light:bg-slate-200 light:border-slate-300 overflow-hidden">
+                <div className="h-full bg-gradient-to-r from-amber-700 to-amber-400 light:from-amber-600 light:to-amber-500 transition-all" style={{ width: `${pityPercent}%` }} />
                 {!prefersReducedMotion && (
                   <div className="absolute inset-y-0 w-1/4 bg-gradient-to-r from-transparent via-white/60 to-transparent gacha-progress-shine pointer-events-none" />
                 )}
               </div>
-              <div className="text-[10px] font-mono text-slate-500 mt-1 tabular-nums">
+              <div className="text-[10px] font-mono text-slate-500 light:text-slate-600 mt-1 tabular-nums">
                 重复转化返还：4★ +{economy.conversion['4']} · 5★ +{economy.conversion['5']} · 6★ +{economy.conversion['6']}（持有满 2 张后自动触发）
               </div>
             </div>
@@ -319,7 +322,7 @@ export function RecruitmentView({ onBack, onOpenDeckEditor }: RecruitmentViewPro
           {pending && (
             <div className="space-y-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-[11px] font-mono text-slate-400 tabular-nums">
+                <span className="text-[11px] font-mono text-slate-400 light:text-slate-600 tabular-nums">
                   寻访结果（seed {pending.seed} · 点击任意干员可查看完整档案）
                 </span>
                 {!allRevealed ? (
@@ -331,7 +334,7 @@ export function RecruitmentView({ onBack, onOpenDeckEditor }: RecruitmentViewPro
                     跳过动画 ▶▶
                   </Button>
                 ) : (
-                  <span className="text-[11px] font-mono font-bold text-amber-300 tabular-nums">
+                  <span className="text-[11px] font-mono font-bold text-amber-300 light:text-amber-700 tabular-nums">
                     {conversionTotal > 0 ? `重复转化 ×${pending.outcome.conversions.length}：+${conversionTotal} 合成玉` : '全部干员已加入库存'}
                   </span>
                 )}
@@ -351,7 +354,7 @@ export function RecruitmentView({ onBack, onOpenDeckEditor }: RecruitmentViewPro
                   ) : (
                     <div
                       key={`pending-${index}`}
-                      className="min-h-[178px] bg-[#0d1117] border border-[#2b353e] flex items-center justify-center text-slate-600 text-xl font-mono cursor-pointer"
+                      className="min-h-[178px] bg-[#0d1117] border border-[#2b353e] light:bg-slate-100 light:border-slate-300 flex items-center justify-center text-slate-600 light:text-slate-400 text-xl font-mono cursor-pointer"
                     >
                       ✦
                     </div>
@@ -362,8 +365,8 @@ export function RecruitmentView({ onBack, onOpenDeckEditor }: RecruitmentViewPro
                 <div
                   className={`animate-fade-in px-3 py-1.5 border text-center font-black tracking-widest text-sm ${
                     maxResultRarity >= 6
-                      ? 'bg-gradient-to-r from-amber-950/80 via-amber-500/25 to-amber-950/80 border-amber-400 text-amber-300 shadow-[0_0_14px_rgba(245,185,66,0.4)]'
-                      : 'bg-gradient-to-r from-fuchsia-950/70 via-fuchsia-500/20 to-fuchsia-950/70 border-fuchsia-400/80 text-fuchsia-200'
+                      ? 'bg-gradient-to-r from-amber-950/80 via-amber-500/25 to-amber-950/80 border-amber-400 text-amber-300 light:from-amber-50 light:via-amber-100 light:to-amber-50 light:border-amber-500 light:text-amber-800 shadow-[0_0_14px_rgba(245,185,66,0.4)]'
+                      : 'bg-gradient-to-r from-fuchsia-950/70 via-fuchsia-500/20 to-fuchsia-950/70 border-fuchsia-400/80 text-fuchsia-200 light:from-fuchsia-50 light:via-fuchsia-100 light:to-fuchsia-50 light:border-fuchsia-400 light:text-fuchsia-800'
                   }`}
                 >
                   {maxResultRarity >= 6 ? '★★★★★★ 六星干员，加入作战！' : '★★★★★ 五星干员，加入作战！'}
@@ -373,12 +376,12 @@ export function RecruitmentView({ onBack, onOpenDeckEditor }: RecruitmentViewPro
           )}
 
           {!pending && (
-            <div className="relative overflow-hidden border border-[#3a4654] bg-[#0e1319] min-h-[170px] sm:min-h-[196px] flex flex-col justify-end p-4 sm:p-6 shadow-inner">
+            <div className="relative overflow-hidden border border-[#3a4654] bg-[#0e1319] light:border-slate-300 light:bg-slate-100 min-h-[170px] sm:min-h-[196px] flex flex-col justify-end p-4 sm:p-6 shadow-inner">
               <img
                 src={headhuntingBannerArt}
                 alt="罗德岛标准寻访卡池"
                 referrerPolicy="no-referrer"
-                className="absolute inset-0 w-full h-full object-cover opacity-85"
+                className="absolute inset-0 w-full h-full object-cover opacity-85 light:opacity-55"
                 style={{
                   maskImage: 'linear-gradient(95deg, rgba(0,0,0,0.08) 4%, rgba(0,0,0,0.62) 45%, rgba(0,0,0,1) 82%)',
                   WebkitMaskImage: 'linear-gradient(95deg, rgba(0,0,0,0.08) 4%, rgba(0,0,0,0.62) 45%, rgba(0,0,0,1) 82%)',
@@ -388,18 +391,19 @@ export function RecruitmentView({ onBack, onOpenDeckEditor }: RecruitmentViewPro
                 aria-hidden="true"
                 className="absolute inset-0"
                 style={{
-                  background:
-                    'linear-gradient(90deg, rgba(11,15,20,0.94) 0%, rgba(11,15,20,0.72) 50%, rgba(11,15,20,0.34) 100%)',
+                  background: isLight
+                    ? 'linear-gradient(90deg, rgba(255,255,255,0.95) 0%, rgba(248,250,252,0.78) 50%, rgba(248,250,252,0.28) 100%)'
+                    : 'linear-gradient(90deg, rgba(11,15,20,0.94) 0%, rgba(11,15,20,0.72) 50%, rgba(11,15,20,0.34) 100%)',
                 }}
               />
               <div className="relative z-10 max-w-lg space-y-1.5">
-                <div className="text-[10px] font-mono font-bold tracking-widest text-amber-300 uppercase">
+                <div className="text-[10px] font-mono font-bold tracking-widest text-amber-300 light:text-amber-700 uppercase">
                   STANDARD HEADHUNTING · {DEFAULT_POOL.label}
                 </div>
-                <div className="text-base sm:text-lg font-black text-white tracking-wide">
+                <div className="text-base sm:text-lg font-black text-white light:text-slate-900 tracking-wide">
                   消耗合成玉寻访干员，收录后即可用于卡组构筑
                 </div>
-                <div className="text-[11px] font-mono text-slate-300 leading-relaxed">
+                <div className="text-[11px] font-mono text-slate-300 light:text-slate-700 leading-relaxed">
                   新干员收录进库存（同名上限 2 张）· 重复干员自动转化为合成玉 · 完成对局（胜 +{economy.battleRewards.win} / 负 +{economy.battleRewards.lose}）补充合成玉
                 </div>
               </div>
@@ -408,7 +412,7 @@ export function RecruitmentView({ onBack, onOpenDeckEditor }: RecruitmentViewPro
         </div>
 
         {/* History Footer */}
-        <div className="px-4 sm:px-5 py-3 bg-[#121518] border-t border-[#313b43] text-[10px] font-mono text-slate-400 space-y-1">
+        <div className="px-4 sm:px-5 py-3 bg-[#121518] border-t border-[#313b43] light:bg-slate-50 light:border-slate-200 text-[10px] font-mono text-slate-400 light:text-slate-600 space-y-1">
           <div className="flex items-center justify-between">
             <span className="tracking-wider tabular-nums">最近寻访记录（{collection.pullHistory.length}/200）</span>
             <Button variant="ghost" size="sm" onClick={onBack}>
@@ -416,16 +420,16 @@ export function RecruitmentView({ onBack, onOpenDeckEditor }: RecruitmentViewPro
             </Button>
           </div>
           {collection.pullHistory.length === 0 ? (
-            <div className="text-slate-600">暂无寻访记录</div>
+            <div className="text-slate-600 light:text-slate-400">暂无寻访记录</div>
           ) : (
             collection.pullHistory.slice(0, 5).map((record) => {
               const sixStars = record.results.filter((cardId) => CARD_BY_ID.get(cardId)?.rarity === 6);
               return (
-                <div key={record.id} className="flex flex-wrap items-center justify-between gap-2 text-slate-500 tabular-nums">
+                <div key={record.id} className="flex flex-wrap items-center justify-between gap-2 text-slate-500 light:text-slate-600 tabular-nums">
                   <span>
                     {new Date(record.ts).toLocaleTimeString('zh-CN', { hour12: false })} · {record.count === 10 ? '十连' : '单抽'}
                     {sixStars.length > 0 ? (
-                      <span className="text-amber-300 font-bold"> · 6★ {sixStars.map((cardId) => CARD_BY_ID.get(cardId)?.card_name_zh ?? cardId).join('/')}</span>
+                      <span className="text-amber-300 light:text-amber-700 font-bold"> · 6★ {sixStars.map((cardId) => CARD_BY_ID.get(cardId)?.card_name_zh ?? cardId).join('/')}</span>
                     ) : (
                       ' · 无 6★'
                     )}
@@ -470,9 +474,9 @@ export function RecruitmentView({ onBack, onOpenDeckEditor }: RecruitmentViewPro
                   className="max-w-[220px] min-h-[260px]"
                 />
               </div>
-              <div className="flex items-center justify-between text-[11px] font-mono text-slate-300">
+              <div className="flex items-center justify-between text-[11px] font-mono text-slate-300 light:text-slate-700">
                 <Badge variant="class" value={p.profession}>{CLASS_LABEL[p.profession] ?? p.profession}</Badge>
-                <span className="text-emerald-300 font-bold">当前库存：{ownedCount} / 2</span>
+                <span className="text-emerald-300 light:text-emerald-700 font-bold">当前库存：{ownedCount} / 2</span>
               </div>
             </div>
           );

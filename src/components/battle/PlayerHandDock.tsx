@@ -8,6 +8,7 @@ import { PixelAvatar } from '../avatar/PixelAvatar';
 import type { HoveredCardPreview } from './CardPreviewPopover';
 import { getPendingChoicePromptText } from './tacticalSelectors';
 import titaniumHudSurface from '../../assets/images/titanium_hud_surface_1795070730280.jpg';
+import { useAppSettings } from '../../data/app-settings';
 
 interface PlayerHandDockProps {
   readonly state: GameState;
@@ -88,6 +89,8 @@ export function PlayerHandDock({
   onEndActionPhase,
   footerExtra,
 }: PlayerHandDockProps) {
+  const { uiTheme } = useAppSettings();
+  const isLight = uiTheme === 'light';
   const playerAlly = state.players[bottomPlayer];
   const isAllyTurn = actor === bottomPlayer;
   const canEndTurn =
@@ -118,7 +121,7 @@ export function PlayerHandDock({
       <section
         data-testid="player-hand-dock"
         onClick={(e) => e.stopPropagation()}
-        className="relative overflow-hidden w-[228px] sm:w-[254px] h-full min-h-0 bg-[#0e131b] border-l border-[#263244] shrink-0 flex flex-col z-20 shadow-[-8px_0_24px_rgba(0,0,0,0.45)]"
+        className="relative overflow-hidden w-[228px] sm:w-[254px] h-full min-h-0 bg-[#0e131b] border-l border-[#263244] light:bg-[#f4f7fa] light:border-slate-300 shrink-0 flex flex-col z-20 shadow-[-8px_0_24px_rgba(0,0,0,0.45)] light:shadow-[-8px_0_24px_rgba(15,23,42,0.08)]"
       >
         <ScenicBannerLayer scene="rhodes-command" fade="right" opacityClassName="opacity-24" />
         <img
@@ -126,20 +129,20 @@ export function PlayerHandDock({
           alt=""
           aria-hidden="true"
           referrerPolicy="no-referrer"
-          className="pointer-events-none select-none absolute inset-0 w-full h-full object-cover opacity-[0.2]"
+          className={`pointer-events-none select-none absolute inset-0 w-full h-full object-cover ${isLight ? 'opacity-[0.05] invert' : 'opacity-[0.2]'}`}
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute top-0 left-0 bottom-0 w-[1.5px] bg-gradient-to-b from-cyan-300/75 via-sky-400/45 to-amber-400/55 z-20"
+          className="pointer-events-none absolute top-0 left-0 bottom-0 w-[1.5px] bg-gradient-to-b from-cyan-300/75 via-sky-400/45 to-amber-400/55 light:from-sky-500/70 light:via-sky-400/40 light:to-amber-500/60 z-20"
         />
         {/* 侧栏顶部：我方 HP + DP + 结束行动 */}
         <div
-          className={`relative z-10 p-2 bg-[#111824]/92 border-b space-y-1.5 shrink-0 transition-colors ${
+          className={`relative z-10 p-2 bg-[#111824]/92 light:bg-white/95 border-b space-y-1.5 shrink-0 transition-colors ${
             allyHit
-              ? `border-rose-400 bg-rose-950/30 ${disableMotion ? '' : 'anim-base-hit'}`
+              ? `border-rose-400 bg-rose-950/30 light:border-rose-500 light:bg-rose-50 ${disableMotion ? '' : 'anim-base-hit'}`
               : isAllyTurn
-                ? 'border-sky-500/45'
-                : 'border-[#212b3a]'
+                ? 'border-sky-500/45 light:border-sky-400'
+                : 'border-[#212b3a] light:border-slate-300'
           }`}
         >
           <div className="flex items-center justify-between gap-1.5">
@@ -147,31 +150,31 @@ export function PlayerHandDock({
               {!isHotseat && allyAvatarId && (
                 <PixelAvatar avatarId={allyAvatarId} size="xs" tone="cyan" />
               )}
-              <span className="px-1 py-0.2 bg-sky-500 text-slate-950 font-black text-[10px] tracking-wider uppercase shrink-0">
+              <span className="px-1 py-0.2 bg-sky-500 text-slate-950 light:bg-sky-600 light:text-white font-black text-[10px] tracking-wider uppercase shrink-0">
                 {isHotseat ? (bottomPlayer === 'player_a' ? 'A方' : 'B方') : '我方'}
               </span>
-              <span className="text-[10px] text-sky-400 font-bold">HP</span>
-              <strong className={`text-sm font-black leading-none ${allyHit ? 'text-rose-300' : 'text-sky-300'}`}>
+              <span className="text-[10px] text-sky-400 light:text-sky-700 font-bold">HP</span>
+              <strong className={`text-sm font-black leading-none ${allyHit ? 'text-rose-300 light:text-rose-700' : 'text-sky-300 light:text-sky-700'}`}>
                 {playerAlly.base_points}
               </strong>
               <span className="text-[9px] text-slate-500">/{BASE_HP_MAX}</span>
               {allyHit && !disableMotion && (
                 <span
                   aria-hidden="true"
-                  className="absolute -bottom-4 left-2 px-1 py-0.2 bg-rose-950/95 border border-rose-400 text-rose-200 font-mono font-black text-[10px] pointer-events-none z-50 anim-float-number"
+                  className="absolute -bottom-4 left-2 px-1 py-0.2 bg-rose-950/95 border border-rose-400 text-rose-200 light:bg-rose-50 light:border-rose-500 light:text-rose-700 font-mono font-black text-[10px] pointer-events-none z-50 anim-float-number"
                 >
                   -{allyBaseDamageDelta}
                 </span>
               )}
             </div>
 
-            <div className="flex items-center gap-1 text-[10px] font-mono tabular-nums text-slate-400">
+            <div className="flex items-center gap-1 text-[10px] font-mono tabular-nums text-slate-400 light:text-slate-600">
               <span>
-                手<strong className="text-slate-100">{playerAlly.hand.length}</strong>
+                手<strong className="text-slate-100 light:text-slate-900">{playerAlly.hand.length}</strong>
               </span>
               <span>·</span>
               <span>
-                库<strong className="text-slate-100">{playerAlly.deck.length}</strong>
+                库<strong className="text-slate-100 light:text-slate-900">{playerAlly.deck.length}</strong>
               </span>
             </div>
           </div>
@@ -192,9 +195,9 @@ export function PlayerHandDock({
             title={`当前可用 ${playerAlly.cost} CP，本回合上限 ${turnCpCap} CP，回合结束清零`}
           >
             <div className="flex items-baseline gap-0.5">
-              <span className="text-[10px] text-amber-400 font-bold">CP</span>
-              <strong className="text-sm font-black text-amber-300 leading-none">{playerAlly.cost}</strong>
-              <span className="text-[9px] text-amber-500/75">/{turnCpCap}</span>
+              <span className="text-[10px] text-amber-400 light:text-amber-700 font-bold">CP</span>
+              <strong className="text-sm font-black text-amber-300 light:text-amber-700 leading-none">{playerAlly.cost}</strong>
+              <span className="text-[9px] text-amber-500/75 light:text-amber-600">/{turnCpCap}</span>
             </div>
             <div className="flex items-center gap-[2px] flex-1 justify-end" aria-hidden="true">
               {Array.from({ length: CP_CAP_GAUGE }, (_, idx) => {
@@ -205,10 +208,10 @@ export function PlayerHandDock({
                     key={idx}
                     className={`w-1.5 h-2.5 transition-colors ${
                       active
-                        ? 'bg-[#e5a52b] shadow-[0_0_4px_rgba(229,165,43,0.45)]'
+                        ? 'bg-[#e5a52b] light:bg-amber-500 shadow-[0_0_4px_rgba(229,165,43,0.45)]'
                         : withinCap
-                          ? 'bg-[#1f2836] border border-[#3a4a63]'
-                          : 'bg-[#131820] border border-[#222b3a] opacity-40'
+                          ? 'bg-[#1f2836] border border-[#3a4a63] light:bg-slate-200 light:border-slate-300'
+                          : 'bg-[#131820] border border-[#222b3a] light:bg-slate-100 light:border-slate-200 opacity-40'
                     }`}
                   />
                 );
@@ -227,7 +230,7 @@ export function PlayerHandDock({
             className={`w-full text-xs min-h-[34px] font-bold whitespace-nowrap transition-all ${
               canEndTurn
                 ? 'ring-1 ring-amber-400/50 shadow-[0_0_12px_rgba(229,165,43,0.35)]'
-                : 'opacity-45 border border-slate-700/70'
+                : 'opacity-45 border border-slate-700/70 light:opacity-60 light:border-slate-300'
             }`}
           >
             结束行动 ▶
@@ -238,14 +241,14 @@ export function PlayerHandDock({
         {hasPending && resolvedPendingPrompt ? (
           <div
             data-testid="hand-dock-pending-prompt"
-            className="relative z-10 px-2 py-1.5 bg-cyan-950/65 border-b border-cyan-400/55 flex items-center gap-1.5 text-[11px] text-cyan-200 font-semibold shrink-0"
+            className="relative z-10 px-2 py-1.5 bg-cyan-950/65 border-b border-cyan-400/55 text-cyan-200 light:bg-sky-50 light:border-sky-400 light:text-sky-900 flex items-center gap-1.5 text-[11px] font-semibold shrink-0"
           >
-            <span className="w-1.5 h-3.5 bg-cyan-400 shrink-0" />
+            <span className="w-1.5 h-3.5 bg-cyan-400 light:bg-sky-600 shrink-0" />
             <span className="leading-snug">{resolvedPendingPrompt}</span>
           </div>
         ) : (
           selectionPrompt && (
-            <div className="relative z-10 px-2 py-1.5 bg-[#16202e]/95 border-b border-[#29384d] flex flex-col gap-1 text-[11px] text-amber-300 shrink-0">
+            <div className="relative z-10 px-2 py-1.5 bg-[#16202e]/95 border-b border-[#29384d] text-amber-300 light:bg-slate-100 light:border-slate-300 light:text-slate-900 flex flex-col gap-1 text-[11px] shrink-0">
               {selectionPrompt}
             </div>
           )
@@ -322,7 +325,7 @@ export function PlayerHandDock({
     <section
       data-testid="player-hand-dock"
       onClick={(e) => e.stopPropagation()}
-      className="relative overflow-hidden bg-[#0e131b] border-t border-[#263244] shrink-0 flex flex-col pb-safe z-20 shadow-[0_-8px_24px_rgba(0,0,0,0.45)]"
+      className="relative overflow-hidden bg-[#0e131b] border-t border-[#263244] light:bg-[#f4f7fa] light:border-slate-300 shrink-0 flex flex-col pb-safe z-20 shadow-[0_-8px_24px_rgba(0,0,0,0.45)] light:shadow-[0_-8px_24px_rgba(15,23,42,0.08)]"
     >
       <ScenicBannerLayer scene="rhodes-command" fade="right" opacityClassName="opacity-24" />
       <img
@@ -330,31 +333,31 @@ export function PlayerHandDock({
         alt=""
         aria-hidden="true"
         referrerPolicy="no-referrer"
-        className="pointer-events-none select-none absolute inset-0 w-full h-full object-cover opacity-[0.2]"
+        className={`pointer-events-none select-none absolute inset-0 w-full h-full object-cover ${isLight ? 'opacity-[0.05] invert' : 'opacity-[0.2]'}`}
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute top-0 inset-x-0 h-[1.5px] bg-gradient-to-r from-cyan-400/20 via-cyan-300/70 to-amber-400/50 z-20"
+        className="pointer-events-none absolute top-0 inset-x-0 h-[1.5px] bg-gradient-to-r from-cyan-400/20 via-cyan-300/70 to-amber-400/50 light:from-sky-500/20 light:via-sky-500/70 light:to-amber-500/60 z-20"
       />
       {/* 0. 固定高度的整合式战术引导/选中指令条（彻底杜绝悬停或选中时棋盘上下跳动） */}
       <div
         className={`relative z-10 min-h-[34px] px-2 sm:px-3.5 py-1 border-b flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-2 text-xs transition-colors ${
           hasPending && resolvedPendingPrompt
-            ? 'bg-cyan-950/60 border-cyan-400/55 text-cyan-200'
-            : 'bg-[#131b27]/95 border-[#253245]'
+            ? 'bg-cyan-950/60 border-cyan-400/55 text-cyan-200 light:bg-sky-50 light:border-sky-400 light:text-sky-900'
+            : 'bg-[#131b27]/95 border-[#253245] light:bg-slate-100 light:border-slate-300 light:text-slate-900'
         }`}
       >
         {hasPending && resolvedPendingPrompt ? (
           <div
             data-testid="hand-dock-pending-prompt"
-            className="flex items-center gap-2 w-full text-[11px] sm:text-xs font-semibold text-cyan-200 min-w-0"
+            className="flex items-center gap-2 w-full text-[11px] sm:text-xs font-semibold text-cyan-200 light:text-sky-900 min-w-0"
           >
-            <span className="w-1.5 h-3.5 bg-cyan-400 shrink-0" />
+            <span className="w-1.5 h-3.5 bg-cyan-400 light:bg-sky-600 shrink-0" />
             <span className="truncate">{resolvedPendingPrompt}</span>
           </div>
         ) : (
           selectionPrompt ?? (
-            <div className="flex items-center justify-between gap-2 w-full text-[11px] text-slate-400 min-w-0">
+            <div className="flex items-center justify-between gap-2 w-full text-[11px] text-slate-400 light:text-slate-600 min-w-0">
               <span className="truncate">
                 {idlePrompt ??
                   (canInteractHand
@@ -372,12 +375,12 @@ export function PlayerHandDock({
 
       {/* 1. 己方指挥核心条：自适应单行紧凑分区（360px 窄屏绝不挤压换行） */}
       <div
-        className={`relative z-10 flex items-center justify-between gap-1.5 sm:gap-2.5 px-2 sm:px-4 py-1 sm:py-1.5 bg-[#111824]/92 border-b transition-colors ${
+        className={`relative z-10 flex items-center justify-between gap-1.5 sm:gap-2.5 px-2 sm:px-4 py-1 sm:py-1.5 bg-[#111824]/92 light:bg-white/95 border-b transition-colors ${
           allyHit
-            ? `border-rose-400 bg-rose-950/30 ${disableMotion ? '' : 'anim-base-hit'}`
+            ? `border-rose-400 bg-rose-950/30 light:border-rose-500 light:bg-rose-50 ${disableMotion ? '' : 'anim-base-hit'}`
             : isAllyTurn
-              ? 'border-sky-500/45'
-              : 'border-[#212b3a]'
+              ? 'border-sky-500/45 light:border-sky-400'
+              : 'border-[#212b3a] light:border-slate-300'
         }`}
       >
         {/* 左侧：我方基地 HP 区块 + DP 10格能量条 */}
@@ -387,7 +390,7 @@ export function PlayerHandDock({
             {!isHotseat && allyAvatarId && (
               <PixelAvatar avatarId={allyAvatarId} size="sm" tone="cyan" className="hidden sm:inline-flex" />
             )}
-            <span className="px-1 sm:px-1.5 py-0.5 bg-sky-500 text-slate-950 font-black text-[10px] sm:text-xs tracking-wider uppercase shrink-0 whitespace-nowrap">
+            <span className="px-1 sm:px-1.5 py-0.5 bg-sky-500 text-slate-950 light:bg-sky-600 light:text-white font-black text-[10px] sm:text-xs tracking-wider uppercase shrink-0 whitespace-nowrap">
               {isHotseat ? (
                 <>
                   <span className="hidden sm:inline">
@@ -405,10 +408,10 @@ export function PlayerHandDock({
 
             <div className="relative flex items-center gap-1 sm:gap-1.5 font-mono tabular-nums">
               <div className="flex items-baseline gap-0.5 sm:gap-1">
-                <span className="text-[9px] sm:text-[10px] text-sky-400 font-bold">HP</span>
+                <span className="text-[9px] sm:text-[10px] text-sky-400 light:text-sky-700 font-bold">HP</span>
                 <strong
                   className={`text-sm sm:text-2xl font-black leading-none ${
-                    allyHit ? 'text-rose-300' : 'text-sky-300'
+                    allyHit ? 'text-rose-300 light:text-rose-700' : 'text-sky-300 light:text-sky-700'
                   }`}
                 >
                   {playerAlly.base_points}
@@ -426,7 +429,7 @@ export function PlayerHandDock({
               {allyHit && !disableMotion && (
                 <span
                   aria-hidden="true"
-                  className="absolute -top-4 left-2 px-1 py-0.2 bg-rose-950/95 border border-rose-400 text-rose-200 font-mono font-black text-[10px] pointer-events-none z-50 anim-float-number"
+                  className="absolute -top-4 left-2 px-1 py-0.2 bg-rose-950/95 border border-rose-400 text-rose-200 light:bg-rose-50 light:border-rose-500 light:text-rose-700 font-mono font-black text-[10px] pointer-events-none z-50 anim-float-number"
                 >
                   -{allyBaseDamageDelta}
                 </span>
@@ -434,7 +437,7 @@ export function PlayerHandDock({
             </div>
           </div>
 
-          <span className="h-3.5 sm:h-4 w-px bg-[#293548] shrink-0" aria-hidden="true" />
+          <span className="h-3.5 sm:h-4 w-px bg-[#293548] light:bg-slate-300 shrink-0" aria-hidden="true" />
 
           {/* 战术费用 CP 与本回合上限 */}
           <div
@@ -443,11 +446,11 @@ export function PlayerHandDock({
             title={`当前可用 ${playerAlly.cost} CP，本回合上限 ${turnCpCap} CP，回合结束清零`}
           >
             <div className="flex items-baseline gap-0.5 sm:gap-1">
-              <span className="text-[9px] sm:text-[10px] text-amber-400 font-bold">CP</span>
-              <strong className="text-sm sm:text-lg font-black text-amber-300 leading-none">
+              <span className="text-[9px] sm:text-[10px] text-amber-400 light:text-amber-700 font-bold">CP</span>
+              <strong className="text-sm sm:text-lg font-black text-amber-300 light:text-amber-700 leading-none">
                 {playerAlly.cost}
               </strong>
-              <span className="text-[9px] sm:text-[10px] text-amber-500/75">/{turnCpCap}</span>
+              <span className="text-[9px] sm:text-[10px] text-amber-500/75 light:text-amber-600">/{turnCpCap}</span>
             </div>
 
             <div className="flex items-center gap-[1.5px] sm:gap-0.5" aria-hidden="true">
@@ -459,17 +462,17 @@ export function PlayerHandDock({
                     key={idx}
                     className={`w-[3px] sm:w-1.5 md:w-2 h-2.5 sm:h-3 transition-colors ${
                       active
-                        ? 'bg-[#e5a52b] shadow-[0_0_4px_rgba(229,165,43,0.45)]'
+                        ? 'bg-[#e5a52b] light:bg-amber-500 shadow-[0_0_4px_rgba(229,165,43,0.45)]'
                         : withinCap
-                          ? 'bg-[#1f2836] border border-[#3a4a63]'
-                          : 'bg-[#131820] border border-[#222b3a] opacity-40'
+                          ? 'bg-[#1f2836] border border-[#3a4a63] light:bg-slate-200 light:border-slate-300'
+                          : 'bg-[#131820] border border-[#222b3a] light:bg-slate-100 light:border-slate-200 opacity-40'
                     }`}
                   />
                 );
               })}
             </div>
             {playerAlly.next_deploy_discounts.length > 0 && (
-              <span className="hidden sm:inline text-[10px] px-1.5 py-0.2 bg-emerald-950/80 border border-emerald-500/50 text-emerald-300 whitespace-nowrap">
+              <span className="hidden sm:inline text-[10px] px-1.5 py-0.2 bg-emerald-950/80 border border-emerald-500/50 text-emerald-300 light:bg-emerald-50 light:border-emerald-400 light:text-emerald-800 whitespace-nowrap">
                 {`下次部署 -${playerAlly.next_deploy_discounts.reduce((s, d) => s + d.amount, 0)} CP`}
               </span>
             )}
@@ -478,17 +481,17 @@ export function PlayerHandDock({
 
         {/* 右侧：手牌/牌库计数 + 唯一主操作按钮「结束行动」 */}
         <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
-          <div className="flex items-center gap-1 sm:gap-2 text-[10px] sm:text-[11px] font-mono tabular-nums text-slate-400 whitespace-nowrap">
+          <div className="flex items-center gap-1 sm:gap-2 text-[10px] sm:text-[11px] font-mono tabular-nums text-slate-400 light:text-slate-600 whitespace-nowrap">
             <span>
               <span className="hidden sm:inline">手牌 </span>
               <span className="sm:hidden">手</span>
-              <strong className="text-slate-100">{playerAlly.hand.length}</strong>
+              <strong className="text-slate-100 light:text-slate-900">{playerAlly.hand.length}</strong>
             </span>
             <span>·</span>
             <span>
               <span className="hidden sm:inline">牌库 </span>
               <span className="sm:hidden">库</span>
-              <strong className="text-slate-100">{playerAlly.deck.length}</strong>
+              <strong className="text-slate-100 light:text-slate-900">{playerAlly.deck.length}</strong>
             </span>
           </div>
 
@@ -503,7 +506,7 @@ export function PlayerHandDock({
             className={`text-[11px] sm:text-xs px-2 sm:px-4 min-h-[32px] sm:min-h-[38px] font-bold whitespace-nowrap transition-all shrink-0 ${
               canEndTurn
                 ? 'ring-1 ring-amber-400/50 shadow-[0_0_12px_rgba(229,165,43,0.35)]'
-                : 'opacity-45 border border-slate-700/70'
+                : 'opacity-45 border border-slate-700/70 light:opacity-60 light:border-slate-300'
             }`}
           >
             结束行动 ▶

@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { SCENIC_SCENES, type ScenicSceneId } from '../ui/ScenicBackdrop';
+import { useAppSettings } from '../../data/app-settings';
 
 interface DynamicBattlefieldBackdropProps {
   /** Arknights 主题战场底图 URL（已静态导入或相对路径资源） */
@@ -133,7 +134,19 @@ function createParticles(width: number, height: number): AmbientParticle[] {
   return particles;
 }
 
-function particleRgb(tone: AmbientParticle['tone']): string {
+function particleRgb(tone: AmbientParticle['tone'], isLight: boolean): string {
+  if (isLight) {
+    switch (tone) {
+      case 'amber':
+        return '217, 119, 6';
+      case 'cyan':
+        return '2, 132, 199';
+      case 'frost':
+        return '14, 165, 233';
+      case 'slate':
+        return '71, 85, 105';
+    }
+  }
   switch (tone) {
     case 'amber':
       return '245, 178, 52';
@@ -149,7 +162,7 @@ function particleRgb(tone: AmbientParticle['tone']): string {
 /**
  * BattleView 商业级动态 Arknights 战场氛围背景层：
  * 1. 底层 Arknights 装甲战场底图配合 CSS 合成层轻微缓动呼吸（anim-arena-drift）
- * 2. 反向缓慢漂移的罗德岛塔形暗纹（anim-emblem-drift）与基座对比度压暗遮罩
+ * 2. 反向缓慢漂移的罗德岛塔形暗纹（anim-emblem-drift）与基座对比度压暗/提亮遮罩
  * 3. 双层径向渐变（Radial Gradient）聚光灯照明遮罩，通过 CSS 动画缓慢漂移（anim-spotlight-drift）
  * 4. CSS 动画天气遮罩层（anim-weather-haze / anim-weather-shimmer）：轻微模糊滤镜随时间摆动，模拟烟雾与热浪扭曲
  * 5. Canvas 多样化战场粒子系统：漂浮雪花、掉落碎屑、上浮源石余烬与 Arknights 光影散景颗粒
@@ -159,6 +172,8 @@ export function DynamicBattlefieldBackdrop({
   scenicScene = 'rhodes-exterior',
   disableMotion = false,
 }: DynamicBattlefieldBackdropProps) {
+  const { uiTheme } = useAppSettings();
+  const isLight = uiTheme === 'light';
   const scenicMeta = SCENIC_SCENES[scenicScene];
   const scenicMask =
     'linear-gradient(212deg, rgba(0,0,0,0.96) 0%, rgba(0,0,0,0.52) 44%, rgba(0,0,0,0.08) 78%, rgba(0,0,0,0) 100%)';
@@ -208,7 +223,7 @@ export function DynamicBattlefieldBackdrop({
       const gridShiftY = motionOff ? 0 : (elapsedSec * 3.5) % 96;
       ctx.save();
 
-      ctx.strokeStyle = 'rgba(148, 163, 184, 0.022)';
+      ctx.strokeStyle = isLight ? 'rgba(15, 23, 42, 0.025)' : 'rgba(148, 163, 184, 0.022)';
       ctx.lineWidth = 1;
       for (let fx = -12 + (gridShiftX % 12); fx < width + 12; fx += 12) {
         ctx.beginPath();
@@ -223,7 +238,7 @@ export function DynamicBattlefieldBackdrop({
         ctx.stroke();
       }
 
-      ctx.strokeStyle = 'rgba(148, 163, 184, 0.048)';
+      ctx.strokeStyle = isLight ? 'rgba(15, 23, 42, 0.055)' : 'rgba(148, 163, 184, 0.048)';
       ctx.lineWidth = 1;
       for (let sx = -48 + (gridShiftX % 48); sx < width + 48; sx += 48) {
         ctx.beginPath();
@@ -238,7 +253,7 @@ export function DynamicBattlefieldBackdrop({
         ctx.stroke();
       }
 
-      ctx.strokeStyle = 'rgba(148, 163, 184, 0.095)';
+      ctx.strokeStyle = isLight ? 'rgba(15, 23, 42, 0.095)' : 'rgba(148, 163, 184, 0.095)';
       ctx.lineWidth = 1;
       for (let gx = -96 + gridShiftX; gx < width + 96; gx += 96) {
         ctx.beginPath();
@@ -254,7 +269,7 @@ export function DynamicBattlefieldBackdrop({
       }
 
       // 网格交点精密 '+' 测绘刻度
-      ctx.strokeStyle = 'rgba(203, 213, 225, 0.22)';
+      ctx.strokeStyle = isLight ? 'rgba(71, 85, 105, 0.28)' : 'rgba(203, 213, 225, 0.22)';
       ctx.lineWidth = 1;
       for (let gx = -96 + gridShiftX; gx < width + 96; gx += 96) {
         for (let gy = -96 + gridShiftY; gy < height + 96; gy += 96) {
@@ -270,11 +285,11 @@ export function DynamicBattlefieldBackdrop({
       if (!motionOff) {
         const sweepY = ((elapsedSec * 22) % (height + 120)) - 60;
         const grad = ctx.createLinearGradient(0, sweepY - 36, 0, sweepY);
-        grad.addColorStop(0, 'rgba(148, 163, 184, 0)');
-        grad.addColorStop(1, 'rgba(148, 163, 184, 0.045)');
+        grad.addColorStop(0, isLight ? 'rgba(2, 132, 199, 0)' : 'rgba(148, 163, 184, 0)');
+        grad.addColorStop(1, isLight ? 'rgba(2, 132, 199, 0.06)' : 'rgba(148, 163, 184, 0.045)');
         ctx.fillStyle = grad;
         ctx.fillRect(0, sweepY - 36, width, 36);
-        ctx.strokeStyle = 'rgba(186, 230, 253, 0.12)';
+        ctx.strokeStyle = isLight ? 'rgba(2, 132, 199, 0.22)' : 'rgba(186, 230, 253, 0.12)';
         ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.moveTo(0, sweepY);
@@ -307,10 +322,10 @@ export function DynamicBattlefieldBackdrop({
         const pulse = motionOff
           ? 0.85
           : 0.65 + 0.35 * Math.sin(elapsedSec * p.twinkleSpeed + p.phase);
-        const alpha = p.alpha * 0.56 * pulse * edgeFade;
+        const alpha = p.alpha * (isLight ? 0.52 : 0.56) * pulse * edgeFade;
         if (alpha <= 0.008) continue;
 
-        const rgb = particleRgb(p.tone);
+        const rgb = particleRgb(p.tone, isLight);
 
         if (p.hasHalo) {
           const haloRadius = p.size * 2.1;
@@ -400,7 +415,7 @@ export function DynamicBattlefieldBackdrop({
       resizeObserver?.disconnect();
       window.removeEventListener('resize', resizeCanvas);
     };
-  }, [disableMotion]);
+  }, [disableMotion, isLight]);
 
   return (
     <div
@@ -409,7 +424,7 @@ export function DynamicBattlefieldBackdrop({
       data-motion-disabled={disableMotion ? 'true' : 'false'}
       data-particle-kinds="snowflake,debris,ember,light_mote"
       aria-hidden="true"
-      className="pointer-events-none absolute inset-0 overflow-hidden bg-[#090c10]"
+      className={`pointer-events-none absolute inset-0 overflow-hidden ${isLight ? 'bg-[#eef2f6]' : 'bg-[#090c10]'}`}
     >
       {/* 1. 近未来哑光建筑底图 + 轻微缓动 */}
       {backdropUrl && (
@@ -417,9 +432,9 @@ export function DynamicBattlefieldBackdrop({
           src={backdropUrl}
           alt=""
           referrerPolicy="no-referrer"
-          className={`absolute inset-0 w-full h-full object-cover opacity-[0.10] grayscale-[58%] contrast-[1.12] will-change-transform ${
-            disableMotion ? 'scale-[1.04]' : 'anim-arena-drift'
-          }`}
+          className={`absolute inset-0 w-full h-full object-cover will-change-transform ${
+            isLight ? 'opacity-[0.09] grayscale-[45%] brightness-125 contrast-95' : 'opacity-[0.10] grayscale-[58%] contrast-[1.12]'
+          } ${disableMotion ? 'scale-[1.04]' : 'anim-arena-drift'}`}
         />
       )}
 
@@ -430,23 +445,26 @@ export function DynamicBattlefieldBackdrop({
         src={scenicMeta.src}
         alt=""
         referrerPolicy="no-referrer"
-        className={`absolute inset-0 w-full h-full object-cover opacity-[0.12] will-change-transform ${
-          disableMotion ? 'scale-[1.03]' : 'anim-arena-drift'
-        }`}
+        className={`absolute inset-0 w-full h-full object-cover will-change-transform ${
+          isLight ? 'opacity-[0.15]' : 'opacity-[0.12]'
+        } ${disableMotion ? 'scale-[1.03]' : 'anim-arena-drift'}`}
         style={{
-          filter: `${scenicMeta.defaultFilter ?? ''} saturate(0.58)`.trim(),
+          filter: isLight
+            ? `${scenicMeta.defaultFilter ?? ''} saturate(0.55) brightness(1.16) contrast(0.88)`.trim()
+            : `${scenicMeta.defaultFilter ?? ''} saturate(0.58)`.trim(),
           maskImage: scenicMask,
           WebkitMaskImage: scenicMask,
         }}
       />
 
-      {/* 1.8 深色拉丝金属与精细静态网格底衬（SSR 及无动效时同样保持精密纹理） */}
+      {/* 1.8 拉丝金属与精细静态网格底衬（SSR 及无动效时同样保持精密纹理） */}
       <div
         aria-hidden="true"
         className="prts-grid absolute inset-0 opacity-75"
         style={{
-          backgroundImage:
-            'linear-gradient(to right, rgba(148,163,184,0.042) 1px, transparent 1px), linear-gradient(to bottom, rgba(148,163,184,0.042) 1px, transparent 1px), linear-gradient(to right, rgba(148,163,184,0.014) 1px, transparent 1px), linear-gradient(to bottom, rgba(148,163,184,0.014) 1px, transparent 1px)',
+          backgroundImage: isLight
+            ? 'linear-gradient(to right, rgba(15,23,42,0.042) 1px, transparent 1px), linear-gradient(to bottom, rgba(15,23,42,0.042) 1px, transparent 1px), linear-gradient(to right, rgba(15,23,42,0.014) 1px, transparent 1px), linear-gradient(to bottom, rgba(15,23,42,0.014) 1px, transparent 1px)'
+            : 'linear-gradient(to right, rgba(148,163,184,0.042) 1px, transparent 1px), linear-gradient(to bottom, rgba(148,163,184,0.042) 1px, transparent 1px), linear-gradient(to right, rgba(148,163,184,0.014) 1px, transparent 1px), linear-gradient(to bottom, rgba(148,163,184,0.014) 1px, transparent 1px)',
           backgroundSize: '48px 48px, 48px 48px, 12px 12px, 12px 12px',
         }}
       />
@@ -461,29 +479,33 @@ export function DynamicBattlefieldBackdrop({
           src="./assets/arknights/logos/rhodes_island_dark.png"
           alt=""
           referrerPolicy="no-referrer"
-          className="w-[320px] h-[320px] sm:w-[440px] sm:h-[440px] object-contain opacity-[0.04] select-none"
+          className={`w-[320px] h-[320px] sm:w-[440px] sm:h-[440px] object-contain select-none ${
+            isLight ? 'opacity-[0.045]' : 'opacity-[0.04]'
+          }`}
         />
       </div>
 
-      {/* 3. 极简工业暗角对比度基底 */}
+      {/* 3. 极简工业对比度基底 */}
       <div
         className="absolute inset-0"
         style={{
-          background:
-            'radial-gradient(ellipse at center, rgba(9,12,16,0.52) 0%, rgba(9,12,16,0.84) 74%, rgba(6,8,11,0.96) 100%)',
+          background: isLight
+            ? 'radial-gradient(ellipse at center, rgba(255,255,255,0.62) 0%, rgba(238,242,246,0.78) 74%, rgba(226,232,240,0.92) 100%)'
+            : 'radial-gradient(ellipse at center, rgba(9,12,16,0.52) 0%, rgba(9,12,16,0.84) 74%, rgba(6,8,11,0.96) 100%)',
         }}
       />
 
-      {/* 4. 主战区冷冽钛钢顶光照明遮罩层 */}
+      {/* 4. 主战区顶光照明遮罩层 */}
       <div
         data-testid="battlefield-spotlight-mask"
         className={`absolute -inset-[28%] will-change-transform ${
           disableMotion ? 'opacity-70' : 'anim-spotlight-drift'
         }`}
         style={{
-          background:
-            'radial-gradient(circle at 50% 44%, rgba(203,213,225,0.085) 0%, rgba(148,163,184,0.04) 28%, rgba(15,23,42,0.12) 52%, rgba(6,8,11,0.75) 100%)',
-          mixBlendMode: 'screen',
+          background: isLight
+            ? 'radial-gradient(circle at 50% 44%, rgba(255,255,255,0.72) 0%, rgba(241,245,249,0.28) 32%, rgba(226,232,240,0.12) 55%, rgba(203,213,225,0.35) 100%)'
+            : 'radial-gradient(circle at 50% 44%, rgba(203,213,225,0.085) 0%, rgba(148,163,184,0.04) 28%, rgba(15,23,42,0.12) 52%, rgba(6,8,11,0.75) 100%)',
+          mixBlendMode: isLight ? 'normal' : 'screen',
         }}
       />
 
@@ -494,9 +516,10 @@ export function DynamicBattlefieldBackdrop({
           disableMotion ? 'opacity-45' : 'anim-spotlight-secondary'
         }`}
         style={{
-          background:
-            'radial-gradient(ellipse 46% 36% at 50% 50%, rgba(56,189,248,0.055) 0%, rgba(56,189,248,0.02) 45%, transparent 72%)',
-          mixBlendMode: 'screen',
+          background: isLight
+            ? 'radial-gradient(ellipse 46% 36% at 50% 50%, rgba(14,165,233,0.08) 0%, rgba(2,132,199,0.03) 45%, transparent 72%)'
+            : 'radial-gradient(ellipse 46% 36% at 50% 50%, rgba(56,189,248,0.055) 0%, rgba(56,189,248,0.02) 45%, transparent 72%)',
+          mixBlendMode: isLight ? 'multiply' : 'screen',
         }}
       />
 
@@ -507,8 +530,9 @@ export function DynamicBattlefieldBackdrop({
           disableMotion ? 'opacity-20' : 'anim-weather-haze'
         }`}
         style={{
-          background:
-            'radial-gradient(ellipse 68% 42% at 26% 36%, rgba(148,163,184,0.07) 0%, transparent 68%), radial-gradient(ellipse 64% 48% at 74% 66%, rgba(100,116,139,0.06) 0%, transparent 70%)',
+          background: isLight
+            ? 'radial-gradient(ellipse 68% 42% at 26% 36%, rgba(2,132,199,0.06) 0%, transparent 68%), radial-gradient(ellipse 64% 48% at 74% 66%, rgba(217,119,6,0.05) 0%, transparent 70%)'
+            : 'radial-gradient(ellipse 68% 42% at 26% 36%, rgba(148,163,184,0.07) 0%, transparent 68%), radial-gradient(ellipse 64% 48% at 74% 66%, rgba(100,116,139,0.06) 0%, transparent 70%)',
         }}
       />
 
@@ -518,9 +542,10 @@ export function DynamicBattlefieldBackdrop({
           disableMotion ? 'opacity-15' : 'anim-weather-shimmer'
         }`}
         style={{
-          background:
-            'radial-gradient(ellipse 50% 28% at 52% 54%, rgba(148,163,184,0.055) 0%, rgba(56,189,248,0.025) 45%, transparent 74%)',
-          mixBlendMode: 'screen',
+          background: isLight
+            ? 'radial-gradient(ellipse 50% 28% at 52% 54%, rgba(255,255,255,0.35) 0%, rgba(14,165,233,0.04) 45%, transparent 74%)'
+            : 'radial-gradient(ellipse 50% 28% at 52% 54%, rgba(148,163,184,0.055) 0%, rgba(56,189,248,0.025) 45%, transparent 74%)',
+          mixBlendMode: isLight ? 'normal' : 'screen',
         }}
       />
 
@@ -528,8 +553,9 @@ export function DynamicBattlefieldBackdrop({
       <div
         className="prts-scanlines absolute inset-0 opacity-[0.09]"
         style={{
-          backgroundImage:
-            'repeating-linear-gradient(0deg, rgba(255,255,255,0.05) 0px, rgba(255,255,255,0.05) 1px, transparent 1px, transparent 4px)',
+          backgroundImage: isLight
+            ? 'repeating-linear-gradient(0deg, rgba(15,23,42,0.04) 0px, rgba(15,23,42,0.04) 1px, transparent 1px, transparent 4px)'
+            : 'repeating-linear-gradient(0deg, rgba(255,255,255,0.05) 0px, rgba(255,255,255,0.05) 1px, transparent 1px, transparent 4px)',
         }}
       />
 
@@ -541,12 +567,13 @@ export function DynamicBattlefieldBackdrop({
         className="pointer-events-none absolute inset-0 w-full h-full block"
       />
 
-      {/* 9. 边缘暗角聚光收敛框 */}
+      {/* 9. 边缘对比收束框 */}
       <div
         className="absolute inset-0"
         style={{
-          background:
-            'radial-gradient(ellipse at center, transparent 52%, rgba(6,8,11,0.58) 88%, rgba(4,6,9,0.88) 100%)',
+          background: isLight
+            ? 'radial-gradient(ellipse at center, transparent 58%, rgba(203,213,225,0.28) 90%, rgba(148,163,184,0.36) 100%)'
+            : 'radial-gradient(ellipse at center, transparent 52%, rgba(6,8,11,0.58) 88%, rgba(4,6,9,0.88) 100%)',
         }}
       />
     </div>

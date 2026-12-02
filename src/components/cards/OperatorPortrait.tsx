@@ -148,7 +148,7 @@ export function OperatorPortrait({
   if (variant === 'mini') {
     return (
       <div
-        className={`relative flex items-center justify-center bg-[#131820] border border-slate-700/70 overflow-hidden ${className}`}
+        className={`relative flex items-center justify-center bg-[#131820] light:bg-slate-100 border border-slate-700/70 light:border-slate-300 overflow-hidden ${className}`}
         style={{ borderLeftColor: classColor, borderLeftWidth: 3 }}
         aria-label={alt ?? p.codeNameZh}
       >
@@ -162,7 +162,7 @@ export function OperatorPortrait({
   if (variant === 'avatar') {
     return (
       <div
-        className={`relative flex flex-col items-center justify-center bg-gradient-to-b from-[#1e2631] to-[#0f1318] border border-slate-700/80 overflow-hidden select-none ${className}`}
+        className={`relative flex flex-col items-center justify-center bg-gradient-to-b from-[#1e2631] to-[#0f1318] light:from-slate-50 light:to-slate-200 border border-slate-700/80 light:border-slate-300 overflow-hidden select-none ${className}`}
         aria-label={alt ?? p.codeNameZh}
       >
         <div
@@ -183,7 +183,7 @@ export function OperatorPortrait({
   // 默认 vertical portrait 战术剪影表现
   return (
     <div
-      className={`relative flex flex-col items-center justify-between p-2.5 bg-gradient-to-b from-[#1a2029] via-[#131820] to-[#0c1015] overflow-hidden select-none ${className}`}
+      className={`relative flex flex-col items-center justify-between p-2.5 bg-gradient-to-b from-[#1a2029] via-[#131820] to-[#0c1015] light:from-white light:via-slate-50 light:to-slate-100 overflow-hidden select-none ${className}`}
       aria-label={alt ?? `${p.codeNameZh} (${p.codeNameEn})`}
     >
       {/* 稀有度微光与战术网格 */}
@@ -234,13 +234,13 @@ export function OperatorPortrait({
           </div>
         </div>
 
-        <div className="mt-1 text-[10px] font-mono tracking-widest uppercase text-slate-400">
+        <div className="mt-1 text-[10px] font-mono tracking-widest uppercase text-slate-400 light:text-slate-600">
           {classLabelZh} · {p.codeNameEn}
         </div>
       </div>
 
       {/* 底部轻微编号水印 */}
-      <div className="relative z-10 w-full flex items-center justify-between text-[9px] font-mono text-slate-500/90 border-t border-slate-800/70 pt-1">
+      <div className="relative z-10 w-full flex items-center justify-between text-[9px] font-mono text-slate-500/90 border-t border-slate-800/70 light:border-slate-300 pt-1">
         <span className="truncate">{p.operatorId}</span>
         <span>{p.rarity}★</span>
       </div>

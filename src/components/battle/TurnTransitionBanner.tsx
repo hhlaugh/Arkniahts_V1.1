@@ -30,22 +30,22 @@ export function TurnTransitionBanner({
       : '敌方行动阶段';
 
   const shellAccentClass = isHotseat
-    ? 'bg-[#e5a52b]/85'
+    ? 'bg-[#e5a52b]/85 light:bg-amber-500'
     : isAllyIncoming
-      ? 'bg-sky-400/80'
-      : 'bg-rose-500/80';
+      ? 'bg-sky-400/80 light:bg-sky-500'
+      : 'bg-rose-500/80 light:bg-rose-500';
 
   const railAccentClass = isHotseat
-    ? 'bg-[#e5a52b]'
+    ? 'bg-[#e5a52b] light:bg-amber-600'
     : isAllyIncoming
-      ? 'bg-sky-400'
-      : 'bg-rose-400';
+      ? 'bg-sky-400 light:bg-sky-600'
+      : 'bg-rose-400 light:bg-rose-600';
 
   const labelColorClass = isHotseat
-    ? 'text-amber-100'
+    ? 'text-amber-100 light:text-amber-900'
     : isAllyIncoming
-      ? 'text-sky-100'
-      : 'text-rose-100';
+      ? 'text-sky-100 light:text-sky-900'
+      : 'text-rose-100 light:text-rose-900';
 
   const directionClass = disableMotion
     ? ''
@@ -62,20 +62,20 @@ export function TurnTransitionBanner({
     >
       <div
         key={banner.id}
-        className={`board-chamfer-sm p-[1px] shadow-[0_6px_18px_rgba(0,0,0,0.62)] ${shellAccentClass} ${directionClass}`}
+        className={`board-chamfer-sm p-[1px] shadow-[0_6px_18px_rgba(0,0,0,0.62)] light:shadow-[0_8px_22px_rgba(15,23,42,0.14)] ${shellAccentClass} ${directionClass}`}
       >
-        <div className="board-chamfer-sm relative overflow-hidden bg-gradient-to-b from-[#171d26] via-[#0e1218] to-[#0a0d12] px-3.5 sm:px-5 py-1.5 sm:py-2 flex items-center gap-2.5 sm:gap-3">
+        <div className="board-chamfer-sm relative overflow-hidden bg-gradient-to-b from-[#171d26] via-[#0e1218] to-[#0a0d12] light:from-white light:via-slate-50 light:to-slate-100 px-3.5 sm:px-5 py-1.5 sm:py-2 flex items-center gap-2.5 sm:gap-3">
           {/* 顶部 1px 金属倒角高光 */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute top-0 inset-x-0 h-[1px] bg-white/[0.12]"
+            className="pointer-events-none absolute top-0 inset-x-0 h-[1px] bg-white/[0.12] light:bg-white"
           />
 
           {/* 水平扫掠光束 */}
           {!disableMotion && (
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-white/[0.14] to-transparent anim-turn-banner-sweep"
+              className="pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-white/[0.14] light:via-sky-200/45 to-transparent anim-turn-banner-sweep"
             />
           )}
 
@@ -84,10 +84,10 @@ export function TurnTransitionBanner({
 
           {/* 回合编号与行动归属 */}
           <div className="relative z-10 flex items-center gap-2 font-mono tabular-nums whitespace-nowrap">
-            <span className="text-[11px] sm:text-xs font-black tracking-[0.14em] text-[#e5a52b]">
+            <span className="text-[11px] sm:text-xs font-black tracking-[0.14em] text-[#e5a52b] light:text-amber-700">
               {`T${String(banner.turnNumber).padStart(2, '0')}`}
             </span>
-            <span className="h-3 w-px bg-slate-600/80" aria-hidden="true" />
+            <span className="h-3 w-px bg-slate-600/80 light:bg-slate-300" aria-hidden="true" />
             <span className={`text-xs sm:text-sm font-bold tracking-[0.08em] ${labelColorClass}`}>
               {label}
             </span>

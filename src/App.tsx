@@ -80,7 +80,12 @@ export function App() {
     if (typeof document === 'undefined') return;
     document.documentElement.dataset.scanlineFx = appSettings.scanlineFxEnabled ? 'on' : 'off';
     document.documentElement.dataset.combatVfx = appSettings.combatVfxEnabled ? 'on' : 'off';
-  }, [appSettings.scanlineFxEnabled, appSettings.combatVfxEnabled]);
+    document.documentElement.dataset.uiTheme = appSettings.uiTheme;
+    const themeMeta = document.querySelector('meta[name="theme-color"]');
+    if (themeMeta) {
+      themeMeta.setAttribute('content', appSettings.uiTheme === 'light' ? '#eef2f6' : '#0b111a');
+    }
+  }, [appSettings.scanlineFxEnabled, appSettings.combatVfxEnabled, appSettings.uiTheme]);
 
   const handleOpenSettings = () => {
     playTacticalSfx('click');
@@ -605,7 +610,7 @@ function OnlineScreen({ controller, snapshot, onOpenSettings, onOpenRules, onExi
           </Button>
         }
       >
-        <div className="space-y-2 text-xs text-slate-200 leading-relaxed">
+        <div className="space-y-2 text-xs text-slate-200 light:text-slate-800 leading-relaxed">
           <p className="m-0">
             {snapshot.closedReason === 'HOST_LEFT'
               ? '房主已主动退出房间。'
@@ -617,7 +622,7 @@ function OnlineScreen({ controller, snapshot, onOpenSettings, onOpenRules, onExi
                     ? '访客断线超时未恢复。'
                     : `房间已关闭：${snapshot.closedReason}`}
           </p>
-          <p className="m-0 text-slate-400">对局已结束，请返回标题页。</p>
+          <p className="m-0 text-slate-400 light:text-slate-600">对局已结束，请返回标题页。</p>
         </div>
       </Modal>
     </>

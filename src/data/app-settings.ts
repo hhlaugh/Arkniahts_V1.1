@@ -7,6 +7,8 @@ import {
 export const APP_SETTINGS_STORAGE_KEY = 'arknight_settings_v1';
 const LEGACY_ANIM_SPEED_KEY = 'ark_tactical_anim_speed_v2';
 
+export type UiTheme = 'dark' | 'light';
+
 export interface AppSettings {
   readonly masterVolume: number;
   readonly bgmVolume: number;
@@ -15,6 +17,7 @@ export interface AppSettings {
   readonly animSpeedMode: AnimationSpeedMode;
   readonly combatVfxEnabled: boolean;
   readonly scanlineFxEnabled: boolean;
+  readonly uiTheme: UiTheme;
 }
 
 export const DEFAULT_APP_SETTINGS: AppSettings = {
@@ -25,6 +28,7 @@ export const DEFAULT_APP_SETTINGS: AppSettings = {
   animSpeedMode: DEFAULT_ANIMATION_SPEED_MODE,
   combatVfxEnabled: true,
   scanlineFxEnabled: true,
+  uiTheme: 'dark',
 };
 
 const listeners = new Set<() => void>();
@@ -37,6 +41,10 @@ function clampVolume(value: unknown, fallback: number): number {
 
 function isAnimSpeedMode(value: unknown): value is AnimationSpeedMode {
   return value === 'slow' || value === 'normal' || value === 'fast' || value === 'off';
+}
+
+function isUiTheme(value: unknown): value is UiTheme {
+  return value === 'dark' || value === 'light';
 }
 
 function readLegacyAnimSpeed(): AnimationSpeedMode | null {
@@ -77,6 +85,7 @@ function loadSettingsFromStorage(): AppSettings {
         typeof parsed.scanlineFxEnabled === 'boolean'
           ? parsed.scanlineFxEnabled
           : DEFAULT_APP_SETTINGS.scanlineFxEnabled,
+      uiTheme: isUiTheme(parsed.uiTheme) ? parsed.uiTheme : DEFAULT_APP_SETTINGS.uiTheme,
     };
   } catch {
     return DEFAULT_APP_SETTINGS;
@@ -133,6 +142,7 @@ export function updateAppSettings(patch: Partial<AppSettings>): AppSettings {
       typeof patch.scanlineFxEnabled === 'boolean'
         ? patch.scanlineFxEnabled
         : current.scanlineFxEnabled,
+    uiTheme: isUiTheme(patch.uiTheme) ? patch.uiTheme : current.uiTheme,
   };
   cachedSettings = next;
   persistSettings(next);

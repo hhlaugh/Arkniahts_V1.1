@@ -35,10 +35,10 @@ export const Panel = React.forwardRef<HTMLDivElement, PanelProps>(
     ref,
   ) => {
     const variantClasses: Record<PanelVariant, string> = {
-      default: 'bg-[#20262b] border-[#4a555b]/70 text-[#e8e9e6]',
-      raised: 'bg-[#293137] border-[#5a666e]/80 text-[#e8e9e6] shadow-xl',
-      dark: 'bg-[#171a1d] border-[#363f45] text-[#e8e9e6]',
-      glass: 'bg-[#1c2227]/90 backdrop-blur-md border-[#4a555b]/60 text-[#e8e9e6]',
+      default: 'bg-[#20262b] border-[#4a555b]/70 text-[#e8e9e6] light:bg-white light:border-[#cbd5e1] light:text-slate-900',
+      raised: 'bg-[#293137] border-[#5a666e]/80 text-[#e8e9e6] shadow-xl light:bg-[#f8fafc] light:border-[#b8c4d4] light:text-slate-900',
+      dark: 'bg-[#171a1d] border-[#363f45] text-[#e8e9e6] light:bg-[#f1f5f9] light:border-[#cbd5e1] light:text-slate-900',
+      glass: 'bg-[#1c2227]/90 backdrop-blur-md border-[#4a555b]/60 text-[#e8e9e6] light:bg-white/90 light:border-[#cbd5e1] light:text-slate-900',
     };
 
     let clipPathStyle: string | undefined;
@@ -67,26 +67,26 @@ export const Panel = React.forwardRef<HTMLDivElement, PanelProps>(
         {/* 顶部极简工业基准线 */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute top-0 inset-x-0 h-[1px] bg-gradient-to-r from-[#e5a52b]/70 via-slate-400/25 to-transparent z-20"
+          className="pointer-events-none absolute top-0 inset-x-0 h-[1px] bg-gradient-to-r from-[#e5a52b]/70 via-slate-400/25 to-transparent light:from-[#d97706]/85 light:via-sky-500/30 z-20"
         />
         {/* 四角精密极简定位线标 */}
-        <span aria-hidden="true" className="pointer-events-none absolute top-[3px] left-[3px] w-1.5 h-1.5 border-t border-l border-slate-400/50 z-20" />
-        <span aria-hidden="true" className="pointer-events-none absolute top-[3px] right-[3px] w-1.5 h-1.5 border-t border-r border-slate-500/40 z-20" />
-        <span aria-hidden="true" className="pointer-events-none absolute bottom-[3px] left-[3px] w-1.5 h-1.5 border-b border-l border-slate-500/40 z-20" />
-        <span aria-hidden="true" className="pointer-events-none absolute bottom-[3px] right-[3px] w-1.5 h-1.5 border-b border-r border-[#e5a52b]/55 z-20" />
+        <span aria-hidden="true" className="pointer-events-none absolute top-[3px] left-[3px] w-1.5 h-1.5 border-t border-l border-slate-400/50 light:border-slate-400 z-20" />
+        <span aria-hidden="true" className="pointer-events-none absolute top-[3px] right-[3px] w-1.5 h-1.5 border-t border-r border-slate-500/40 light:border-slate-400/70 z-20" />
+        <span aria-hidden="true" className="pointer-events-none absolute bottom-[3px] left-[3px] w-1.5 h-1.5 border-b border-l border-slate-500/40 light:border-slate-400/70 z-20" />
+        <span aria-hidden="true" className="pointer-events-none absolute bottom-[3px] right-[3px] w-1.5 h-1.5 border-b border-r border-[#e5a52b]/55 light:border-[#d97706]/70 z-20" />
         {/* 哑光拉丝合金暗纹底衬 */}
         <img
           src={titaniumHudSurface}
           alt=""
           aria-hidden="true"
           referrerPolicy="no-referrer"
-          className="pointer-events-none select-none absolute inset-0 w-full h-full object-cover opacity-[0.12] z-0"
+          className="pointer-events-none select-none absolute inset-0 w-full h-full object-cover opacity-[0.12] light:opacity-[0.04] light:invert z-0"
         />
 
         {/* Subtle Scanlines Texture */}
         {scanlines && (
           <div
-            className="prts-scanlines absolute inset-0 opacity-5 pointer-events-none z-0"
+            className="prts-scanlines absolute inset-0 opacity-5 light:opacity-[0.03] pointer-events-none z-0"
             style={{
               backgroundImage: 'repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(255,255,255,0.1) 2px, rgba(255,255,255,0.1) 4px)',
             }}
@@ -96,11 +96,11 @@ export const Panel = React.forwardRef<HTMLDivElement, PanelProps>(
         {/* Subtle Grid Pattern */}
         {grid && (
           <div
-            className="prts-grid absolute inset-0 opacity-5 pointer-events-none z-0"
+            className="prts-grid absolute inset-0 opacity-5 light:opacity-[0.06] pointer-events-none z-0"
             style={{
               backgroundImage: `
-                linear-gradient(to right, rgba(255,255,255,0.1) 1px, transparent 1px),
-                linear-gradient(to bottom, rgba(255,255,255,0.1) 1px, transparent 1px)
+                linear-gradient(to right, rgba(148,163,184,0.22) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(148,163,184,0.22) 1px, transparent 1px)
               `,
               backgroundSize: '24px 24px',
             }}
@@ -109,15 +109,15 @@ export const Panel = React.forwardRef<HTMLDivElement, PanelProps>(
 
         {/* Optional Tactical Header */}
         {(title || codeName || actions) && (
-          <div className="relative z-10 flex items-center justify-between px-3.5 py-2 border-b border-[#363f45] bg-[#1a1f23]/80 select-none overflow-hidden">
+          <div className="relative z-10 flex items-center justify-between px-3.5 py-2 border-b border-[#363f45] bg-[#1a1f23]/80 light:border-[#dbe3ed] light:bg-[#f1f5f9]/95 select-none overflow-hidden">
             {headerScene && (
               <ScenicBannerLayer scene={headerScene} fade="right" opacityClassName="opacity-36" />
             )}
             <div className="relative z-10 flex items-center gap-2 overflow-hidden">
-              <span className="w-1.5 h-3.5 bg-[#e5a52b] rounded-none shrink-0" />
-              {title && <span className="font-bold text-xs tracking-wider text-slate-100 uppercase truncate">{title}</span>}
+              <span className="w-1.5 h-3.5 bg-[#e5a52b] light:bg-[#d97706] rounded-none shrink-0" />
+              {title && <span className="font-bold text-xs tracking-wider text-slate-100 light:text-slate-900 uppercase truncate">{title}</span>}
               {codeName && (
-                <span className="text-[10px] font-mono text-slate-400 tracking-widest uppercase shrink-0">
+                <span className="text-[10px] font-mono text-slate-400 light:text-slate-500 tracking-widest uppercase shrink-0">
                   · {codeName}
                 </span>
               )}

@@ -1,2 +1,3 @@
 @import "tailwindcss";
+@custom-variant light (&:where([data-ui-theme="light"], [data-ui-theme="light"] *));
 @import "./styles/terminal.css";

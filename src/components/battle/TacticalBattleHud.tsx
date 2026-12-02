@@ -8,6 +8,7 @@ import { ScenicBannerLayer } from '../ui/ScenicBackdrop';
 import { BaseHpBar } from './BaseHpBar';
 import { PixelAvatar } from '../avatar/PixelAvatar';
 import titaniumHudSurface from '../../assets/images/titanium_hud_surface_1795070730280.jpg';
+import { useAppSettings } from '../../data/app-settings';
 
 interface TacticalBattleHudProps {
   readonly state: GameState;
@@ -152,6 +153,8 @@ export function TacticalBattleHud({
   showMissions = false,
   onToggleMissions,
 }: TacticalBattleHudProps) {
+  const { uiTheme } = useAppSettings();
+  const isLight = uiTheme === 'light';
   const playerEnemy = state.players[topPlayer];
   const isAllyTurn = actor === bottomPlayer;
   const isEnemyTurn = actor === topPlayer;
@@ -173,37 +176,37 @@ export function TacticalBattleHud({
 
   const ownerBadgeCls =
     state.phase === 'finished'
-      ? 'bg-slate-800/90 text-slate-200 border-slate-500/70'
+      ? 'bg-slate-800/90 text-slate-200 border-slate-500/70 light:bg-slate-200 light:text-slate-800 light:border-slate-400'
       : isHotseat
-        ? 'bg-emerald-500/18 text-emerald-200 border-emerald-400/65'
+        ? 'bg-emerald-500/18 text-emerald-200 border-emerald-400/65 light:bg-emerald-50 light:text-emerald-800 light:border-emerald-500'
         : isAllyTurn
-          ? 'bg-sky-500/18 text-sky-200 border-sky-400/70'
-          : 'bg-rose-500/18 text-rose-200 border-rose-500/65';
+          ? 'bg-sky-500/18 text-sky-200 border-sky-400/70 light:bg-sky-50 light:text-sky-800 light:border-sky-500'
+          : 'bg-rose-500/18 text-rose-200 border-rose-500/65 light:bg-rose-50 light:text-rose-800 light:border-rose-500';
 
   const ownerDotCls =
     state.phase === 'finished'
       ? 'bg-slate-400'
       : isHotseat
-        ? 'bg-emerald-400'
+        ? 'bg-emerald-400 light:bg-emerald-600'
         : isAllyTurn
-          ? 'bg-sky-400'
-          : 'bg-rose-400';
+          ? 'bg-sky-400 light:bg-sky-600'
+          : 'bg-rose-400 light:bg-rose-600';
 
   const phaseBadgeCls =
     turnPhaseInfo.phaseKey === 'combat'
-      ? 'bg-rose-950/90 text-rose-200 border-rose-500/70'
+      ? 'bg-rose-950/90 text-rose-200 border-rose-500/70 light:bg-rose-50 light:text-rose-800 light:border-rose-400'
       : turnPhaseInfo.phaseKey === 'pending'
-        ? 'bg-cyan-950/90 text-cyan-200 border-cyan-400/70'
+        ? 'bg-cyan-950/90 text-cyan-200 border-cyan-400/70 light:bg-sky-50 light:text-sky-800 light:border-sky-400'
         : turnPhaseInfo.phaseKey === 'deploy'
-          ? 'bg-amber-500/18 text-amber-200 border-amber-400/70'
-          : 'bg-slate-800/90 text-slate-200 border-slate-600/80';
+          ? 'bg-amber-500/18 text-amber-200 border-amber-400/70 light:bg-amber-50 light:text-amber-800 light:border-amber-500'
+          : 'bg-slate-800/90 text-slate-200 border-slate-600/80 light:bg-slate-100 light:text-slate-700 light:border-slate-300';
 
   const enemyHit = enemyBaseDamageDelta !== null && enemyBaseDamageDelta > 0;
   const enemyMaxBaseHp = 20;
   const enemyCpCap = playerEnemy.turn_cp_cap || 3;
 
   return (
-    <header className="relative overflow-hidden grid grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-x-1.5 sm:gap-x-2 gap-y-1 px-1.5 sm:px-3.5 py-1 sm:py-1.5 bg-[#0d1016] border-b border-[#232d3d] text-[#e8e9e6] shadow-md z-30 shrink-0 select-none">
+    <header className="relative overflow-hidden grid grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-x-1.5 sm:gap-x-2 gap-y-1 px-1.5 sm:px-3.5 py-1 sm:py-1.5 bg-[#0d1016] border-b border-[#232d3d] text-[#e8e9e6] light:bg-white light:border-slate-300 light:text-slate-900 shadow-md z-30 shrink-0 select-none">
       <ScenicBannerLayer
         scene={networkStatus?.isOnline ? 'lungmen-night' : 'rhodes-bridge'}
         fade="right"
@@ -214,11 +217,11 @@ export function TacticalBattleHud({
         alt=""
         aria-hidden="true"
         referrerPolicy="no-referrer"
-        className="pointer-events-none select-none absolute inset-0 w-full h-full object-cover opacity-[0.22]"
+        className={`pointer-events-none select-none absolute inset-0 w-full h-full object-cover ${isLight ? 'opacity-[0.06] invert' : 'opacity-[0.22]'}`}
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute bottom-0 inset-x-0 h-[1.5px] bg-gradient-to-r from-cyan-400/20 via-cyan-300/65 to-amber-400/50 z-20"
+        className="pointer-events-none absolute bottom-0 inset-x-0 h-[1.5px] bg-gradient-to-r from-cyan-400/20 via-cyan-300/65 to-amber-400/50 light:from-sky-500/20 light:via-sky-500/70 light:to-amber-500/60 z-20"
       />
       {/* 1. 左区：PRTS 官方菱形徽记 + 固定回合归属与阶段指示器 */}
       <div
@@ -230,11 +233,11 @@ export function TacticalBattleHud({
           src="./assets/arknights/logos/prts_diamond.png"
           alt="PRTS"
           referrerPolicy="no-referrer"
-          className="w-4 h-4 sm:w-5 sm:h-5 shrink-0 object-contain opacity-90"
+          className="w-4 h-4 sm:w-5 sm:h-5 shrink-0 object-contain opacity-90 light:invert"
         />
         <div className="flex items-center gap-1 font-mono tabular-nums shrink-0">
-          <span className="w-1 h-3.5 sm:h-4 bg-[#e5a52b]" />
-          <span className="font-black text-xs sm:text-sm tracking-wider sm:tracking-widest text-white">
+          <span className="w-1 h-3.5 sm:h-4 bg-[#e5a52b] light:bg-amber-600" />
+          <span className="font-black text-xs sm:text-sm tracking-wider sm:tracking-widest text-white light:text-slate-900">
             T{String(state.turn_number).padStart(2, '0')}
           </span>
         </div>
@@ -264,20 +267,20 @@ export function TacticalBattleHud({
         {/* 桌面宽屏紧凑阶段流程条（准备 › 部署 › 作战） */}
         <div
           aria-hidden="true"
-          className="hidden xl:inline-flex items-center gap-1 ml-1 px-2 py-0.5 bg-[#121722]/90 border border-[#253145] text-[10px] font-mono shrink-0"
+          className="hidden xl:inline-flex items-center gap-1 ml-1 px-2 py-0.5 bg-[#121722]/90 border border-[#253145] light:bg-slate-100 light:border-slate-300 text-[10px] font-mono shrink-0"
         >
           {FLOW_STEPS.map((step, idx) => {
             const isStepActive = turnPhaseInfo.phaseKey === step.key;
             return (
               <React.Fragment key={step.key}>
-                {idx > 0 && <span className="text-slate-600">›</span>}
+                {idx > 0 && <span className="text-slate-600 light:text-slate-400">›</span>}
                 <span
                   className={
                     isStepActive
                       ? step.key === 'combat'
-                        ? 'text-rose-300 font-black'
-                        : 'text-amber-300 font-black'
-                      : 'text-slate-500'
+                        ? 'text-rose-300 light:text-rose-700 font-black'
+                        : 'text-amber-300 light:text-amber-700 font-black'
+                      : 'text-slate-500 light:text-slate-400'
                   }
                 >
                   {step.label}
@@ -288,8 +291,8 @@ export function TacticalBattleHud({
         </div>
 
         {networkStatus?.isOnline ? (
-          <div className="hidden lg:flex items-center gap-1.5 text-[11px] font-mono text-slate-400 whitespace-nowrap">
-            <span className={`w-2 h-2 rounded-full ${networkStatus.opponentConnected ? 'bg-emerald-400' : 'bg-rose-400'}`} />
+          <div className="hidden lg:flex items-center gap-1.5 text-[11px] font-mono text-slate-400 light:text-slate-600 whitespace-nowrap">
+            <span className={`w-2 h-2 rounded-full ${networkStatus.opponentConnected ? 'bg-emerald-400 light:bg-emerald-600' : 'bg-rose-400 light:bg-rose-600'}`} />
             <span>房号 {networkStatus.roomCode}</span>
           </div>
         ) : (
@@ -304,12 +307,12 @@ export function TacticalBattleHud({
       {/* 2. 中区（窄竖屏占第二行全宽，横屏及平板桌面居正中）：敌方基地状态面板 */}
       <div
         data-testid="enemy-hud-panel"
-        className={`holo-frame relative z-10 col-span-2 sm:col-span-1 order-3 sm:order-2 justify-self-stretch sm:justify-self-center flex items-center justify-between sm:justify-center gap-1.5 sm:gap-3 px-2 sm:px-3 py-0.5 sm:py-1 bg-gradient-to-r from-[#1a1015] via-[#211319] to-[#1a1015] border transition-all duration-200 ${
+        className={`holo-frame relative z-10 col-span-2 sm:col-span-1 order-3 sm:order-2 justify-self-stretch sm:justify-self-center flex items-center justify-between sm:justify-center gap-1.5 sm:gap-3 px-2 sm:px-3 py-0.5 sm:py-1 bg-gradient-to-r from-[#1a1015] via-[#211319] to-[#1a1015] light:from-rose-50 light:via-white light:to-rose-50 border transition-all duration-200 ${
           enemyHit
             ? `border-amber-400 ring-2 ring-amber-400/70 ${disableMotion ? '' : 'anim-base-hit'}`
             : isEnemyTurn
-              ? 'border-rose-500 ring-1 ring-rose-500/45 shadow-[0_0_12px_rgba(244,63,94,0.3)]'
-              : 'border-rose-800/75'
+              ? 'border-rose-500 ring-1 ring-rose-500/45 shadow-[0_0_12px_rgba(244,63,94,0.3)] light:border-rose-500'
+              : 'border-rose-800/75 light:border-rose-300'
         }`}
         style={{ clipPath: 'polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%)' }}
       >
@@ -338,8 +341,8 @@ export function TacticalBattleHud({
           {/* 敌方基地生命值 + 紧凑进度条 */}
           <div className="relative flex items-center gap-1.5 font-mono tabular-nums">
             <div className="flex items-baseline gap-0.5 sm:gap-1">
-              <span className="text-[10px] text-rose-400 font-bold">HP</span>
-              <strong className={`text-sm sm:text-lg lg:text-xl font-black leading-none ${enemyHit ? 'text-amber-300' : 'text-rose-400'}`}>
+              <span className="text-[10px] text-rose-400 light:text-rose-700 font-bold">HP</span>
+              <strong className={`text-sm sm:text-lg lg:text-xl font-black leading-none ${enemyHit ? 'text-amber-300 light:text-amber-700' : 'text-rose-400 light:text-rose-700'}`}>
                 {playerEnemy.base_points}
               </strong>
               <span className="text-[10px] text-slate-500">/{enemyMaxBaseHp}</span>
@@ -355,7 +358,7 @@ export function TacticalBattleHud({
             {enemyHit && !disableMotion && (
               <span
                 aria-hidden="true"
-                className="absolute -bottom-4 right-0 px-1 py-0.2 bg-amber-950/95 border border-amber-400 text-amber-200 font-mono font-black text-[10px] pointer-events-none z-50 anim-float-number"
+                className="absolute -bottom-4 right-0 px-1 py-0.2 bg-amber-950/95 border border-amber-400 text-amber-200 light:bg-amber-50 light:border-amber-500 light:text-amber-800 font-mono font-black text-[10px] pointer-events-none z-50 anim-float-number"
               >
                 -{enemyBaseDamageDelta}
               </span>
@@ -364,28 +367,28 @@ export function TacticalBattleHud({
         </div>
 
         <div className="flex items-center gap-1.5 sm:gap-2.5 font-mono tabular-nums">
-          <span className="h-3 w-px bg-rose-900/60 hidden sm:inline-block" aria-hidden="true" />
+          <span className="h-3 w-px bg-rose-900/60 light:bg-rose-200 hidden sm:inline-block" aria-hidden="true" />
           {/* 敌方可用 CP 与本回合上限 */}
           <div className="flex items-baseline gap-0.5 sm:gap-1 text-xs sm:text-sm" title="敌方当前 CP / 本回合上限">
-            <span className="text-[10px] text-rose-300/80 font-bold">CP</span>
-            <strong className="font-black text-rose-300 leading-none">{playerEnemy.cost}</strong>
-            <span className="text-[10px] text-rose-500/70">/{enemyCpCap}</span>
+            <span className="text-[10px] text-rose-300/80 light:text-rose-700/80 font-bold">CP</span>
+            <strong className="font-black text-rose-300 light:text-rose-700 leading-none">{playerEnemy.cost}</strong>
+            <span className="text-[10px] text-rose-500/70 light:text-rose-500">/{enemyCpCap}</span>
           </div>
 
-          <span className="h-3 w-px bg-rose-900/60" aria-hidden="true" />
+          <span className="h-3 w-px bg-rose-900/60 light:bg-rose-200" aria-hidden="true" />
 
           {/* 敌方手牌与牌库余量 */}
-          <div className="flex items-center gap-1 sm:gap-2 text-[10px] sm:text-[11px] text-slate-400 whitespace-nowrap">
+          <div className="flex items-center gap-1 sm:gap-2 text-[10px] sm:text-[11px] text-slate-400 light:text-slate-600 whitespace-nowrap">
             <span>
               <span className="hidden md:inline">手牌 </span>
               <span className="md:hidden">手</span>
-              <strong className="text-slate-200">{playerEnemy.hand.length}</strong>
+              <strong className="text-slate-200 light:text-slate-900">{playerEnemy.hand.length}</strong>
             </span>
             <span>·</span>
             <span>
               <span className="hidden md:inline">牌库 </span>
               <span className="md:hidden">库</span>
-              <strong className="text-slate-200">{playerEnemy.deck.length}</strong>
+              <strong className="text-slate-200 light:text-slate-900">{playerEnemy.deck.length}</strong>
             </span>
           </div>
         </div>
@@ -401,7 +404,7 @@ export function TacticalBattleHud({
             title={SPEED_LABEL[animSpeedMode].title}
             aria-label={`切换战斗动效速度，当前：${SPEED_LABEL[animSpeedMode].short}`}
             className={`text-[10px] sm:text-[11px] px-1.5 sm:px-2 py-0.5 min-h-[30px] sm:min-h-[28px] shrink-0 font-mono whitespace-nowrap ${
-              animSpeedMode === 'off' ? 'text-slate-400 border border-slate-700' : 'text-amber-300'
+              animSpeedMode === 'off' ? 'text-slate-400 border border-slate-700 light:text-slate-500 light:border-slate-300' : 'text-amber-300 light:text-amber-700'
             }`}
           >
             ⚡<span className="ml-0.5">{SPEED_LABEL[animSpeedMode].short}</span>
@@ -453,7 +456,7 @@ export function TacticalBattleHud({
             onClick={onOpenRules}
             title="查看游戏规则补充说明（含突击部署、站位射程与词条图鉴）"
             aria-label="规则说明"
-            className="text-[11px] sm:text-xs px-1.5 sm:px-2 py-0.5 min-h-[30px] min-w-[30px] sm:min-h-[28px] shrink-0 whitespace-nowrap text-slate-200 hover:text-amber-300"
+            className="text-[11px] sm:text-xs px-1.5 sm:px-2 py-0.5 min-h-[30px] min-w-[30px] sm:min-h-[28px] shrink-0 whitespace-nowrap text-slate-200 hover:text-amber-300 light:text-slate-700 light:hover:text-amber-700"
           >
             📖<span className="hidden xl:inline ml-1">规则</span>
           </Button>
@@ -466,7 +469,7 @@ export function TacticalBattleHud({
             onClick={onOpenSettings}
             title="打开系统设置（音量、特效、动效倍速）"
             aria-label="系统设置"
-            className="text-[11px] sm:text-xs px-1.5 sm:px-2 py-0.5 min-h-[30px] min-w-[30px] sm:min-h-[28px] shrink-0 whitespace-nowrap text-slate-200 hover:text-amber-300"
+            className="text-[11px] sm:text-xs px-1.5 sm:px-2 py-0.5 min-h-[30px] min-w-[30px] sm:min-h-[28px] shrink-0 whitespace-nowrap text-slate-200 hover:text-amber-300 light:text-slate-700 light:hover:text-amber-700"
           >
             ⚙<span className="hidden xl:inline ml-1">设置</span>
           </Button>
@@ -474,7 +477,7 @@ export function TacticalBattleHud({
 
         {(onSurrender || onExit) && (
           <>
-            <span className="hidden md:inline-block h-4 w-px bg-[#2b3746] mx-0.5" aria-hidden="true" />
+            <span className="hidden md:inline-block h-4 w-px bg-[#2b3746] light:bg-slate-300 mx-0.5" aria-hidden="true" />
             {onSurrender && (
               <Button
                 variant="ghost"
@@ -482,7 +485,7 @@ export function TacticalBattleHud({
                 onClick={onSurrender}
                 title="宣告撤退（投降并直接进入胜负结算）"
                 aria-label="投降"
-                className="inline-flex text-[10px] sm:text-[11px] px-1.5 sm:px-2 py-0.5 min-h-[30px] min-w-[30px] sm:min-h-[28px] shrink-0 text-amber-200 bg-amber-950/45 border border-amber-500/50 hover:bg-amber-900/60 hover:border-amber-400 whitespace-nowrap"
+                className="inline-flex text-[10px] sm:text-[11px] px-1.5 sm:px-2 py-0.5 min-h-[30px] min-w-[30px] sm:min-h-[28px] shrink-0 text-amber-200 bg-amber-950/45 border border-amber-500/50 hover:bg-amber-900/60 hover:border-amber-400 light:text-amber-800 light:bg-amber-50 light:border-amber-400 light:hover:bg-amber-100 whitespace-nowrap"
               >
                 🏳<span className="hidden md:inline ml-1">投降</span>
               </Button>
@@ -494,7 +497,7 @@ export function TacticalBattleHud({
                 onClick={onExit}
                 title="退出当前对局并返回主菜单"
                 aria-label="退出对局"
-                className="inline-flex text-[10px] sm:text-[11px] px-1.5 sm:px-2 py-0.5 min-h-[30px] min-w-[30px] sm:min-h-[28px] shrink-0 text-rose-200 bg-rose-950/45 border border-rose-500/50 hover:bg-rose-900/60 hover:border-rose-400 whitespace-nowrap"
+                className="inline-flex text-[10px] sm:text-[11px] px-1.5 sm:px-2 py-0.5 min-h-[30px] min-w-[30px] sm:min-h-[28px] shrink-0 text-rose-200 bg-rose-950/45 border border-rose-500/50 hover:bg-rose-900/60 hover:border-rose-400 light:text-rose-700 light:bg-rose-50 light:border-rose-400 light:hover:bg-rose-100 whitespace-nowrap"
               >
                 ✕<span className="hidden md:inline ml-1">退出</span>
               </Button>

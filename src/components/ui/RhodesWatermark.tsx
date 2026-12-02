@@ -1,11 +1,14 @@
 import React from 'react';
+import { useAppSettings } from '../../data/app-settings';
 
 /**
  * 主界面全屏罗德岛 & PRTS 官方纹章暗纹背景层：
- * - 采用真实官方罗德岛制药（Rhodes Island）白盾纹章平铺斜向暗纹
- * - 左上角罗德岛制药暗色主纹章 + 右下角 PRTS 菱形终端徽记平衡构图
+ * - 暗夜模式采用亮纹章斜向平铺；白昼工业模式切换为压印灰黑纹章，维持低扰动工程制图质感。
  */
 export function RhodesWatermarkBackdrop() {
+  const { uiTheme } = useAppSettings();
+  const isLight = uiTheme === 'light';
+
   return (
     <div
       data-testid="rhodes-watermark"
@@ -14,9 +17,11 @@ export function RhodesWatermarkBackdrop() {
     >
       {/* 平铺斜向真实罗德岛徽章暗纹 */}
       <div
-        className="absolute -inset-28 -rotate-12 opacity-[0.075]"
+        className={`absolute -inset-28 -rotate-12 ${isLight ? 'opacity-[0.042]' : 'opacity-[0.075]'}`}
         style={{
-          backgroundImage: "url('./assets/arknights/logos/rhodes_island_light.png')",
+          backgroundImage: isLight
+            ? "url('./assets/arknights/logos/rhodes_island_dark.png')"
+            : "url('./assets/arknights/logos/rhodes_island_light.png')",
           backgroundRepeat: 'repeat',
           backgroundSize: '148px 148px',
         }}
@@ -28,14 +33,19 @@ export function RhodesWatermarkBackdrop() {
         alt=""
         aria-hidden="true"
         referrerPolicy="no-referrer"
-        className="absolute -left-16 -top-16 w-[300px] h-[300px] sm:w-[420px] sm:h-[420px] object-contain opacity-[0.16] -rotate-12"
+        className={`absolute -left-16 -top-16 w-[300px] h-[300px] sm:w-[420px] sm:h-[420px] object-contain -rotate-12 ${
+          isLight ? 'opacity-[0.065]' : 'opacity-[0.16]'
+        }`}
       />
       <img
         src="./assets/arknights/logos/prts_diamond.png"
         alt=""
         aria-hidden="true"
         referrerPolicy="no-referrer"
-        className="absolute -right-14 -bottom-16 w-[320px] h-[320px] sm:w-[460px] sm:h-[460px] object-contain opacity-[0.11] rotate-6"
+        className={`absolute -right-14 -bottom-16 w-[320px] h-[320px] sm:w-[460px] sm:h-[460px] object-contain rotate-6 ${
+          isLight ? 'opacity-[0.055]' : 'opacity-[0.11]'
+        }`}
+        style={isLight ? { filter: 'invert(1) contrast(1.1)' } : undefined}
       />
     </div>
   );

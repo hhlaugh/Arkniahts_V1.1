@@ -1,5 +1,6 @@
 import React from 'react';
 import type { LaneId, PlayerId, Position } from '../../game/types';
+import { useAppSettings } from '../../data/app-settings';
 import type { LaneStrikeCue } from './combatPresentation';
 
 export interface Point2D {
@@ -119,6 +120,8 @@ export function AttackPathOverlay({
   cssAnimScale,
   disableMotion,
 }: AttackPathOverlayProps) {
+  const { uiTheme } = useAppSettings();
+  const isLight = uiTheme === 'light';
   if (disableMotion || strikes.length === 0) return null;
 
   const width = boardSize && boardSize.width > 0 ? boardSize.width : 900;
@@ -135,13 +138,13 @@ export function AttackPathOverlay({
     >
       <defs>
         <marker id="atk-arrow-ally" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
-          <path d="M 0 1.2 L 9.5 5 L 0 8.8 L 2.6 5 Z" fill="#e5a52b" />
+          <path d="M 0 1.2 L 9.5 5 L 0 8.8 L 2.6 5 Z" fill={isLight ? '#d97706' : '#e5a52b'} />
         </marker>
         <marker id="atk-arrow-enemy" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
-          <path d="M 0 1.2 L 9.5 5 L 0 8.8 L 2.6 5 Z" fill="#fb7185" />
+          <path d="M 0 1.2 L 9.5 5 L 0 8.8 L 2.6 5 Z" fill={isLight ? '#e11d48' : '#fb7185'} />
         </marker>
         <marker id="atk-arrow-skill" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
-          <path d="M 0 1.2 L 9.5 5 L 0 8.8 L 2.6 5 Z" fill="#22d3ee" />
+          <path d="M 0 1.2 L 9.5 5 L 0 8.8 L 2.6 5 Z" fill={isLight ? '#0284c7' : '#22d3ee'} />
         </marker>
       </defs>
 
@@ -175,8 +178,17 @@ export function AttackPathOverlay({
 
         const isSkill = strike.kind === 'skill';
         const isAlly = strike.direction === 'up';
-        const primaryColor = isSkill ? '#22d3ee' : isAlly ? '#38bdf8' : '#fb7185';
-        const accentColor = isSkill ? '#a5f3fc' : isAlly ? '#e5a52b' : '#fb7185';
+        const primaryColor = isSkill
+          ? isLight ? '#0284c7' : '#22d3ee'
+          : isAlly
+            ? isLight ? '#0284c7' : '#38bdf8'
+            : isLight ? '#e11d48' : '#fb7185';
+        const accentColor = isSkill
+          ? isLight ? '#0891b2' : '#a5f3fc'
+          : isAlly
+            ? isLight ? '#d97706' : '#e5a52b'
+            : isLight ? '#e11d48' : '#fb7185';
+        const flowStrokeColor = isLight ? '#0f172a' : '#f8fafc';
         const markerUrl = isSkill
           ? 'url(#atk-arrow-skill)'
           : isAlly
@@ -234,16 +246,16 @@ export function AttackPathOverlay({
                 <path
                   d={pathD}
                   fill="none"
-                  stroke="#f8fafc"
+                  stroke={flowStrokeColor}
                   strokeWidth={1.1}
-                  strokeOpacity={0.78}
+                  strokeOpacity={isLight ? 0.55 : 0.78}
                   className="anim-path-flow"
                 />
                 <g>
                   <polygon
                     points={strike.attackType === 'ranged' ? '-7,-2.4 7.5,0 -7,2.4 -3.5,0' : '-5.5,-2.2 6,0 -5.5,2.2 -2.5,0'}
                     fill={accentColor}
-                    stroke="#f8fafc"
+                    stroke={flowStrokeColor}
                     strokeWidth={0.9}
                   />
                   <animateMotion dur={`${travelSeconds.toFixed(2)}s`} rotate="auto" repeatCount="1" fill="freeze" path={pathD} />
@@ -307,7 +319,7 @@ export function AttackPathOverlay({
                   width={16}
                   height={16}
                   fill="none"
-                  stroke="#f8fafc"
+                  stroke={flowStrokeColor}
                   strokeOpacity={0.65}
                   strokeWidth={1}
                 />

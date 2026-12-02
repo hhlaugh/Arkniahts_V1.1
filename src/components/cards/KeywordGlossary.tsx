@@ -32,13 +32,13 @@ export function KeywordGlossary({
   return (
     <div
       data-testid="keyword-glossary"
-      className={`bg-[#0b0f14] border border-[#252f3d] ${compact ? 'p-1.5 space-y-1' : 'p-2.5 space-y-1.5'} ${className}`}
+      className={`bg-[#0b0f14] border border-[#252f3d] light:bg-slate-50 light:border-slate-200 ${compact ? 'p-1.5 space-y-1' : 'p-2.5 space-y-1.5'} ${className}`}
     >
-      <div className="flex items-center justify-between gap-2 border-b border-[#1d2530] pb-1">
-        <span className="text-[10px] font-mono font-bold text-[#e5a52b] uppercase tracking-wider">
+      <div className="flex items-center justify-between gap-2 border-b border-[#1d2530] light:border-slate-200 pb-1">
+        <span className="text-[10px] font-mono font-bold text-[#e5a52b] light:text-amber-700 uppercase tracking-wider">
           词条简要说明
         </span>
-        <span className="text-[9px] font-mono text-slate-500 tabular-nums">
+        <span className="text-[9px] font-mono text-slate-500 light:text-slate-600 tabular-nums">
           {allEntries.length} 项
         </span>
       </div>
@@ -47,18 +47,18 @@ export function KeywordGlossary({
         {visibleEntries.map((entry) => (
           <li
             key={entry.keyword}
-            className="flex items-start gap-1.5 border-l-2 border-[#e5a52b]/65 pl-1.5 leading-snug"
+            className="flex items-start gap-1.5 border-l-2 border-[#e5a52b]/65 light:border-amber-600/70 pl-1.5 leading-snug"
           >
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1.5">
-                <span className={`${compact ? 'text-[10px]' : 'text-[11px]'} font-bold text-slate-100`}>
+                <span className={`${compact ? 'text-[10px]' : 'text-[11px]'} font-bold text-slate-100 light:text-slate-900`}>
                   {`【${entry.keyword}】`}
                 </span>
-                <span className="text-[9px] font-mono text-slate-500">
+                <span className="text-[9px] font-mono text-slate-500 light:text-slate-600">
                   {entry.category}
                 </span>
               </div>
-              <p className={`m-0 text-slate-300 ${compact ? 'text-[10px] leading-tight' : 'text-[11px] leading-relaxed'}`}>
+              <p className={`m-0 text-slate-300 light:text-slate-700 ${compact ? 'text-[10px] leading-tight' : 'text-[11px] leading-relaxed'}`}>
                 {entry.brief}
               </p>
             </div>
@@ -67,7 +67,7 @@ export function KeywordGlossary({
       </ul>
 
       {hiddenCount > 0 && (
-        <div className="text-[9px] font-mono text-slate-500 pt-0.5">
+        <div className="text-[9px] font-mono text-slate-500 light:text-slate-600 pt-0.5">
           另有 {hiddenCount} 条词条（点击或长按查看完整档案）
         </div>
       )}

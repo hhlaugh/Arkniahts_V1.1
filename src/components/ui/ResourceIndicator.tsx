@@ -1,4 +1,5 @@
 import React from 'react';
+import { useAppSettings } from '../../data/app-settings';
 
 export type ResourceType = 'dp' | 'sp' | 'atk' | 'def' | 'hp';
 
@@ -21,11 +22,14 @@ export function ResourceIndicator({
   showIcon = true,
   className = '',
 }: ResourceIndicatorProps) {
+  const { uiTheme } = useAppSettings();
+  const isLight = uiTheme === 'light';
+
   const config = {
     dp: {
-      color: '#e5a52b',
-      bgColor: 'rgba(229, 165, 43, 0.12)',
-      borderColor: 'rgba(229, 165, 43, 0.4)',
+      color: isLight ? '#b45309' : '#e5a52b',
+      bgColor: isLight ? 'rgba(217, 119, 6, 0.12)' : 'rgba(229, 165, 43, 0.12)',
+      borderColor: isLight ? 'rgba(217, 119, 6, 0.48)' : 'rgba(229, 165, 43, 0.4)',
       label: label ?? 'DP',
       icon: (
         <svg viewBox="0 0 24 24" className="w-full h-full" fill="currentColor">
@@ -34,9 +38,9 @@ export function ResourceIndicator({
       ),
     },
     sp: {
-      color: '#38bdf8',
-      bgColor: 'rgba(56, 189, 248, 0.12)',
-      borderColor: 'rgba(56, 189, 248, 0.4)',
+      color: isLight ? '#0284c7' : '#38bdf8',
+      bgColor: isLight ? 'rgba(2, 132, 199, 0.12)' : 'rgba(56, 189, 248, 0.12)',
+      borderColor: isLight ? 'rgba(2, 132, 199, 0.45)' : 'rgba(56, 189, 248, 0.4)',
       label: label ?? 'SP',
       icon: (
         <svg viewBox="0 0 24 24" className="w-full h-full" fill="currentColor">
@@ -45,9 +49,9 @@ export function ResourceIndicator({
       ),
     },
     atk: {
-      color: '#fb7185',
-      bgColor: 'rgba(251, 113, 133, 0.12)',
-      borderColor: 'rgba(251, 113, 133, 0.4)',
+      color: isLight ? '#be123c' : '#fb7185',
+      bgColor: isLight ? 'rgba(225, 29, 72, 0.10)' : 'rgba(251, 113, 133, 0.12)',
+      borderColor: isLight ? 'rgba(225, 29, 72, 0.42)' : 'rgba(251, 113, 133, 0.4)',
       label: label ?? 'ATK',
       icon: (
         <svg viewBox="0 0 24 24" className="w-full h-full" fill="none" stroke="currentColor" strokeWidth="2">
@@ -59,9 +63,9 @@ export function ResourceIndicator({
       ),
     },
     def: {
-      color: '#60a5fa',
-      bgColor: 'rgba(96, 165, 250, 0.12)',
-      borderColor: 'rgba(96, 165, 250, 0.4)',
+      color: isLight ? '#1d4ed8' : '#60a5fa',
+      bgColor: isLight ? 'rgba(37, 99, 235, 0.10)' : 'rgba(96, 165, 250, 0.12)',
+      borderColor: isLight ? 'rgba(37, 99, 235, 0.42)' : 'rgba(96, 165, 250, 0.4)',
       label: label ?? 'DEF',
       icon: (
         <svg viewBox="0 0 24 24" className="w-full h-full" fill="none" stroke="currentColor" strokeWidth="2">
@@ -70,9 +74,9 @@ export function ResourceIndicator({
       ),
     },
     hp: {
-      color: '#34d399',
-      bgColor: 'rgba(52, 211, 153, 0.12)',
-      borderColor: 'rgba(52, 211, 153, 0.4)',
+      color: isLight ? '#047857' : '#34d399',
+      bgColor: isLight ? 'rgba(5, 150, 105, 0.11)' : 'rgba(52, 211, 153, 0.12)',
+      borderColor: isLight ? 'rgba(5, 150, 105, 0.42)' : 'rgba(52, 211, 153, 0.4)',
       label: label ?? 'HP',
       icon: (
         <svg viewBox="0 0 24 24" className="w-full h-full" fill="currentColor">

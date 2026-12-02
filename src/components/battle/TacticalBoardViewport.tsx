@@ -23,6 +23,7 @@ interface TacticalBoardViewportProps {
   readonly children: React.ReactNode;
   readonly isMobile?: boolean;
   readonly wideBoard?: boolean;
+  readonly boardLayoutKey?: string;
   readonly disableGestures?: boolean;
   readonly disableMotion?: boolean;
   readonly arenaBackdropUrl?: string;
@@ -40,7 +41,8 @@ interface TacticalBoardViewportProps {
 export function TacticalBoardViewport({
   children,
   isMobile = false,
-  wideBoard = false,
+  wideBoard: _wideBoard = false,
+  boardLayoutKey,
   disableGestures = false,
   disableMotion = false,
   arenaBackdropUrl,
@@ -54,6 +56,7 @@ export function TacticalBoardViewport({
   const [transform, setTransform] = useState<BoardViewportTransform>({ scale: 1, x: 0, y: 0 });
   const [isInteracting, setIsInteracting] = useState(false);
   const [hasAutoFitted, setHasAutoFitted] = useState(false);
+  const prevLayoutKeyRef = useRef(boardLayoutKey);
 
   const transformRef = useRef(transform);
   transformRef.current = transform;
@@ -98,17 +101,20 @@ export function TacticalBoardViewport({
     setIsInteracting(false);
   }, [disableGestures]);
 
-  // 首次或视口尺寸变化时若棋盘超出当前容器则自动计算安全适配倍率
+  // 首次、棋盘规格切换或视口尺寸变化时自动计算安全适配倍率
   useEffect(() => {
-    const syncFit = () => {
+    const layoutChanged = prevLayoutKeyRef.current !== boardLayoutKey;
+    if (layoutChanged) {
+      prevLayoutKeyRef.current = boardLayoutKey;
+    }
+
+    const syncFit = (forceFit = false) => {
       const { viewport, content } = measureSizes();
       if (viewport.width <= 0 || content.width <= 0) return;
 
-      if (!hasAutoFitted) {
+      if (!hasAutoFitted || forceFit) {
         const fit = computeDefaultBoardScale(viewport, content);
-        if (fit < 0.99) {
-          setTransform({ scale: fit, x: 0, y: 0 });
-        }
+        setTransform({ scale: fit < 0.99 ? fit : 1, x: 0, y: 0 });
         setHasAutoFitted(true);
         return;
       }
@@ -120,10 +126,11 @@ export function TacticalBoardViewport({
       });
     };
 
-    syncFit();
-    window.addEventListener('resize', syncFit);
-    return () => window.removeEventListener('resize', syncFit);
-  }, [hasAutoFitted]);
+    syncFit(layoutChanged);
+    const onResize = () => syncFit(false);
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, [hasAutoFitted, boardLayoutKey]);
 
   const applyScaleStep = (delta: number, focalPoint?: ViewportPoint) => {
     const { viewport, content } = measureSizes();
@@ -309,7 +316,7 @@ export function TacticalBoardViewport({
       <div
         ref={contentRef}
         data-board-scale={transform.scale.toFixed(2)}
-        className={`relative z-10 w-full ${wideBoard ? 'max-w-[1080px]' : 'max-w-[820px]'} origin-center will-change-transform`}
+        className="relative z-10 w-fit max-w-none origin-center will-change-transform"
         style={{
           transform: `translate3d(${transform.x}px, ${transform.y}px, 0) scale(${transform.scale})`,
           transition: isInteracting ? 'none' : 'transform 140ms cubic-bezier(0.22, 1, 0.36, 1)',
@@ -323,7 +330,7 @@ export function TacticalBoardViewport({
         data-board-camera-control="true"
         data-testid="board-camera-controls"
         onClick={(e) => e.stopPropagation()}
-        className="board-camera-bar absolute bottom-2 right-2 sm:bottom-3 sm:right-4 z-30 flex items-center gap-0.5 border border-[#293340] p-0.5 font-mono text-[10px] sm:text-[11px] text-slate-200 tabular-nums"
+        className="board-camera-bar absolute bottom-2 right-2 sm:bottom-3 sm:right-4 z-30 flex items-center gap-0.5 border border-[#293340] light:border-slate-300 p-0.5 font-mono text-[10px] sm:text-[11px] text-slate-200 light:text-slate-800 tabular-nums"
       >
         <button
           type="button"
@@ -331,7 +338,7 @@ export function TacticalBoardViewport({
           disabled={transform.scale <= BOARD_MIN_SCALE + 0.01}
           aria-label="缩小棋盘视野"
           title="缩小视野"
-          className="min-w-[28px] min-h-[28px] sm:min-w-[26px] sm:min-h-[26px] flex items-center justify-center bg-[#141a22] hover:bg-[#1c2430] disabled:opacity-35 text-slate-200 font-bold cursor-pointer transition-colors"
+          className="min-w-[28px] min-h-[28px] sm:min-w-[26px] sm:min-h-[26px] flex items-center justify-center bg-[#141a22] hover:bg-[#1c2430] light:bg-slate-100 light:hover:bg-slate-200 disabled:opacity-35 text-slate-200 light:text-slate-800 font-bold cursor-pointer transition-colors"
         >
           －
         </button>
@@ -340,9 +347,9 @@ export function TacticalBoardViewport({
           onClick={resetViewport}
           aria-label="重置棋盘视野缩放"
           title={isMobile ? '点击一键恢复适配视野（支持双指缩放/拖动）' : '点击恢复默认视野（支持滚轮缩放/拖拽平移）'}
-          className="px-1.5 sm:px-2 min-h-[28px] sm:min-h-[26px] flex items-center justify-center hover:text-[#e5a52b] transition-colors cursor-pointer whitespace-nowrap"
+          className="px-1.5 sm:px-2 min-h-[28px] sm:min-h-[26px] flex items-center justify-center hover:text-[#e5a52b] light:hover:text-amber-700 transition-colors cursor-pointer whitespace-nowrap"
         >
-          <span className={isModified ? 'text-[#e5a52b] font-bold' : 'text-slate-300'}>
+          <span className={isModified ? 'text-[#e5a52b] light:text-amber-700 font-bold' : 'text-slate-300 light:text-slate-700'}>
             {scalePercent}%
           </span>
         </button>
@@ -352,7 +359,7 @@ export function TacticalBoardViewport({
           disabled={transform.scale >= BOARD_MAX_SCALE - 0.01}
           aria-label="放大棋盘视野"
           title="放大视野"
-          className="min-w-[28px] min-h-[28px] sm:min-w-[26px] sm:min-h-[26px] flex items-center justify-center bg-[#141a22] hover:bg-[#1c2430] disabled:opacity-35 text-slate-200 font-bold cursor-pointer transition-colors"
+          className="min-w-[28px] min-h-[28px] sm:min-w-[26px] sm:min-h-[26px] flex items-center justify-center bg-[#141a22] hover:bg-[#1c2430] light:bg-slate-100 light:hover:bg-slate-200 disabled:opacity-35 text-slate-200 light:text-slate-800 font-bold cursor-pointer transition-colors"
         >
           ＋
         </button>
@@ -362,7 +369,7 @@ export function TacticalBoardViewport({
             onClick={resetViewport}
             aria-label="重置棋盘位置"
             title="复位棋盘位置与缩放"
-            className="px-1.5 min-h-[28px] sm:min-h-[26px] flex items-center justify-center bg-[#e5a52b]/12 hover:bg-[#e5a52b]/22 border-l border-[#2c3643] text-[#e5a52b] font-bold cursor-pointer transition-colors whitespace-nowrap"
+            className="px-1.5 min-h-[28px] sm:min-h-[26px] flex items-center justify-center bg-[#e5a52b]/12 hover:bg-[#e5a52b]/22 light:bg-amber-50 light:hover:bg-amber-100 border-l border-[#2c3643] light:border-slate-300 text-[#e5a52b] light:text-amber-700 font-bold cursor-pointer transition-colors whitespace-nowrap"
           >
             复位
           </button>

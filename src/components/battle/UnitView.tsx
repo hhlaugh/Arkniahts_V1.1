@@ -44,14 +44,14 @@ interface UnitViewProps {
 }
 
 const POPUP_COLORS: Record<FloatingPopupKind, string> = {
-  damage: 'bg-[#0e1116]/95 text-rose-300 border-rose-500/85 border-l-2',
-  shield: 'bg-[#0e1116]/95 text-sky-300 border-sky-400/85 border-l-2',
-  heal: 'bg-[#0e1116]/95 text-emerald-300 border-emerald-400/85 border-l-2',
-  sp: 'bg-[#0e1116]/95 text-cyan-300 border-cyan-400/85 border-l-2',
-  skill: 'bg-[#0e1116]/95 text-amber-300 border-[#e5a52b] border-l-2',
-  deploy: 'bg-[#0e1116]/92 text-amber-200 border-[#e5a52b]/80 border-l-2',
-  status: 'bg-[#0e1116]/95 text-purple-300 border-purple-400/85 border-l-2',
-  facility_decay: 'bg-[#1a130b]/95 text-amber-200 border-amber-400/90',
+  damage: 'bg-[#0e1116]/95 text-rose-300 border-rose-500/85 light:bg-white/95 light:text-rose-700 light:border-rose-500 border-l-2',
+  shield: 'bg-[#0e1116]/95 text-sky-300 border-sky-400/85 light:bg-white/95 light:text-sky-700 light:border-sky-500 border-l-2',
+  heal: 'bg-[#0e1116]/95 text-emerald-300 border-emerald-400/85 light:bg-white/95 light:text-emerald-700 light:border-emerald-500 border-l-2',
+  sp: 'bg-[#0e1116]/95 text-cyan-300 border-cyan-400/85 light:bg-white/95 light:text-cyan-700 light:border-cyan-500 border-l-2',
+  skill: 'bg-[#0e1116]/95 text-amber-300 border-[#e5a52b] light:bg-white/95 light:text-amber-700 light:border-amber-500 border-l-2',
+  deploy: 'bg-[#0e1116]/92 text-amber-200 border-[#e5a52b]/80 light:bg-white/95 light:text-amber-700 light:border-amber-500 border-l-2',
+  status: 'bg-[#0e1116]/95 text-purple-300 border-purple-400/85 light:bg-white/95 light:text-purple-700 light:border-purple-500 border-l-2',
+  facility_decay: 'bg-[#1a130b]/95 text-amber-200 border-amber-400/90 light:bg-amber-50/95 light:text-amber-800 light:border-amber-500',
 };
 
 const SUMMON_DISPLAY_NAMES: Readonly<Record<string, string>> = {
@@ -278,14 +278,14 @@ export function UnitView({
                                         ? 'bg-amber-500/55 group-hover:bg-amber-300/85'
                                         : entityKind === 'summon'
                                           ? 'bg-emerald-500/55 group-hover:bg-emerald-300/85'
-                                          : 'bg-[#384556] group-hover:bg-[#7b8da6]'
+                                          : 'bg-[#384556] group-hover:bg-[#7b8da6] light:bg-slate-300 light:group-hover:bg-slate-400'
         }`}
       >
       {/* 内部裁切内容容器 */}
       <div className={`board-unit relative flex flex-col justify-between w-full h-full ${compact ? 'p-0.5 pl-1.5' : 'p-1 sm:p-1.5 pl-1.5 sm:pl-2'} overflow-hidden`}>
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute top-0 inset-x-0 h-[1px] bg-white/[0.08] z-10"
+          className="pointer-events-none absolute top-0 inset-x-0 h-[1px] bg-white/[0.08] light:bg-white/80 z-10"
         />
 
         {longPressHandlers.isHolding && (
@@ -324,7 +324,7 @@ export function UnitView({
             <span
               data-testid="facility-hp-cut-badge"
               aria-hidden="true"
-              className="absolute top-0.5 right-1 px-1 py-0.2 bg-[#1a120a]/95 border border-amber-400/85 text-amber-200 font-mono font-black text-[8px] pointer-events-none z-30"
+              className="absolute top-0.5 right-1 px-1 py-0.2 bg-[#1a120a]/95 border border-amber-400/85 text-amber-200 light:bg-amber-50/95 light:border-amber-500 light:text-amber-800 font-mono font-black text-[8px] pointer-events-none z-30"
             >
               {isFacilityDecay ? '⏳ -1 HP' : '⏳ 回合末 -1 HP'}
             </span>
@@ -369,19 +369,19 @@ export function UnitView({
               cardId={instance.card_id}
               presentation={presentation}
               variant="avatar"
-              className={`${compact ? 'w-4 h-4' : 'w-4 h-4 sm:w-5.5 sm:h-5.5'} shrink-0 rounded-xs border border-slate-700/80 shadow-xs`}
+              className={`${compact ? 'w-4 h-4' : 'w-4 h-4 sm:w-5.5 sm:h-5.5'} shrink-0 rounded-xs border border-slate-700/80 light:border-slate-300 shadow-xs`}
             />
             <div className="flex items-center gap-0.5 sm:gap-1 min-w-0 flex-1">
-              <span className={`font-bold ${compact ? 'text-[10px]' : 'text-[11px] sm:text-xs'} text-white truncate leading-tight`}>
+              <span className={`font-bold ${compact ? 'text-[10px]' : 'text-[11px] sm:text-xs'} text-white light:text-slate-900 truncate leading-tight`}>
                 {displayName}
               </span>
               {entityKind === 'summon' && (
-                <span className="text-[8px] px-0.5 bg-emerald-950/90 text-emerald-300 border border-emerald-500/40 shrink-0 leading-none py-0.2">
+                <span className="text-[8px] px-0.5 bg-emerald-950/90 text-emerald-300 border border-emerald-500/40 light:bg-emerald-50 light:text-emerald-800 light:border-emerald-400 shrink-0 leading-none py-0.2">
                   召
                 </span>
               )}
               {entityKind === 'facility' && (
-                <span className="text-[8px] px-0.5 bg-amber-950/90 text-amber-300 border border-amber-500/40 shrink-0 leading-none py-0.2">
+                <span className="text-[8px] px-0.5 bg-amber-950/90 text-amber-300 border border-amber-500/40 light:bg-amber-50 light:text-amber-800 light:border-amber-400 shrink-0 leading-none py-0.2">
                   {facilityDisabled ? '瘫痪' : '设施'}
                 </span>
               )}
@@ -396,29 +396,29 @@ export function UnitView({
                   title={`${STATUS_LABEL[status.kind] ?? status.kind}${status.remaining_owner_turns > 0 ? ` (${status.remaining_owner_turns}回合)` : ''}`}
                   className={`text-[8px] px-0.5 sm:px-1 border font-mono leading-tight ${
                     status.kind === 'assault'
-                      ? 'bg-amber-950 text-amber-200 border-amber-400/75'
-                      : 'bg-rose-950 text-rose-300 border-rose-500/60'
+                      ? 'bg-amber-950 text-amber-200 border-amber-400/75 light:bg-amber-50 light:text-amber-800 light:border-amber-400'
+                      : 'bg-rose-950 text-rose-300 border-rose-500/60 light:bg-rose-50 light:text-rose-700 light:border-rose-400'
                   }`}
                 >
                   {STATUS_LABEL[status.kind] ?? status.kind}
                 </span>
               ))}
               {combat.statuses.length > 1 && (
-                <span className="text-[8px] px-0.5 bg-slate-800 text-slate-300 border border-slate-600 font-mono leading-tight">
+                <span className="text-[8px] px-0.5 bg-slate-800 text-slate-300 border border-slate-600 light:bg-slate-100 light:text-slate-700 light:border-slate-300 font-mono leading-tight">
                   +{combat.statuses.length - 1}
                 </span>
               )}
               {hasEquipped && (
                 <span
                   title={`已附着装备：${equippedNames.join('、')}`}
-                  className="text-[8px] px-0.5 sm:px-1 bg-cyan-950 text-cyan-200 border border-cyan-500/60 font-mono leading-tight"
+                  className="text-[8px] px-0.5 sm:px-1 bg-cyan-950 text-cyan-200 border border-cyan-500/60 light:bg-sky-50 light:text-sky-800 light:border-sky-400 font-mono leading-tight"
                 >
                   装
                 </span>
               )}
             </div>
           ) : !hasCornerBadge ? (
-            <span className="text-[8px] sm:text-[9px] font-mono text-slate-400 shrink-0 leading-none">
+            <span className="text-[8px] sm:text-[9px] font-mono text-slate-400 light:text-slate-600 shrink-0 leading-none">
               <span className="hidden sm:inline">{attackModeFull}</span>
               <span className="sm:hidden">{attackModeShort}</span>
             </span>
@@ -469,21 +469,21 @@ export function UnitView({
                   aria-valuetext={`${spPct}%`}
                   data-testid="unit-sp-bar"
                   data-sp-milestone={spMilestone}
-                  className="relative flex-1 h-[3px] bg-slate-900 border border-slate-700/75 overflow-hidden"
+                  className="relative flex-1 h-[3px] bg-slate-900 border border-slate-700/75 light:bg-slate-200 light:border-slate-300 overflow-hidden"
                 >
                   <span
                     aria-hidden="true"
-                    className="pointer-events-none absolute left-1/2 top-0 bottom-0 w-[1px] bg-white/25 z-20"
+                    className="pointer-events-none absolute left-1/2 top-0 bottom-0 w-[1px] bg-white/25 light:bg-slate-400/50 z-20"
                   />
                   <div
                     className={`relative z-10 h-full ${spPulseCls} ${
                       motionOff ? '' : 'transition-[width] duration-300 ease-out'
                     } ${
                       spMilestone === 'complete'
-                        ? 'bg-gradient-to-r from-amber-400 to-yellow-200'
+                        ? 'bg-gradient-to-r from-amber-400 to-yellow-200 light:from-amber-500 light:to-amber-400'
                         : spMilestone === 'half'
-                          ? 'bg-gradient-to-r from-sky-500 to-cyan-300'
-                          : 'bg-sky-700'
+                          ? 'bg-gradient-to-r from-sky-500 to-cyan-300 light:from-sky-500 light:to-cyan-500'
+                          : 'bg-sky-700 light:bg-sky-500'
                     }`}
                     style={{ width: `${spPct}%` }}
                   />
@@ -491,10 +491,10 @@ export function UnitView({
                 <span
                   className={`font-mono tabular-nums text-[8px] font-bold leading-none shrink-0 ${
                     spMilestone === 'complete'
-                      ? 'text-amber-300'
+                      ? 'text-amber-300 light:text-amber-700'
                       : spMilestone === 'half'
-                        ? 'text-cyan-300'
-                        : 'text-slate-400'
+                        ? 'text-cyan-300 light:text-sky-700'
+                        : 'text-slate-400 light:text-slate-600'
                   }`}
                 >
                   ⚡{Math.min(currentSp, spCost)}/{spCost}
@@ -511,10 +511,10 @@ export function UnitView({
             title={`场地设施寿命 ${combat.current_hp}/${maxHp}（每回合扣除 1 HP，归零摧毁）`}
             className={`flex items-center justify-between gap-1 ${compact ? 'text-[9px] px-1 py-[1px]' : 'text-[10px] sm:text-[11px] px-1 sm:px-1.5 py-[1px] sm:py-0.5'} font-mono tabular-nums border leading-none ${
               isFacilityCritical
-                ? 'bg-rose-950/85 border-rose-500/75 text-rose-200'
+                ? 'bg-rose-950/85 border-rose-500/75 text-rose-200 light:bg-rose-50 light:border-rose-400 light:text-rose-800'
                 : isFacilityHpReductionActive
-                  ? 'bg-amber-950/85 border-amber-400/80 text-amber-200'
-                  : 'bg-[#12161b] border-[#2b353f] text-amber-300'
+                  ? 'bg-amber-950/85 border-amber-400/80 text-amber-200 light:bg-amber-50 light:border-amber-400 light:text-amber-800'
+                  : 'bg-[#12161b] border-[#2b353f] text-amber-300 light:bg-slate-100 light:border-slate-300 light:text-amber-800'
             }`}
           >
             <div className="flex items-center gap-1 min-w-0">
@@ -539,17 +539,17 @@ export function UnitView({
                           ? 'bg-rose-400/80'
                           : filled
                             ? isFacilityCritical || (isFacilityTurnEndSim && isNextCutPip)
-                              ? 'bg-rose-400'
+                              ? 'bg-rose-400 light:bg-rose-500'
                               : isNextCutPip
-                                ? 'bg-amber-300'
-                                : 'bg-amber-400'
-                            : 'bg-slate-700/85'
+                                ? 'bg-amber-300 light:bg-amber-500'
+                                : 'bg-amber-400 light:bg-amber-500'
+                            : 'bg-slate-700/85 light:bg-slate-300'
                       }`}
                     />
                   );
                 })}
               </span>
-              <span className={`font-bold truncate ${isFacilityCritical ? 'text-rose-200' : 'text-amber-300'}`}>
+              <span className={`font-bold truncate ${isFacilityCritical ? 'text-rose-200 light:text-rose-700' : 'text-amber-300 light:text-amber-800'}`}>
                 {isFacilityCritical
                   ? '⚠ 末回合'
                   : facilityDisabled
@@ -557,13 +557,13 @@ export function UnitView({
                     : `寿命 ${combat.current_hp}/${maxHp}`}
               </span>
             </div>
-            <span className={`font-bold shrink-0 ${isFacilityHpReductionActive ? 'text-amber-200' : isFacilityCritical ? 'text-rose-300' : 'text-slate-300'}`}>
+            <span className={`font-bold shrink-0 ${isFacilityHpReductionActive ? 'text-amber-200 light:text-amber-800' : isFacilityCritical ? 'text-rose-300 light:text-rose-700' : 'text-slate-300 light:text-slate-700'}`}>
               {isFacilityHpReductionActive ? 'HP削减 -1' : isFacilityCritical ? '下回销毁' : '每回-1'}
             </span>
           </div>
         ) : (
-          <div className={`flex items-center justify-between ${compact ? 'text-[9px] px-1 py-[1px]' : 'text-[10px] sm:text-[11px] px-1 sm:px-1.5 py-[1px] sm:py-0.5'} font-mono tabular-nums bg-[#12161b] border border-[#2b353f] leading-none`}>
-            <span className="text-rose-400 font-bold flex items-center gap-0.5">
+          <div className={`flex items-center justify-between ${compact ? 'text-[9px] px-1 py-[1px]' : 'text-[10px] sm:text-[11px] px-1 sm:px-1.5 py-[1px] sm:py-0.5'} font-mono tabular-nums bg-[#12161b] border border-[#2b353f] light:bg-slate-100 light:border-slate-300 leading-none`}>
+            <span className="text-rose-400 light:text-rose-700 font-bold flex items-center gap-0.5">
               <span className="text-[8px] sm:text-[9px]">⚔</span>
               <span>{atk}</span>
             </span>
@@ -571,16 +571,16 @@ export function UnitView({
               <span
                 data-testid="unit-equipped-name"
                 title={`已附着装备：${equippedNames.join('、')}`}
-                className="text-cyan-300 font-bold text-[9px] truncate max-w-[68%]"
+                className="text-cyan-300 light:text-sky-700 font-bold text-[9px] truncate max-w-[68%]"
               >
                 🔧 {equippedNames.join('、')}
               </span>
             ) : entityKind === 'summon' ? (
-              <span className="text-emerald-300 font-bold text-[9px] truncate">
+              <span className="text-emerald-300 light:text-emerald-700 font-bold text-[9px] truncate">
                 {instance.summon_state?.taunt_scope !== 'none' ? '🛡 嘲讽' : '可召回'}
               </span>
             ) : (
-              <span className="text-slate-300 font-bold text-[9px] leading-none">
+              <span className="text-slate-300 light:text-slate-700 font-bold text-[9px] leading-none">
                 <span className="hidden sm:inline">{attackModeFull}</span>
                 <span className="sm:hidden">{attackModeShort}</span>
               </span>
@@ -608,7 +608,7 @@ export function UnitView({
         )}
 
         {!isDragLocked && isInRange && !isTarget && !isAttackTarget && (
-          <div className="absolute top-0 right-0 px-1 py-0.2 bg-rose-950/95 border-l border-b border-rose-400/75 text-rose-200 font-mono font-black text-[8px] pointer-events-none">
+          <div className="absolute top-0 right-0 px-1 py-0.2 bg-rose-950/95 border-l border-b border-rose-400/75 text-rose-200 light:bg-rose-100 light:border-rose-400 light:text-rose-800 font-mono font-black text-[8px] pointer-events-none">
             ◎ 射程内
           </div>
         )}
@@ -620,7 +620,7 @@ export function UnitView({
         )}
 
         {!isDragLocked && isHealRange && !isHealTarget && !isTarget && !isAttackTarget && !isInRange && (
-          <div className="absolute top-0 right-0 px-1 py-0.2 bg-emerald-950/95 border-l border-b border-emerald-400/70 text-emerald-200 font-mono font-black text-[8px] pointer-events-none">
+          <div className="absolute top-0 right-0 px-1 py-0.2 bg-emerald-950/95 border-l border-b border-emerald-400/70 text-emerald-200 light:bg-emerald-100 light:border-emerald-400 light:text-emerald-800 font-mono font-black text-[8px] pointer-events-none">
             + 治疗范围
           </div>
         )}

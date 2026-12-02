@@ -84,13 +84,13 @@ export function HealthBar({
     <div className={`w-full flex flex-col ${compact ? 'gap-[1px]' : 'gap-0.5'} select-none ${className}`}>
       {showNumbers && (
         <div className={`flex items-center justify-between ${compact ? 'text-[9px]' : 'text-[9px] sm:text-[10px]'} font-mono tabular-nums leading-none tracking-tight`}>
-          <span className="text-slate-400 font-semibold">HP</span>
+          <span className="text-slate-400 light:text-slate-600 font-semibold">HP</span>
           <div className="flex items-center gap-0.5 sm:gap-1 font-bold">
             <span style={{ color: hpColor }}>{currentHp}</span>
-            <span className="text-slate-600">/</span>
-            <span className="text-slate-400">{maxHp}</span>
+            <span className="text-slate-600 light:text-slate-400">/</span>
+            <span className="text-slate-400 light:text-slate-600">{maxHp}</span>
             {shield > 0 && (
-              <span className="text-sky-400 text-[8px] sm:text-[9px] bg-sky-950/80 px-0.5 sm:px-1 py-0.2 border border-sky-500/40">
+              <span className="text-sky-400 light:text-sky-700 text-[8px] sm:text-[9px] bg-sky-950/80 light:bg-sky-100 px-0.5 sm:px-1 py-0.2 border border-sky-500/40 light:border-sky-300">
                 +{shield}
               </span>
             )}
@@ -101,7 +101,7 @@ export function HealthBar({
       {/* Progress Track */}
       <div
         data-hp-milestone={hpMilestone}
-        className={`relative w-full ${heightClasses} bg-slate-900 border border-slate-700/80 overflow-hidden`}
+        className={`relative w-full ${heightClasses} bg-slate-900 border border-slate-700/80 light:bg-slate-200 light:border-slate-300 overflow-hidden`}
       >
         {/* 50% Midpoint Tick */}
         <span
