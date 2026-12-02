@@ -306,13 +306,26 @@ export function StartView({
                 <span className="text-[11px] font-mono text-slate-300 tabular-nums">72 干员 · {DEMO_CARDS.length} 卡牌</span>
               </div>
 
-              <div className="space-y-1">
-                <h2 className="text-2xl sm:text-4xl font-black tracking-[0.06em] text-white m-0 leading-tight [text-wrap:balance]">
-                  舟塔自走牌
-                </h2>
-                <p className="text-[11px] sm:text-xs font-mono tracking-[0.08em] text-sky-300/95 m-0">
-                  RHODES ISLAND PRTS · 三路战术攻防推演终端
-                </p>
+              <div className="flex items-center gap-3.5">
+                <div
+                  className="w-12 h-12 sm:w-14 sm:h-14 shrink-0 border border-sky-400/50 bg-[#0b111a] overflow-hidden shadow-[0_0_18px_rgba(56,189,248,0.22)]"
+                  style={{ clipPath: CORNER_CUTS.sm }}
+                >
+                  <img
+                    src="./src/assets/images/app_icon_emblem_1796183361431.jpg"
+                    alt="舟塔自走牌图标"
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+                <div className="space-y-1 min-w-0">
+                  <h2 className="text-2xl sm:text-4xl font-black tracking-[0.06em] text-white m-0 leading-tight [text-wrap:balance]">
+                    舟塔自走牌
+                  </h2>
+                  <p className="text-[11px] sm:text-xs font-mono tracking-[0.08em] text-sky-300/95 m-0">
+                    RHODES ISLAND PRTS · 三路战术攻防推演终端
+                  </p>
+                </div>
               </div>
 
               <p className="text-xs text-slate-200/90 leading-relaxed max-w-lg m-0">
