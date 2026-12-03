@@ -750,6 +750,8 @@ describe('Phase 7 全面回归验收测试套件', () => {
     );
     expect(botDeckHtml).toContain('己方 作战编制');
     expect(botDeckHtml).toContain('敌方 AI 作战编制');
+    expect(botDeckHtml).toContain('简单模式');
+    expect(botDeckHtml).toContain('普通模式');
     expect(botDeckHtml).not.toContain('玩家 A');
     expect(botDeckHtml).not.toContain('玩家 B');
 
@@ -758,6 +760,7 @@ describe('Phase 7 全面回归验收测试套件', () => {
     );
     expect(hotseatDeckHtml).toContain('玩家 A 作战编制');
     expect(hotseatDeckHtml).toContain('玩家 B 作战编制');
+    expect(hotseatDeckHtml).not.toContain('教官 AI 难度');
 
     const playerMulliganHtml = renderToString(
       <MulliganView

@@ -19,6 +19,7 @@ type KeywordFilterId = 'all' | 'combat' | 'status' | 'positioning' | 'tactics';
 
 interface RulesCategoryTab {
   readonly id: RulesCategoryId;
+  readonly code: string;
   readonly label: string;
 }
 
@@ -30,12 +31,19 @@ interface KeywordEntry {
 }
 
 const RULES_CATEGORIES: readonly RulesCategoryTab[] = [
-  { id: 'all', label: '全部规则' },
-  { id: 'basics', label: '基础与构筑' },
-  { id: 'turn_flow', label: '回合与费用' },
-  { id: 'board_targeting', label: '棋盘与索敌' },
-  { id: 'cards_facilities', label: '卡牌与设施' },
-  { id: 'damage_keywords', label: '伤害与词条' },
+  { id: 'all', code: 'ALL', label: '全部规则' },
+  { id: 'basics', code: '01', label: '开局与构筑' },
+  { id: 'turn_flow', code: '02', label: '回合与费用' },
+  { id: 'board_targeting', code: '03', label: '棋盘与索敌' },
+  { id: 'cards_facilities', code: '04', label: '卡牌与设施' },
+  { id: 'damage_keywords', code: '05', label: '伤害与词条' },
+];
+
+const QUICK_FLOW_STEPS: readonly { readonly step: string; readonly title: string; readonly summary: string }[] = [
+  { step: 'STEP 01', title: '构筑与起手调度', summary: '20 张编队 · 同名限 2 · 起手抽 5 换 0–5' },
+  { step: 'STEP 02', title: '先后手与突击令', summary: '随机定先手 · 后手获 0 CP【紧急突击令】' },
+  { step: 'STEP 03', title: 'CP 曲线与四阶段', summary: '基础 CP 3→8 · 开始→行动→作战→结束' },
+  { step: 'STEP 04', title: '三路攻防与胜负', summary: 'L1(2/1) L2(3/2) L3(2/1) · 基地 20 HP 归零负' },
 ];
 
 const KEYWORD_FILTERS: readonly { readonly id: KeywordFilterId; readonly label: string }[] = [
@@ -47,11 +55,11 @@ const KEYWORD_FILTERS: readonly { readonly id: KeywordFilterId; readonly label: 
 ];
 
 const TURN_START_STEPS: readonly { readonly step: string; readonly title: string; readonly detail: string }[] = [
-  { step: '01', title: '重置 CP 与状态标记', detail: '恢复为当前回合基础 CP；清除上回合新入场限制，并刷新本回合触发次数。' },
+  { step: '01', title: '重置 CP 与状态标记', detail: '恢复为当前回合基础 CP；解除上回合刚部署的攻击限制，并刷新本回合触发次数。' },
   { step: '02', title: '回合初抽牌', detail: '从牌库顶抽 1 张牌；满 10 张时溢入弃牌堆，牌库耗尽改为承受递增疲劳伤害。' },
-  { step: '03', title: '补给先行结算', detail: '优先结算己方在场单位的【补给】回合初抽牌效果（早于维护执行）。' },
+  { step: '03', title: '补给先行结算', detail: '优先结算己方在场单位的【补给】回合初抽牌效果（早于维护扣费执行）。' },
   { step: '04', title: '支付维护费用', detail: '按棋盘格位序支付【维护】CP；费用不足则该单位视为被击倒并进弃牌堆（不退款）。' },
-  { step: '05', title: '中毒与到期清理', detail: '按【中毒】层数造成无视【掩护】的伤害并清空层数，随后清理【冻结】【寒冷】等到期状态。' },
+  { step: '05', title: '中毒与到期清理', detail: '按【中毒】层数造成无视【掩护】的伤害并清层，随后清理【冻结】【寒冷】等到期状态。' },
   { step: '06', title: '其余回合初触发', detail: '结算前线掩体等其余回合开始效果，以及需要玩家确认的回合初抉择。' },
   { step: '07', title: '设施寿命 -1 HP', detail: '己方每座在场设施自扣 1 点 HP（即使被破坏暂停效果也照常扣减），归零进弃牌堆。' },
 ];
@@ -88,7 +96,7 @@ const DAMAGE_PIPELINE_STEPS: readonly { readonly step: string; readonly title: s
 ];
 
 const KEYWORD_GLOSSARY_ENTRIES: readonly KeywordEntry[] = [
-  { name: '突击', group: 'positioning', kind: '部署 · 无视冷却', effect: '无视部署当回合攻击冷却，本回合即可直接参与交锋；后手方首次部署的干员自动获得此效果（暂不做卡牌拓展）。' },
+  { name: '突击', group: 'positioning', kind: '部署 · 无视冷却', effect: '无视部署当回合的攻击冷却，使受影响角色本回合作战阶段即可正常参与交锋（战斗结束后清除）；后手玩家开局会获得 1 张 0 CP 战术卡【紧急突击令】用于主动赋予此效果。' },
   { name: '法伤', group: 'combat', kind: '攻击 · 无视掩护', effect: '造成法术伤害，无视且不消耗目标【掩护】（仍由护盾正常吸收）。' },
   { name: '伏击', group: 'positioning', kind: '特性 · 不拦截', effect: '不具备普通攻击拦截资格但可被攻击；未被【标记】时被攻击优先级等同基地基本分。' },
   { name: '嘲讽', group: 'positioning', kind: '索敌 · P1 强制', effect: '在攻击者合法射程内强制优先吸引敌方普通攻击；处于【冻结】时暂时失效。' },
@@ -145,7 +153,7 @@ export function RulesSupplementModal({ isOpen, onClose }: RulesSupplementModalPr
       footer={
         <div className="w-full flex flex-wrap items-center justify-between gap-2">
           <span className="text-[11px] font-mono text-slate-400 light:text-slate-600">
-            涵盖胜负构筑、CP 曲线与回合序、三路索敌、卡牌四大类别与设施、统一伤害管线及全词条
+            涵盖开局构筑与后手【突击】指令、CP 曲线、三路索敌、卡牌四大类别、伤害管线及全词条
           </span>
           <Button variant="primary" size="sm" cornerCut onClick={onClose}>
             我已知晓
@@ -154,7 +162,7 @@ export function RulesSupplementModal({ isOpen, onClose }: RulesSupplementModalPr
       }
     >
       <div className="relative space-y-4 text-xs">
-        {/* 章节筛选栏 */}
+        {/* 章节导航栏 */}
         <nav
           aria-label="规则章节筛选"
           className="flex flex-wrap items-center gap-1.5 p-1.5 bg-[#12171e] border border-[#2a3442] light:bg-slate-100 light:border-slate-300"
@@ -167,19 +175,42 @@ export function RulesSupplementModal({ isOpen, onClose }: RulesSupplementModalPr
                 type="button"
                 aria-pressed={active}
                 onClick={() => setActiveCategory(cat.id)}
-                className={`px-3 py-1.5 text-[11px] font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer border ${
+                className={`px-3 py-1.5 text-[11px] font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer border inline-flex items-center gap-1.5 ${
                   active
                     ? 'bg-[#e5a52b] text-[#11151b] border-[#f2c464] light:bg-[#d97706] light:text-white light:border-[#b45309]'
                     : 'bg-[#171d26] text-slate-300 border-[#283240] hover:text-white hover:border-slate-500 light:bg-white light:text-slate-700 light:border-slate-300 light:hover:text-slate-900 light:hover:border-slate-400'
                 }`}
               >
-                {cat.label}
+                <span className={`text-[9px] font-mono ${active ? 'opacity-80' : 'text-slate-400 light:text-slate-500'}`}>
+                  {cat.code}
+                </span>
+                <span>{cat.label}</span>
               </button>
             );
           })}
         </nav>
 
-        {/* 01. 核心胜负、构筑与起手规则 */}
+        {/* 全流程速览（在「全部规则」视图展示） */}
+        {activeCategory === 'all' && (
+          <section
+            aria-label="对局核心流程速览"
+            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-px bg-[#252e3a] border border-[#2d3744] light:bg-slate-200 light:border-slate-300"
+          >
+            {QUICK_FLOW_STEPS.map((item) => (
+              <div key={item.step} className="bg-[#11161d] light:bg-white p-2.5 space-y-0.5">
+                <div className="text-[9px] font-mono font-bold tracking-wider text-sky-300 light:text-sky-700">
+                  {item.step}
+                </div>
+                <div className="text-[11px] font-bold text-slate-100 light:text-slate-900">{item.title}</div>
+                <div className="text-[10px] font-mono text-slate-400 light:text-slate-600 leading-snug">
+                  {item.summary}
+                </div>
+              </div>
+            ))}
+          </section>
+        )}
+
+        {/* 01. 核心胜负、构筑规范、先后手补偿与抽牌 */}
         {showSection('basics') && (
           <section className="border border-[#2d3744] bg-[#151a21] light:border-slate-300 light:bg-[#f8fafc] p-3.5 space-y-3">
             <div className="flex flex-wrap items-baseline justify-between gap-2 pb-2 border-b border-[#252e3a] light:border-slate-200">
@@ -203,12 +234,18 @@ export function RulesSupplementModal({ isOpen, onClose }: RulesSupplementModalPr
                 <div className="font-bold text-slate-100 light:text-slate-900">卡组构筑与起手换牌</div>
                 <p className="m-0">
                   标准卡组固定 <strong className="text-slate-100 light:text-slate-900 tabular-nums">20 张</strong>，同名卡至多携带{' '}
-                  <strong className="text-slate-100 light:text-slate-900 tabular-nums">2 张</strong>。开局各抽{' '}
+                  <strong className="text-slate-100 light:text-slate-900 tabular-nums">2 张</strong>。开局双方各抽{' '}
                   <strong className="text-slate-100 light:text-slate-900 tabular-nums">5 张</strong>起手牌，可挑选{' '}
-                  <span className="font-mono tabular-nums text-slate-100 light:text-slate-900">0–5</span> 张洗回牌库并等量重抽，随后随机决定先后手。
+                  <span className="font-mono tabular-nums text-slate-100 light:text-slate-900">0–5</span> 张洗回牌库并等量重抽，双方确认后随机决定先后手。
                 </p>
               </div>
-              <div className="bg-[#11151b] light:bg-white p-3 space-y-1 md:col-span-2">
+              <div className="bg-[#11151b] light:bg-white p-3 space-y-1">
+                <div className="font-bold text-amber-300 light:text-amber-700">先后手规则与后手【突击】战术卡</div>
+                <p className="m-0">
+                  决定先后手后，<strong className="text-amber-300 light:text-amber-700">后手玩家开局立即获得 1 张 0 CP 战术卡【紧急突击令】</strong>：可在己方任意行动阶段使用，指定一名己方在场角色（干员或召唤物）使其本回合获得【突击】，无视部署当回合冷却直接参与交锋（部署首个干员不再自动触发突击）。
+                </p>
+              </div>
+              <div className="bg-[#11151b] light:bg-white p-3 space-y-1">
                 <div className="font-bold text-slate-100 light:text-slate-900">手牌上限与空库疲劳惩罚</div>
                 <p className="m-0">
                   手牌上限为 <strong className="text-slate-100 light:text-slate-900 tabular-nums">10 张</strong>，满手时继续抽牌会直接进入弃牌堆（不扣疲劳）。牌库耗尽后，每次尝试抽牌将改为对己方基地造成递增<strong className="text-rose-300 light:text-rose-700">疲劳伤害</strong>（第 1 次扣 1 点、第 2 次扣 2 点，依此类推）。
@@ -270,13 +307,13 @@ export function RulesSupplementModal({ isOpen, onClose }: RulesSupplementModalPr
               <div className="bg-[#11151b] light:bg-white p-3 space-y-1">
                 <div className="font-bold text-slate-100 light:text-slate-900">行动阶段（Action）</div>
                 <p className="m-0">
-                  可按任意先后执行部署干员、使用战术卡、部署设施、附着支援装备、主动撤离、0 CP 回收召唤物或设定【标记】目标。退出行动阶段时手牌冷却 <span className="font-mono tabular-nums">-1</span>（刚进冷却者自下回合起倒计时）。
+                  可按任意先后执行部署干员、使用战术卡（含后手【紧急突击令】）、部署设施、附着支援装备、主动撤离、0 CP 回收召唤物或设定【标记】目标。退出行动阶段时手牌冷却 <span className="font-mono tabular-nums">-1</span>（刚进冷却者自下回合起倒计时）。
                 </p>
               </div>
               <div className="bg-[#11151b] light:bg-white p-3 space-y-1">
                 <div className="font-bold text-slate-100 light:text-slate-900">作战阶段（Combat）</div>
                 <p className="m-0">
-                  先结算战斗开始效果，再按 <span className="font-mono">(L1→L3, 前→后, 格位)</span> 建立快照依次普攻或治疗。<strong className="text-amber-300 light:text-amber-700">当回合刚部署单位（未获【突击】等立即攻击，后手首次部署自动获【突击】）与设施不参与常规普攻</strong>；战斗中途位移或新召唤不插队，最后结算战斗结束效果。
+                  先结算战斗开始效果，再按 <span className="font-mono">(L1→L3, 前→后, 格位)</span> 建立快照依次普攻或治疗。<strong className="text-amber-300 light:text-amber-700">当回合刚部署单位（未使用【紧急突击令】等获得【突击】或立即攻击时）与设施不参与常规普攻</strong>；战斗中途位移或新召唤不插队，战后结算战斗结束效果并清理【突击】等临时状态。
                 </p>
               </div>
               <div className="bg-[#11151b] light:bg-white p-3 space-y-1">
@@ -353,9 +390,9 @@ export function RulesSupplementModal({ isOpen, onClose }: RulesSupplementModalPr
                   </p>
                 </div>
                 <div className="bg-[#11151b] light:bg-white p-3 space-y-1">
-                  <div className="font-bold text-slate-100 light:text-slate-900">战术（24 张）与位移碰撞</div>
+                  <div className="font-bold text-slate-100 light:text-slate-900">战术（24 张 + 后手突击令）与位移碰撞</div>
                   <p className="m-0">
-                    出牌前校验目标合法性，结算即时效果后进入弃牌堆。【推击】将敌方前排推向同路后排，【牵引】将后排拉至同路前排；目标排满位时，依卡牌效果结算碰撞伤害、【压制】或位置交换。
+                    出牌前校验目标合法性，结算即时效果后进入弃牌堆（后手开局附赠 0 CP【紧急突击令】）。【推击】将敌方前排推向同路后排，【牵引】将后排拉至同路前排；目标排满位时，依卡牌效果结算碰撞伤害、【压制】或位置交换。
                   </p>
                 </div>
                 <div className="bg-[#11151b] light:bg-white p-3 space-y-1">

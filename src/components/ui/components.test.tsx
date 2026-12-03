@@ -310,6 +310,7 @@ describe('Phase 4: 卡牌视觉系统、只读图鉴与卡组编辑深化', () =
     expect(rulesHtml).toContain('【法伤】');
     expect(rulesHtml).toContain('【伏击】');
     expect(rulesHtml).toContain('【突击】');
+    expect(rulesHtml).toContain('紧急突击令');
     expect(rulesHtml).toContain('标记指令');
     expect(rulesHtml).toContain('近战单位位于后排时无法攻击敌方后排单位与敌方基本分');
     expect(rulesHtml).toContain('基础治疗量等于自身当前攻击力');
@@ -317,6 +318,7 @@ describe('Phase 4: 卡牌视觉系统、只读图鉴与卡组编辑深化', () =
     expect(rulesHtml).not.toContain('法术攻击');
     expect(rulesHtml).not.toContain('伏击客机制');
     expect(rulesHtml).not.toContain('集火指令');
+    expect(rulesHtml).not.toContain('后手首次部署自动获【突击】');
     expect(rulesHtml).not.toContain('data-testid="ambusher-priority-popover"');
 
     const startHtml = renderToString(
@@ -332,4 +334,30 @@ describe('Phase 4: 卡牌视觉系统、只读图鉴与卡组编辑深化', () =
     expect(startHtml).toContain('打开游戏规则补充说明');
     expect(startHtml).toContain('📖 规则说明');
   });
+
+  it('RhodesCardBack: 使用罗德岛故障风卡背资产并支持翻开前按稀有度边缘漏光', async () => {
+    const { RhodesCardBack } = await import('../cards/RhodesCardBack');
+
+    const plainHtml = renderToString(<RhodesCardBack />).replace(/<!-- -->/g, '');
+    expect(plainHtml).toContain('rhodes_card_back_1796257215323');
+    expect(plainHtml).not.toContain('data-testid="card-back-rarity-leak"');
+
+    const r4Html = renderToString(<RhodesCardBack rarityLeak={4} interactive />).replace(/<!-- -->/g, '');
+    expect(r4Html).toContain('data-rarity-leak="4"');
+    expect(r4Html).toContain('gacha-leak-under-4');
+    expect(r4Html).toContain('gacha-leak-rim-4');
+    expect(r4Html).not.toContain('gacha-leak-rays-6');
+
+    const r5Html = renderToString(<RhodesCardBack rarityLeak={5} interactive />).replace(/<!-- -->/g, '');
+    expect(r5Html).toContain('data-rarity-leak="5"');
+    expect(r5Html).toContain('gacha-leak-under-5');
+    expect(r5Html).toContain('gacha-leak-rim-5');
+
+    const r6Html = renderToString(<RhodesCardBack rarityLeak={6} interactive />).replace(/<!-- -->/g, '');
+    expect(r6Html).toContain('data-rarity-leak="6"');
+    expect(r6Html).toContain('gacha-leak-under-6');
+    expect(r6Html).not.toContain('gacha-leak-rays-6');
+    expect(r6Html).toContain('gacha-leak-rim-6');
+  });
 });
+

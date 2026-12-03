@@ -58,7 +58,7 @@ const CURATED_KEYWORD_BRIEFS: Readonly<Record<string, { readonly category: strin
   减速: { category: '减益', brief: '使目标下一次普通攻击攻击力 -1，该次攻击结算后移除。' },
   落地: { category: '状态', brief: '令浮空单位可被近战普通攻击选中。' },
   浮空: { category: '特性', brief: '仅可部署于后排；未被【落地】、眩晕或冻结前免疫近战普通攻击。' },
-  突击: { category: '特性', brief: '无视部署当回合的攻击冷却，部署当回合即可直接参与交锋。' },
+  突击: { category: '特性', brief: '无视部署当回合的攻击冷却，使指定角色本回合即可正常参与交锋（战斗结束后移除）。' },
 };
 
 const STATUS_TO_KEYWORD: Readonly<Record<string, string>> = {

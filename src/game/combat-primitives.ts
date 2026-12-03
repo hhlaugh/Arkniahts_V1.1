@@ -450,6 +450,7 @@ const STATUS_DESC_MAP: Readonly<Record<string, string>> = {
   vulnerable: '受到普通攻击伤害 +1（受击后消耗）',
   cover: '受到非忽略掩护的非中毒/非法术伤害 -1（受击后消耗）',
   poisoned: '回合开始时受到等于层数的毒素伤害',
+  assault: '无视部署当回合冷却，本回合即可直接参与交锋',
 };
 
 const EXPIRE_DESC_MAP: Readonly<Record<ExpireAtNode, string>> = {
@@ -598,11 +599,13 @@ export function applyStatusToInstance(
   // 默认到期节点映射（V1.1 §5.1–5.3）
   const defaultExpire: ExpireAtNode =
     options.expireAtNode ??
-    (kind === 'cover' || kind === 'vulnerable'
-      ? 'until_removed'
-      : kind === 'suppressed'
-        ? 'target_next_basic_attack'
-        : 'owner_turn_start');
+    (kind === 'assault'
+      ? 'combat_end'
+      : kind === 'cover' || kind === 'vulnerable'
+        ? 'until_removed'
+        : kind === 'suppressed'
+          ? 'target_next_basic_attack'
+          : 'owner_turn_start');
 
   // V1.1 STATUS-02/STATUS-05: 控制状态相互独立、并存，不再互相覆盖
   const existing = current.find((s) => s.kind === kind);
@@ -631,7 +634,11 @@ export function applyStatusToInstance(
 
   next = updateInstance(next, targetId, (i) => ({
     ...i,
-    operator_combat: { ...i.operator_combat!, statuses: nextStatuses },
+    operator_combat: {
+      ...i.operator_combat!,
+      statuses: nextStatuses,
+      ...(kind === 'assault' ? { granted_immediate_attack_this_turn: true } : {}),
+    },
   }));
 
   const statusZhMap: Readonly<Record<string, string>> = {
@@ -646,6 +653,7 @@ export function applyStatusToInstance(
     vulnerable: '脆弱',
     cover: '掩护',
     poisoned: '中毒',
+    assault: '突击',
   };
   const tgtName = entityName(next, target);
   const statusZh = statusZhMap[kind] ?? kind;

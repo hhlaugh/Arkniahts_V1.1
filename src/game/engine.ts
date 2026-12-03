@@ -79,6 +79,35 @@ export const MAX_ACTIVE_FACILITIES = 2;
 export const MAX_EQUIPMENT_PER_OPERATOR = 1;
 export const DEFAULT_CP_CURVE: readonly number[] = [3, 4, 5, 6, 7, 8];
 
+export const SECOND_PLAYER_ASSAULT_CARD_ID = 'TOKEN-TAC-ASSAULT' as CardId;
+export const SECOND_PLAYER_ASSAULT_CARD_DEF: CardDefinition = {
+  card_id: SECOND_PLAYER_ASSAULT_CARD_ID,
+  card_name_zh: '紧急突击令',
+  card_type: 'tactic',
+  rarity: 4,
+  cost: 0 as Cost,
+  keyword_tokens: '突击',
+  rules_text_zh: '指定一名己方在场角色，使其本回合获得【突击】（无视部署回合冷却，本回合可正常参与交锋）。',
+  effect_trigger: 'on_play',
+  effect_json: {
+    trigger: 'on_play',
+    actions: [{ type: 'apply_status', status: 'assault', target: 'selected_friendly_unit' }],
+  },
+  skill_effects: [
+    {
+      trigger: 'on_play',
+      effects: [
+        {
+          op: 'apply_status',
+          target: 'selected_friendly_unit',
+          status_id: 'assault',
+          duration: 'combat_end',
+        },
+      ],
+    },
+  ],
+};
+
 export const DEFAULT_OPEN_DECISION_CONFIG: OpenDecisionConfig = {
   shieldCap: null,
   maxFocusChangesPerTurn: null,
@@ -198,6 +227,9 @@ export function createInitialGameState(options: InitialGameOptions): GameState {
     if (cardsById.has(card.card_id)) throw new Error(`卡牌定义 ID 重复：${card.card_id}。`);
     cardsById.set(card.card_id, card);
   }
+  if (!cardsById.has(SECOND_PLAYER_ASSAULT_CARD_ID)) {
+    cardsById.set(SECOND_PLAYER_ASSAULT_CARD_ID, SECOND_PLAYER_ASSAULT_CARD_DEF);
+  }
 
   const cardInstances: Record<CardInstanceId, CardInstance> = {};
   const playerDeckIds = {} as Record<PlayerId, CardInstanceId[]>;
@@ -282,6 +314,7 @@ export function mulligan(
       return { ok: false, value: state, reason: 'randomSource 返回了无效随机值。' };
     }
     const firstPlayer: PlayerId = firstPlayerRoll.value < 0.5 ? 'player_a' : 'player_b';
+    const secondPlayer: PlayerId = firstPlayer === 'player_a' ? 'player_b' : 'player_a';
     nextState = {
       ...nextState,
       active_player_id: firstPlayer,
@@ -290,12 +323,60 @@ export function mulligan(
       turn_number: 1,
       random_state: normalizeSeed(firstPlayerRoll.state),
     };
+    nextState = grantSecondPlayerAssaultCard(nextState, secondPlayer);
   }
   return { ok: true, value: nextState };
 }
 
+function grantSecondPlayerAssaultCard(state: GameState, secondPlayer: PlayerId): GameState {
+  const player = state.players[secondPlayer];
+  if (!player || player.assault_bonus_used) return state;
+  const tokenInstanceId = `${secondPlayer}:TOKEN:${SECOND_PLAYER_ASSAULT_CARD_ID}:1` as CardInstanceId;
+  if (state.card_instances[tokenInstanceId] || player.hand.length >= HAND_LIMIT) {
+    return setPlayer(state, secondPlayer, { ...player, assault_bonus_used: true });
+  }
+  const tokenInstance: CardInstance = {
+    card_instance_id: tokenInstanceId,
+    card_id: SECOND_PLAYER_ASSAULT_CARD_ID,
+    owner_id: secondPlayer,
+    controller_id: secondPlayer,
+    board_half: null,
+    lane: null,
+    position: null,
+    slot_index: null,
+    zone: 'hand',
+  };
+  let next: GameState = {
+    ...state,
+    card_definitions: state.card_definitions[SECOND_PLAYER_ASSAULT_CARD_ID]
+      ? state.card_definitions
+      : { ...state.card_definitions, [SECOND_PLAYER_ASSAULT_CARD_ID]: SECOND_PLAYER_ASSAULT_CARD_DEF },
+  };
+  next = setPlayer(next, secondPlayer, {
+    ...player,
+    hand: [...player.hand, tokenInstanceId],
+    assault_bonus_used: true,
+  });
+  next = setInstances(next, { [tokenInstanceId]: tokenInstance });
+  next = addCombatLog(next, {
+    type: 'effect_triggered',
+    source_player_id: secondPlayer,
+    target_player_id: secondPlayer,
+    source_name: SECOND_PLAYER_ASSAULT_CARD_DEF.card_name_zh,
+    action_type: 'second_player_assault_card',
+    detail: `${playerLabel(secondPlayer)} 作为后手方，开局获得 1 张 0 CP 战术卡【${SECOND_PLAYER_ASSAULT_CARD_DEF.card_name_zh}】（可使一名己方角色获得【突击】）。`,
+    hover_detail: '后手补偿机制：开局获得 0 CP 战术卡【紧急突击令】，可指定一名己方在场角色获得【突击】',
+    detail_items: [
+      '来源：后手开局战术补偿规则',
+      `获得卡牌：【${SECOND_PLAYER_ASSAULT_CARD_DEF.card_name_zh}】(0 CP)`,
+      '效果：使一名己方角色本回合获得【突击】',
+    ],
+  });
+  return next;
+}
+
 function findCardDefinition(state: GameState, cardId: CardId): CardDefinition | undefined {
-  return state.card_definitions[cardId];
+  return state.card_definitions[cardId] ?? (cardId === SECOND_PLAYER_ASSAULT_CARD_ID ? SECOND_PLAYER_ASSAULT_CARD_DEF : undefined);
 }
 
 function initialOperatorCombat(definition: CardDefinition): OperatorCombatState {
@@ -398,32 +479,7 @@ function deployOperator(
     once_per_game_flags: lifecycle?.once_per_game_flags ?? {},
   };
 
-  const otherId: PlayerId = actorId === 'player_a' ? 'player_b' : 'player_a';
-  const isSecondPlayer =
-    (state.first_player_id !== undefined && state.first_player_id !== actorId) ||
-    (state.first_player_id === undefined &&
-      state.players[otherId].turns_taken > 0 &&
-      player.turns_taken <= state.players[otherId].turns_taken);
-  const triggersAssault = Boolean(isSecondPlayer && !player.assault_bonus_used);
-
-  const baseCombat = initialOperatorCombat(definition);
-  const deployedCombat: OperatorCombatState = triggersAssault
-    ? {
-        ...baseCombat,
-        granted_immediate_attack_this_turn: true,
-        statuses: [
-          ...baseCombat.statuses,
-          {
-            status_id: 'assault_first_deploy',
-            kind: 'assault',
-            remaining_owner_turns: 1,
-            applied_on_owner_turn_index: player.turns_taken,
-            expire_at_node: 'combat_end',
-            blocks_normal_withdrawal: false,
-          },
-        ],
-      }
-    : baseCombat;
+  const deployedCombat: OperatorCombatState = initialOperatorCombat(definition);
 
   const deployed: CardInstance = {
     ...instance,
@@ -443,7 +499,6 @@ function deployOperator(
     cost: (player.cost - finalCost) as Cost,
     next_deploy_discounts: player.next_deploy_discounts.filter((d) => d.expires_player !== actorId),
     facility_first_deploy_discount_used_turn: logisticsUsed ? player.own_turn_index : player.facility_first_deploy_discount_used_turn,
-    assault_bonus_used: triggersAssault ? true : player.assault_bonus_used,
   };
 
   let nextState = setPlayer(state, actorId, nextPlayer);
@@ -476,22 +531,6 @@ function deployOperator(
     hover_detail: discountDetails.length > 0 ? discountDetails.join('；') : undefined,
     detail_items: discountDetails.length > 0 ? discountDetails : undefined,
   });
-
-  if (triggersAssault) {
-    nextState = addCombatLog(nextState, {
-      type: 'effect_triggered',
-      source_instance_id: cardInstanceId,
-      target_instance_id: cardInstanceId,
-      source_player_id: actorId,
-      target_player_id: actorId,
-      source_name: definition.card_name_zh,
-      target_name: definition.card_name_zh,
-      action_type: 'assault',
-      detail: `${playerLabel(actorId)} 后手首个干员【${definition.card_name_zh}】获得【突击】，本回合可直接参与交锋。`,
-      hover_detail: '后手首回合首个部署干员获得【突击】，可在部署当回合参与交锋',
-      detail_items: ['来源：后手首部署突击规则', '效果：部署当回合即可参与交锋'],
-    });
-  }
 
   if (logisticsUsed) {
     nextState = addCombatLog(nextState, {
@@ -919,6 +958,7 @@ function resolveTurnStart(state: GameState): GameState {
   let next = state;
   if (!next.first_player_id && next.players[otherPlayerId].turns_taken === 0) {
     next = { ...next, first_player_id: playerId };
+    next = grantSecondPlayerAssaultCard(next, otherPlayerId);
   }
   next = updatePlayer(next, playerId, (p) => ({
     ...p,

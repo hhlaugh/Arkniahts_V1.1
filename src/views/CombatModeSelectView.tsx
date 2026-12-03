@@ -35,9 +35,9 @@ const COMBAT_BRIEFINGS: Record<CombatBriefingId, CombatBriefingMeta> = {
   bot: {
     code: 'PRTS-SIM 01',
     title: '单人战术演习（vs PRTS 模拟教官）',
-    summary: '标准三路攻防推演 · 部署冷却与【突击】机制生效',
+    summary: '支持简单 / 普通双难度推演 · 部署冷却与【突击】指令生效',
     details:
-      '博士率领 20 张整备编制接入 PRTS 模拟对抗；教官系统依循部署费用、前后排站位射程、阻挡拦截与主动技能规则执行推演。',
+      '博士率领 20 张整备编制接入 PRTS 模拟对抗；出击前可选择简单（基础启发式）或普通（战斗前瞻与费用统筹）双难度教官，依循部署费用、前后排站位与阻挡规则展开推演。',
     scene: 'rhodes-command',
   },
   online: {
@@ -272,7 +272,7 @@ export function CombatModeSelectView({
                     经典三路 / 自定义路数
                   </span>
                   <span className="px-2.5 py-1 border border-slate-500/40 bg-[#0b1219]/85 text-slate-300 light:border-slate-300 light:bg-slate-100 light:text-slate-700">
-                    后手【突击】先发机制
+                    后手开局获赠【突击】战术卡
                   </span>
                 </div>
               </div>

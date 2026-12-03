@@ -284,7 +284,8 @@ export function playTacticalSfx(kind: 'click' | 'confirm' | 'alert' = 'click'): 
 }
 
 /**
- * 干员寻访开包专属合成音效（召唤阵启动、翻牌、信号升格、5★/6★降临和弦）。
+ * 干员寻访开包专属合成音效：
+ * 3★/4★/5★ 统一使用清脆顺滑的实体翻牌音效，仅 6★ 具备专属预兆升格与传说级震撼金光和弦。
  */
 export function playGachaSfx(
   kind: 'summon' | 'flip' | 'upgrade' | 'rarity5' | 'rarity6',
@@ -305,6 +306,7 @@ export function playGachaSfx(
       duration: number,
       type: OscillatorType,
       peakGain: number,
+      dest?: AudioNode,
     ) => {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
@@ -314,32 +316,100 @@ export function playGachaSfx(
         osc.frequency.exponentialRampToValueAtTime(freqEnd, now + startOffset + duration);
       }
       gain.gain.setValueAtTime(0.0001, now + startOffset);
-      gain.gain.linearRampToValueAtTime(vol * peakGain, now + startOffset + 0.015);
+      gain.gain.linearRampToValueAtTime(vol * peakGain, now + startOffset + 0.014);
       gain.gain.exponentialRampToValueAtTime(0.0001, now + startOffset + duration);
       osc.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(dest ?? ctx.destination);
       osc.start(now + startOffset);
-      osc.stop(now + startOffset + duration + 0.02);
+      osc.stop(now + startOffset + duration + 0.025);
+    };
+
+    const playWhoosh = (
+      startOffset: number,
+      duration: number,
+      freqStart: number,
+      freqEnd: number,
+      q: number,
+      peakGain: number,
+    ) => {
+      if (typeof ctx.createBuffer !== 'function' || typeof ctx.createBiquadFilter !== 'function') {
+        return;
+      }
+      const sampleRate = ctx.sampleRate || 44100;
+      const frameCount = Math.max(1, Math.floor(sampleRate * duration));
+      const buffer = ctx.createBuffer(1, frameCount, sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < frameCount; i += 1) {
+        data[i] = Math.random() * 2 - 1;
+      }
+
+      const source = ctx.createBufferSource();
+      source.buffer = buffer;
+
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.Q.setValueAtTime(q, now + startOffset);
+      filter.frequency.setValueAtTime(freqStart, now + startOffset);
+      filter.frequency.exponentialRampToValueAtTime(freqEnd, now + startOffset + duration);
+
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.0001, now + startOffset);
+      gain.gain.linearRampToValueAtTime(vol * peakGain, now + startOffset + duration * 0.28);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + startOffset + duration);
+
+      source.connect(filter);
+      filter.connect(gain);
+      gain.connect(ctx.destination);
+      source.start(now + startOffset);
+      source.stop(now + startOffset + duration + 0.02);
+    };
+
+    const playUnifiedFlip = () => {
+      // 实体卡片翻动气流感 + 轻脆机械落位微响（3★/4★/5★ 统一）
+      playWhoosh(0, 0.095, 950, 2600, 1.3, 0.16);
+      playTone(460, 720, 0.015, 0.065, 'triangle', 0.13);
+      playTone(720, 720, 0.045, 0.11, 'sine', 0.085);
     };
 
     if (kind === 'summon') {
-      playTone(220, 440, 0, 0.28, 'triangle', 0.22);
-      playTone(330, 660, 0.06, 0.28, 'sine', 0.16);
-    } else if (kind === 'flip') {
-      playTone(360, 740, 0, 0.11, 'triangle', 0.18);
+      playWhoosh(0, 0.22, 420, 1400, 1.1, 0.14);
+      playTone(220, 440, 0, 0.24, 'triangle', 0.18);
+      playTone(330, 660, 0.05, 0.24, 'sine', 0.14);
+    } else if (kind === 'flip' || kind === 'rarity5') {
+      playUnifiedFlip();
     } else if (kind === 'upgrade') {
-      playTone(523.25, 1046.5, 0, 0.18, 'sine', 0.22);
-      playTone(783.99, 1567.98, 0.06, 0.22, 'triangle', 0.16);
-    } else if (kind === 'rarity5') {
-      playTone(587.33, 587.33, 0, 0.28, 'triangle', 0.2);
-      playTone(880, 880, 0.05, 0.34, 'sine', 0.18);
-      playTone(1174.66, 1174.66, 0.11, 0.36, 'sine', 0.15);
+      // 仅 6★ 触发的翻牌前金光蓄力预兆
+      playWhoosh(0, 0.2, 600, 2200, 1.4, 0.18);
+      playTone(392.0, 587.33, 0, 0.19, 'sine', 0.16);
+      playTone(587.33, 880.0, 0.04, 0.2, 'triangle', 0.14);
     } else if (kind === 'rarity6') {
-      playTone(523.25, 523.25, 0, 0.42, 'triangle', 0.24);
-      playTone(659.25, 659.25, 0.05, 0.44, 'sine', 0.2);
-      playTone(783.99, 783.99, 0.1, 0.48, 'sine', 0.2);
-      playTone(1046.5, 1046.5, 0.16, 0.56, 'triangle', 0.22);
-      playTone(1567.98, 1567.98, 0.22, 0.52, 'sine', 0.14);
+      // 6★ 专属传说降临：翻牌气流 → 重击低频冲击 → 温润金色号角和弦 → 高音星芒余韵（匹配慢 25% 的翻牌中线）
+      playWhoosh(0, 0.2, 800, 3200, 1.2, 0.2);
+
+      // 落地重击低音与爆裂气流
+      playTone(146.83, 55.0, 0.18, 0.38, 'triangle', 0.32);
+      playTone(110.0, 48.0, 0.18, 0.34, 'sine', 0.26);
+      playWhoosh(0.19, 0.32, 1400, 4600, 0.95, 0.22);
+
+      // 温润低通滤波和弦总线，避免高频刺耳
+      const bus =
+        typeof ctx.createBiquadFilter === 'function' ? ctx.createBiquadFilter() : ctx.destination;
+      if (bus !== ctx.destination) {
+        const lpf = bus as BiquadFilterNode;
+        lpf.type = 'lowpass';
+        lpf.frequency.setValueAtTime(3200, now + 0.19);
+        lpf.connect(ctx.destination);
+      }
+
+      // 传说金色宏大和弦（C大调九和弦层次绽放）
+      playTone(261.63, 261.63, 0.2, 0.78, 'triangle', 0.22, bus);
+      playTone(392.0, 392.0, 0.21, 0.78, 'triangle', 0.18, bus);
+      playTone(523.25, 523.25, 0.23, 0.8, 'triangle', 0.22, bus);
+      playTone(659.25, 659.25, 0.26, 0.8, 'sine', 0.19, bus);
+      playTone(783.99, 783.99, 0.29, 0.82, 'triangle', 0.19, bus);
+      playTone(1046.5, 1046.5, 0.33, 0.84, 'sine', 0.18, bus);
+      playTone(1174.66, 1174.66, 0.37, 0.76, 'sine', 0.12, bus);
+      playTone(1567.98, 1567.98, 0.42, 0.7, 'sine', 0.11, bus);
     }
   } catch {
     // 忽略浏览器音频上下文限制异常

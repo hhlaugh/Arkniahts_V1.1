@@ -232,15 +232,81 @@ describe('BotPlayer (normal difficulty)', () => {
     expect(stateHashForRepetition(withDifferentOpponentHand, 'player_a')).toBe(hash);
   });
 
-  it('mulligan choice only swaps expensive non-operator cards from its own hand', () => {
+  it('mulligan choice (easy) only swaps expensive non-operator cards from its own hand', () => {
     const state = reachActionPhaseAs(707, 'player_a');
-    const swaps = botMulliganChoice(state, 'player_a');
+    const swaps = botMulliganChoice(state, 'player_a', 'easy');
     const hand = new Set(state.players.player_a.hand);
     for (const id of swaps) {
       expect(hand.has(id)).toBe(true);
       const definition = state.card_definitions[state.card_instances[id].card_id];
       expect(definition.card_type).not.toBe('operator');
       expect(definition.cost).toBeGreaterThanOrEqual(4);
+    }
+  });
+
+  it('mulligan choice (normal) trims 5+ cost cards and excess 4-cost cards for smoother early curve', () => {
+    const state = reachActionPhaseAs(707, 'player_a');
+    const swaps = botMulliganChoice(state, 'player_a', 'normal');
+    const hand = new Set(state.players.player_a.hand);
+    for (const id of swaps) {
+      expect(hand.has(id)).toBe(true);
+      const definition = state.card_definitions[state.card_instances[id].card_id];
+      expect(definition.cost).toBeGreaterThanOrEqual(2);
+    }
+  });
+
+  it('easy difficulty preserves legacy single-step heuristic mode', () => {
+    let state = withPlayerCost(reachActionPhaseAs(101, 'player_a'), 'player_a', 10);
+    const fen = findDeckInstance(state, 'player_a', 'OP-VAN-001');
+    state = withHand(state, 'player_a', [fen]);
+    const easyBot = new BotPlayer({ player: 'player_a', difficulty: 'easy', rng: () => 0.5 });
+    expect(easyBot.difficulty).toBe('easy');
+    const action = easyBot.decide(state);
+    expect(action.type).toBe('deploy_operator');
+    expect(reduceGameAction(state, 'player_a', action).ok).toBe(true);
+  });
+
+  it('normal difficulty avoids wasting Airborne Deploy (空降部署) when no operator in hand benefits', () => {
+    let state = withPlayerCost(reachActionPhaseAs(404, 'player_a'), 'player_a', 1);
+    const airborneId = 'test-tac-airborne' as CardInstanceId;
+    const airborneDef = loaded.validCards.find((card) => card.card_id === ('DEMO-TAC-V2-002' as CardId));
+    if (!airborneDef) throw new Error('测试前置失败：找不到 DEMO-TAC-V2-002。');
+    state = {
+      ...state,
+      card_instances: {
+        ...state.card_instances,
+        [airborneId]: {
+          card_instance_id: airborneId,
+          card_id: airborneDef.card_id,
+          zone: 'hand',
+          owner_id: 'player_a',
+          controller_id: 'player_a',
+          operator_combat: null,
+          operator_lifecycle: null,
+          support_lifecycle: null,
+        },
+      },
+    };
+    state = withHand(state, 'player_a', [airborneId]);
+    const normalBot = new BotPlayer({ player: 'player_a', difficulty: 'normal', rng: () => 0.5 });
+    const action = normalBot.decide(state);
+    expect(action.type).toBe('end_action_phase');
+  });
+
+  it('normal difficulty protects an exposed backline operator in a contested lane', () => {
+    let state = withPlayerCost(reachActionPhaseAs(505, 'player_a'), 'player_a', 3);
+    const sniper = findDeckInstance(state, 'player_a', 'OP-SNI-001');
+    state = placeUnit(state, sniper, { lane: 'L1', position: 'back', hp: 1 });
+    const enemyDefender = findDeckInstance(state, 'player_b', 'OP-DEF-003');
+    state = placeUnit(state, enemyDefender, { lane: 'L1', position: 'front' });
+    const friendlyFront = findDeckInstance(state, 'player_a', 'OP-VAN-001');
+    state = withHand(state, 'player_a', [friendlyFront]);
+    const normalBot = new BotPlayer({ player: 'player_a', difficulty: 'normal', rng: () => 0.5 });
+    const action = normalBot.decide(state);
+    expect(action.type).toBe('deploy_operator');
+    if (action.type === 'deploy_operator') {
+      expect(action.lane).toBe('L1');
+      expect(action.position).toBe('front');
     }
   });
 });

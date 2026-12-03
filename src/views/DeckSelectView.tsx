@@ -12,6 +12,7 @@ import {
 import { getActiveAccountName, getDeckMode, setDeckMode } from '../data/player-collection';
 import type { DeckMode } from '../data/player-collection';
 import type { LocalGameSetup } from '../client/localGameController';
+import { BOT_DIFFICULTY_META, type BotDifficulty } from '../ai/botPlayer';
 import {
   CLASSIC_BOARD_PROFILE,
   CUSTOM_5_LANE_EXAMPLE,
@@ -56,6 +57,7 @@ interface DeckSelectViewProps {
   readonly onOpenDeckEditor?: () => void;
   readonly initialDeckMode?: DeckMode;
   readonly initialBoardProfile?: BoardProfile;
+  readonly initialBotDifficulty?: BotDifficulty;
 }
 
 function deckComposition(deck: DeckDefinition): string {
@@ -71,6 +73,7 @@ export function DeckSelectView({
   onOpenDeckEditor,
   initialDeckMode,
   initialBoardProfile = CLASSIC_BOARD_PROFILE,
+  initialBotDifficulty = 'normal',
 }: DeckSelectViewProps) {
   const [accountName] = useState(() => getActiveAccountName());
   const [deckMode, setDeckModeState] = useState<DeckMode>(() => initialDeckMode ?? getDeckMode());
@@ -97,6 +100,7 @@ export function DeckSelectView({
     player_b: availableDecks[1]?.deck_id ?? availableDecks[0]?.deck_id ?? '',
   });
   const [seedText, setSeedText] = useState('');
+  const [botDifficulty, setBotDifficulty] = useState<BotDifficulty>(initialBotDifficulty);
   const [boardProfile, setBoardProfile] = useState<BoardProfile>(initialBoardProfile);
   const [showCustomBoard, setShowCustomBoard] = useState(false);
   const [expandedPresetKeys, setExpandedPresetKeys] = useState<Record<string, boolean>>({});
@@ -157,7 +161,13 @@ export function DeckSelectView({
     setErrorMessage(null);
     const parsed = Number.parseInt(seedText, 10);
     const seed = Number.isFinite(parsed) ? parsed : Math.floor(Math.random() * 2 ** 31);
-    onStart({ decks: { player_a: deckA, player_b: deckB }, cards: DEMO_CARDS, seed, boardProfile });
+    onStart({
+      decks: { player_a: deckA, player_b: deckB },
+      cards: DEMO_CARDS,
+      seed,
+      boardProfile,
+      botDifficulty: mode === 'vs-bot' ? botDifficulty : undefined,
+    });
   };
 
   const renderColumn = (playerId: PlayerId) => {
@@ -347,6 +357,42 @@ export function DeckSelectView({
           {renderColumn('player_a')}
           {renderColumn('player_b')}
         </div>
+
+        {/* AI Difficulty Selector (vs-bot mode only) */}
+        {mode === 'vs-bot' && (
+          <div className="px-3 sm:px-5 py-2.5 bg-[#12171d] border-t border-[#2b343e] light:bg-slate-100/80 light:border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+            <div className="flex items-center gap-2 shrink-0">
+              <span className="text-[11px] font-mono text-slate-400 light:text-slate-600">教官 AI 难度:</span>
+              <div className="flex items-center gap-1.5" role="group" aria-label="AI 难度选择">
+                {(['easy', 'normal'] as const).map((diff) => {
+                  const active = botDifficulty === diff;
+                  const meta = BOT_DIFFICULTY_META[diff];
+                  return (
+                    <button
+                      key={diff}
+                      type="button"
+                      onClick={() => setBotDifficulty(diff)}
+                      aria-pressed={active}
+                      className={`px-3 py-1 text-[11px] font-mono border cursor-pointer transition flex items-center gap-1.5 ${
+                        active
+                          ? diff === 'normal'
+                            ? 'bg-sky-500/20 text-sky-200 border-sky-400 light:bg-sky-50 light:text-sky-800 light:border-sky-600 font-bold'
+                            : 'bg-[#e5a52b]/20 text-[#e5a52b] border-[#e5a52b] light:bg-amber-50 light:text-amber-800 light:border-amber-600 font-bold'
+                          : 'bg-[#0f1419] text-slate-300 border-[#2f3943] hover:border-slate-500 light:bg-white light:text-slate-700 light:border-slate-300 light:hover:border-slate-400'
+                      }`}
+                    >
+                      <span>{meta.labelZh}</span>
+                      <span className="text-[9px] opacity-75">{meta.code}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+            <p className="text-[11px] text-slate-400 light:text-slate-600 m-0 leading-snug">
+              {BOT_DIFFICULTY_META[botDifficulty].descriptionZh}
+            </p>
+          </div>
+        )}
 
         {/* V1.1 Board Profile Selector & Customizer */}
         <div className="px-3 sm:px-5 py-2.5 bg-[#151a20] border-t border-[#2b343e] light:bg-slate-50 light:border-slate-200 space-y-2">

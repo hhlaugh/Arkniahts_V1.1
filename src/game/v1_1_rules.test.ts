@@ -14,7 +14,7 @@ import {
 import { resolveCombat } from './combat';
 import { applyStatusToInstance, grantShieldToEntity, healEntity, resolveDamagePipeline } from './combat-primitives';
 import { executeEffectOps, triggerUnitEventBlocks } from './effects';
-import { advancePhase, createInitialGameState, mulligan, reduceGameAction } from './engine';
+import { SECOND_PLAYER_ASSAULT_CARD_ID, advancePhase, createInitialGameState, mulligan, reduceGameAction } from './engine';
 import { enumerateLegalActions } from './legal-actions';
 import { getEffectiveAttackProfile, isInterceptEligible, selectOrdinaryAttackTargets } from './range';
 import type {
@@ -819,11 +819,23 @@ describe('V1.1 规范全量验收测试', () => {
     expect(directAfter.card_instances[dL1EnemyId]?.operator_combat?.current_hp).toBe(4);
   });
 
-  it('12. 后手首次部署干员获得【突击】：无视部署回合冷却立即攻击，先手方与后手后续部署不获得', () => {
+  it('12. 后手开局获得【紧急突击令】0 CP 战术卡：首次部署不再自动获得突击，使用该卡指定己方角色使其本回合获得【突击】', () => {
     let s = startGame(921);
     const firstPlayer = s.first_player_id ?? s.active_player_id;
     const secondPlayer: PlayerId = firstPlayer === 'player_a' ? 'player_b' : 'player_a';
     expect(s.active_player_id).toBe(firstPlayer);
+
+    // 先手方开局手牌中没有【紧急突击令】，后手方开局手牌中有 1 张 0 CP【紧急突击令】
+    const p1AssaultTokens = s.players[firstPlayer].hand.filter(
+      (id) => s.card_instances[id]?.card_id === SECOND_PLAYER_ASSAULT_CARD_ID,
+    );
+    const p2AssaultTokens = s.players[secondPlayer].hand.filter(
+      (id) => s.card_instances[id]?.card_id === SECOND_PLAYER_ASSAULT_CARD_ID,
+    );
+    expect(p1AssaultTokens).toHaveLength(0);
+    expect(p2AssaultTokens).toHaveLength(1);
+    const assaultTacticId = p2AssaultTokens[0]!;
+    expect(s.card_definitions[SECOND_PLAYER_ASSAULT_CARD_ID]?.cost).toBe(0);
 
     // 先手方部署第一个干员（OP-VAN-001，ATK 1）：不获得【突击】，本回合无法攻击敌方基地
     s = setCp(s, firstPlayer, 10, 10);
@@ -843,10 +855,9 @@ describe('V1.1 规范全量验收测试', () => {
 
     // 结束先手行动阶段 -> 进入作战并推进结算，再推进到后手行动阶段
     const p2BaseBeforeP1End = s.players[secondPlayer].base_points;
-    let endP1 = reduceGameAction(s, firstPlayer, { type: 'end_action_phase' });
+    const endP1 = reduceGameAction(s, firstPlayer, { type: 'end_action_phase' });
     expect(endP1.ok).toBe(true);
     s = advancePhase(endP1.value).value;
-    // 先手刚部署干员未攻击，后手基地血量未减少
     expect(s.players[secondPlayer].base_points).toBe(p2BaseBeforeP1End);
     while (s.active_player_id !== secondPlayer || s.phase !== 'action') {
       const adv = advancePhase(s);
@@ -854,7 +865,7 @@ describe('V1.1 规范全量验收测试', () => {
       s = adv.value;
     }
 
-    // 后手方首次部署干员（OP-GUA-001，ATK 2）：获得【突击】，本回合立即攻击先手基地
+    // 后手方首次部署干员（OP-GUA-001，ATK 2）：不再自动获得【突击】
     s = setCp(s, secondPlayer, 10, 10);
     let p2Op1: CardInstanceId;
     let p2Op2: CardInstanceId;
@@ -870,11 +881,10 @@ describe('V1.1 规范全量验收测试', () => {
     });
     expect(p2Deploy1.ok).toBe(true);
     s = p2Deploy1.value;
-    expect(s.players[secondPlayer].assault_bonus_used).toBe(true);
-    expect(s.card_instances[p2Op1]?.operator_combat?.statuses.some((st) => st.kind === 'assault')).toBe(true);
-    expect(s.card_instances[p2Op1]?.operator_combat?.granted_immediate_attack_this_turn).toBe(true);
+    expect(s.card_instances[p2Op1]?.operator_combat?.statuses.some((st) => st.kind === 'assault')).toBe(false);
+    expect(s.card_instances[p2Op1]?.operator_combat?.granted_immediate_attack_this_turn).not.toBe(true);
 
-    // 后手方同一回合部署第二名干员 -> 不再获得【突击】
+    // 后手方再部署第二名干员（OP-VAN-001，ATK 1）
     const p2Deploy2 = reduceGameAction(s, secondPlayer, {
       type: 'deploy_operator',
       card_instance_id: p2Op2,
@@ -884,9 +894,32 @@ describe('V1.1 规范全量验收测试', () => {
     });
     expect(p2Deploy2.ok).toBe(true);
     s = p2Deploy2.value;
+
+    // 校验【紧急突击令】不能以敌方干员为目标
+    const invalidTargetPlay = reduceGameAction(s, secondPlayer, {
+      type: 'play_card',
+      card_instance_id: assaultTacticId,
+      target_instance_id: p1Op1,
+    });
+    expect(invalidTargetPlay.ok).toBe(false);
+
+    // 后手方打出 0 CP【紧急突击令】指定刚才部署的 p2Op1：不耗费额外 CP，p2Op1 获得【突击】
+    const cpBeforePlay = s.players[secondPlayer].cost;
+    const playAssaultRes = reduceGameAction(s, secondPlayer, {
+      type: 'play_card',
+      card_instance_id: assaultTacticId,
+      target_instance_id: p2Op1,
+    });
+    expect(playAssaultRes.ok).toBe(true);
+    s = playAssaultRes.value;
+    expect(s.players[secondPlayer].cost).toBe(cpBeforePlay);
+    expect(s.players[secondPlayer].hand.includes(assaultTacticId)).toBe(false);
+    expect(s.players[secondPlayer].discard.includes(assaultTacticId)).toBe(true);
+    expect(s.card_instances[p2Op1]?.operator_combat?.statuses.some((st) => st.kind === 'assault')).toBe(true);
+    expect(s.card_instances[p2Op1]?.operator_combat?.granted_immediate_attack_this_turn).toBe(true);
     expect(s.card_instances[p2Op2]?.operator_combat?.statuses.some((st) => st.kind === 'assault')).toBe(false);
 
-    // 结束行动阶段并推进作战结算：第一名干员（L2，ATK 2）攻击先手基地，第二名干员（L3）仍在部署冷却中不攻击；战斗后清理临时突击状态
+    // 结束行动阶段并推进作战结算：获得【突击】的 p2Op1（L2，ATK 2）攻击先手基地，p2Op2 仍在部署冷却中不攻击；战后清除【突击】
     const p1BaseBefore = s.players[firstPlayer].base_points;
     const endP2 = reduceGameAction(s, secondPlayer, { type: 'end_action_phase' });
     expect(endP2.ok).toBe(true);

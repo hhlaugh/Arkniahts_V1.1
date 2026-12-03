@@ -886,7 +886,9 @@ export function executeEffectOps(
             ? 'owner_next_turn_end'
             : rawDur === 'next_owner_combat'
               ? 'owner_turn_start'
-              : undefined;
+              : rawDur === 'combat_end'
+                ? 'combat_end'
+                : undefined;
         for (const t of targets) {
           state = applyStatusToInstance(state, t.card_instance_id, statusKind, 1, {
             sourceInstanceId: ctx.sourceId,
@@ -2243,6 +2245,12 @@ export function validateTacticOrSupportPlay(
     case 'DEMO-TAC-V2-024': {
       if (!target || !isOperatorInstance(state, target) || target.controller_id !== actorId || defOf(state, target)?.attack_type !== 'ranged') {
         return { ok: false, reason: '越线校准必须指定一名己方远程在场干员。' };
+      }
+      return { ok: true };
+    }
+    case 'TOKEN-TAC-ASSAULT': {
+      if (!target || target.zone !== 'board' || !isUnitInstance(state, target) || target.controller_id !== actorId) {
+        return { ok: false, reason: '紧急突击令必须指定一名己方在场角色（干员或召唤物）。' };
       }
       return { ok: true };
     }

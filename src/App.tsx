@@ -272,9 +272,17 @@ function GameScreen({ controller, mode, botSeat, onOpenSettings, onOpenRules, on
   const state = snapshot.state;
   const [reward, setReward] = useState<BattleReward | null>(null);
   const rewardGrantedRef = useRef(false);
+  const botDifficulty = controller.getSetup().botDifficulty ?? 'normal';
   const bot = useMemo(
-    () => (mode === 'vs-bot' ? new BotPlayer({ player: botSeat, log: (message) => console.info(message) }) : null),
-    [mode, botSeat, controller],
+    () =>
+      mode === 'vs-bot'
+        ? new BotPlayer({
+            player: botSeat,
+            difficulty: botDifficulty,
+            log: (message) => console.info(message),
+          })
+        : null,
+    [mode, botSeat, botDifficulty, controller],
   );
 
   const missionPlayer: PlayerId =
@@ -333,10 +341,10 @@ function GameScreen({ controller, mode, botSeat, onOpenSettings, onOpenRules, on
     const nextPlayer: PlayerId = state.mulligan_completed.player_a ? 'player_b' : 'player_a';
     if (nextPlayer !== botSeat) return;
     const timer = window.setTimeout(() => {
-      controller.submitMulligan(botSeat, botMulliganChoice(controller.getSnapshot().state, botSeat));
+      controller.submitMulligan(botSeat, botMulliganChoice(controller.getSnapshot().state, botSeat, botDifficulty));
     }, 600);
     return () => window.clearTimeout(timer);
-  }, [bot, botSeat, controller, state]);
+  }, [bot, botSeat, botDifficulty, controller, state]);
 
   // 机器人行动驱动：到达机器人决策点（行动阶段 / 回合开始支援选择）时自动出招。
   useEffect(() => {
@@ -415,7 +423,11 @@ function GameScreen({ controller, mode, botSeat, onOpenSettings, onOpenRules, on
         snapshot={snapshot}
         setup={controller.getSetup()}
         humanPlayer={mode === 'vs-bot' ? humanSeat : null}
-        modeLabel={mode === 'vs-bot' ? '模式：单人对战（机器人 · 普通难度）' : '模式：本地热座（双人）'}
+        modeLabel={
+          mode === 'vs-bot'
+            ? `模式：单人对战（机器人 · ${botDifficulty === 'easy' ? '简单模式' : '普通模式'}）`
+            : '模式：本地热座（双人）'
+        }
         outcome={outcome}
         reward={reward}
         missionReport={missionReport}

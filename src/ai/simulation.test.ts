@@ -34,17 +34,22 @@ function lcg(seed: number): () => number {
   };
 }
 
-function runBotMatch(seed: number, swapped: boolean): MatchRecord {
+function runBotMatch(
+  seed: number,
+  swapped: boolean,
+  difficulties: Readonly<Record<PlayerId, 'easy' | 'normal'>> = { player_a: 'normal', player_b: 'normal' },
+  mirrorDeck: boolean = false,
+): MatchRecord & { readonly winnerPlayer: PlayerId | 'draw' } {
   const deckForA = swapped ? deckB : deckA;
-  const deckForB = swapped ? deckA : deckB;
+  const deckForB = mirrorDeck ? deckForA : swapped ? deckA : deckB;
   const controller = LocalGameController.create({ decks: { player_a: deckForA, player_b: deckForB }, cards: loaded.validCards, seed });
   const bots: Record<PlayerId, BotPlayer> = {
-    player_a: new BotPlayer({ player: 'player_a', rng: lcg(seed * 2 + 1) }),
-    player_b: new BotPlayer({ player: 'player_b', rng: lcg(seed * 2 + 2) }),
+    player_a: new BotPlayer({ player: 'player_a', difficulty: difficulties.player_a, rng: lcg(seed * 2 + 1) }),
+    player_b: new BotPlayer({ player: 'player_b', difficulty: difficulties.player_b, rng: lcg(seed * 2 + 2) }),
   };
   let state: GameState = controller.getSnapshot().state;
   for (const playerId of ['player_a', 'player_b'] as const) {
-    const mulligan = controller.submitMulligan(playerId, botMulliganChoice(state, playerId));
+    const mulligan = controller.submitMulligan(playerId, botMulliganChoice(state, playerId, difficulties[playerId]));
     if (!mulligan.ok) throw new Error(`机器人换牌被拒绝：${mulligan.reason}`);
     state = controller.getSnapshot().state;
   }
@@ -76,6 +81,7 @@ function runBotMatch(seed: number, swapped: boolean): MatchRecord {
   return {
     seed,
     swapped,
+    winnerPlayer: state.winner,
     winnerDeck: state.winner === 'draw' ? 'draw' : state.winner === 'player_a' ? deckForA.deck_id : deckForB.deck_id,
     turns: state.turn_number,
     ...counts,
@@ -126,5 +132,31 @@ describe('bot vs bot simulation (A/B decks with swapped seats)', () => {
     expect(summary.maxTurns).toBeLessThan(299); // 没有任何一局撞上模拟保护上限
     expect(summary.watchdogStopsTotal).toBeLessThanOrEqual(Math.ceil(total * 0.05));
     expect(summary.repetitionStopsTotal).toBeLessThanOrEqual(Math.ceil(total * 0.05));
+  });
+
+  it('normal difficulty consistently outperforms easy difficulty across mirror matches', { timeout: 300_000 }, () => {
+    let normalWins = 0;
+    let easyWins = 0;
+    let draws = 0;
+    let totalWatchdogStops = 0;
+
+    for (let seed = 101; seed <= 120; seed += 1) {
+      const m1 = runBotMatch(seed, false, { player_a: 'normal', player_b: 'easy' }, true);
+      if (m1.winnerPlayer === 'player_a') normalWins += 1;
+      else if (m1.winnerPlayer === 'player_b') easyWins += 1;
+      else draws += 1;
+      totalWatchdogStops += m1.watchdogStops;
+
+      const m2 = runBotMatch(seed, true, { player_a: 'easy', player_b: 'normal' }, true);
+      if (m2.winnerPlayer === 'player_b') normalWins += 1;
+      else if (m2.winnerPlayer === 'player_a') easyWins += 1;
+      else draws += 1;
+      totalWatchdogStops += m2.watchdogStops;
+    }
+
+    console.log('normal vs easy 镜像对局基准统计（40 局）', JSON.stringify({ normalWins, easyWins, draws, totalWatchdogStops }));
+    expect(normalWins + easyWins + draws).toBe(40);
+    expect(normalWins).toBeGreaterThan(easyWins);
+    expect(totalWatchdogStops).toBe(0);
   });
 });

@@ -1522,6 +1522,29 @@ export function getCardPresentation(cardId: CardId): CardPresentation {
   const found = CARD_PRESENTATION_MAP.get(cardId);
   if (found) return found;
 
+  if (cardId === ('TOKEN-TAC-ASSAULT' as CardId)) {
+    return {
+      cardId,
+      operatorId: 'token_tac_assault',
+      codeNameZh: '紧急突击令',
+      codeNameEn: 'Assault Order',
+      profession: 'tactic',
+      rarity: 4,
+      assets: {
+        portrait: tacPreemptiveStrikeImg,
+        avatar: tacPreemptiveStrikeImg,
+      },
+      display: {
+        portraitFit: 'cover',
+        portraitPosition: 'center center',
+      },
+      source: {
+        name: 'V1.1 Second-Player Tactical Token',
+        notes: '后手开局战术卡：使己方角色获得【突击】',
+      },
+    };
+  }
+
   const fallbackId = String(cardId).toLowerCase().replace(/[^a-z0-9_-]/g, '_');
   return {
     cardId,

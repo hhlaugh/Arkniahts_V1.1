@@ -54,22 +54,6 @@ export interface HealingRangePreview {
   readonly rangeCells: readonly { readonly half: PlayerId; readonly lane: LaneId; readonly position: Position }[];
 }
 
-function willDeployGrantAssault(state: GameState, controllerId: PlayerId): boolean {
-  const otherId: PlayerId = controllerId === 'player_a' ? 'player_b' : 'player_a';
-  const player = state.players[controllerId];
-  if (!player || player.assault_bonus_used) return false;
-  return (
-    (state.first_player_id !== undefined && state.first_player_id !== controllerId) ||
-    (state.first_player_id === undefined &&
-      state.players[otherId].turns_taken > 0 &&
-      player.turns_taken <= state.players[otherPlayerFallback(otherId)].turns_taken)
-  );
-}
-
-function otherPlayerFallback(id: PlayerId): PlayerId {
-  return id;
-}
-
 /**
  * 与 V1.1 规则引擎 100% 对齐的攻击目标与航道预览选择器（只读，不产生副作用）。
  * 支持已部署实体或悬停待部署格子预演（含嘲讽、标记、近战后排限制、范围覆盖与合法目标预览）。
@@ -152,15 +136,10 @@ export function previewAttackTargets(
       cannotAttackReason = '本回合刚部署，将在下次行动后参与交锋';
     }
   } else {
-    const draftGrantsAssault = willDeployGrantAssault(state, controllerId);
     cannotAttackReason =
       profile.mode === 'support'
-        ? draftGrantsAssault
-          ? '【突击】后手首部署：本回合作战阶段即可治疗友方'
-          : '医疗干员部署后于我方战斗阶段治疗友方'
-        : draftGrantsAssault
-          ? '【突击】后手首部署：无视部署冷却，本回合即可进攻'
-          : '部署当回合不会立刻攻击，下回合按此路径索敌';
+        ? '医疗干员部署后于我方战斗阶段治疗友方'
+        : '部署当回合不会立刻攻击，可使用【突击】指令或下回合进攻';
   }
 
   if (profile.mode === 'support') {

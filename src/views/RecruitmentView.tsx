@@ -41,10 +41,44 @@ interface PendingReveal {
   readonly autoPlaying: boolean;
 }
 
+interface LegendaryParticleSpec {
+  readonly left: string;
+  readonly top: string;
+  readonly px: string;
+  readonly py: string;
+  readonly sizeCls: string;
+  readonly delay: string;
+  readonly dur: string;
+}
+
+// 6★ 传说卡牌翻开瞬间的金色火星微粒轨迹（沿卡框边缘四散漂浮升腾，同步 25% 放慢的 6★ 翻牌节奏）
+const LEGENDARY_PARTICLES: readonly LegendaryParticleSpec[] = [
+  { left: '16%', top: '22%', px: '-52px', py: '-68px', sizeCls: 'w-2 h-2', delay: '0.2s', dur: '1.22s' },
+  { left: '84%', top: '20%', px: '56px', py: '-64px', sizeCls: 'w-2 h-2', delay: '0.22s', dur: '1.18s' },
+  { left: '12%', top: '52%', px: '-64px', py: '-28px', sizeCls: 'w-1.5 h-1.5', delay: '0.25s', dur: '1.28s' },
+  { left: '88%', top: '48%', px: '66px', py: '-26px', sizeCls: 'w-2 h-2', delay: '0.24s', dur: '1.25s' },
+  { left: '18%', top: '80%', px: '-54px', py: '24px', sizeCls: 'w-1.5 h-1.5', delay: '0.28s', dur: '1.15s' },
+  { left: '82%', top: '78%', px: '58px', py: '26px', sizeCls: 'w-1.5 h-1.5', delay: '0.26s', dur: '1.18s' },
+  { left: '34%', top: '10%', px: '-28px', py: '-78px', sizeCls: 'w-2.5 h-2.5', delay: '0.19s', dur: '1.35s' },
+  { left: '66%', top: '12%', px: '30px', py: '-76px', sizeCls: 'w-2 h-2', delay: '0.21s', dur: '1.3s' },
+  { left: '50%', top: '8%', px: '4px', py: '-88px', sizeCls: 'w-2.5 h-2.5', delay: '0.18s', dur: '1.4s' },
+  { left: '28%', top: '90%', px: '-32px', py: '46px', sizeCls: 'w-1.5 h-1.5', delay: '0.29s', dur: '1.1s' },
+  { left: '72%', top: '88%', px: '34px', py: '44px', sizeCls: 'w-1.5 h-1.5', delay: '0.3s', dur: '1.12s' },
+  { left: '8%', top: '36%', px: '-70px', py: '-8px', sizeCls: 'w-1.5 h-1.5', delay: '0.28s', dur: '1.3s' },
+  { left: '92%', top: '34%', px: '72px', py: '-10px', sizeCls: 'w-2 h-2', delay: '0.29s', dur: '1.32s' },
+  { left: '26%', top: '32%', px: '-22px', py: '-54px', sizeCls: 'w-1.5 h-1.5', delay: '0.34s', dur: '1.08s' },
+  { left: '74%', top: '30%', px: '24px', py: '-52px', sizeCls: 'w-1.5 h-1.5', delay: '0.35s', dur: '1.05s' },
+  { left: '20%', top: '66%', px: '-44px', py: '-40px', sizeCls: 'w-1.5 h-1.5', delay: '0.31s', dur: '1.22s' },
+  { left: '80%', top: '64%', px: '46px', py: '-38px', sizeCls: 'w-1.5 h-1.5', delay: '0.32s', dur: '1.2s' },
+  { left: '44%', top: '92%', px: '-12px', py: '54px', sizeCls: 'w-1.5 h-1.5', delay: '0.31s', dur: '1.15s' },
+  { left: '58%', top: '90%', px: '16px', py: '52px', sizeCls: 'w-1.5 h-1.5', delay: '0.32s', dur: '1.12s' },
+  { left: '48%', top: '20%', px: '-4px', py: '-68px', sizeCls: 'w-2 h-2', delay: '0.39s', dur: '1.25s' },
+];
+
 /**
  * 干员寻访：
  * 合成玉单货币；先算后演——performPull 纯函数产出结果 → applyPullOutcome 落库 → 3D 卡背手动翻牌演出；
- * 默认由玩家亲手翻开卡背，同时提供「自动依次翻开」与「一键全部翻开 / 跳过动画」。
+ * 背面未翻开前可通过边缘漏光窥见稀有度；5★ 继承原 6★ 爆发特效，6★ 具备炉石传说级震动、强金光、粒子与翻动金光拖影。
  */
 export function RecruitmentView({ onBack, onOpenDeckEditor }: RecruitmentViewProps) {
   const { uiTheme } = useAppSettings();
@@ -105,20 +139,23 @@ export function RecruitmentView({ onBack, onOpenDeckEditor }: RecruitmentViewPro
       if (rarity >= 6) {
         playGachaSfx('rarity6');
         if (!prefersReducedMotion) {
+          // 6★ 炉石传说级翻开撞击震动：翻过中线瞬间触发强力多轴震撼
           revealGridRef.current?.animate?.(
             [
-              { transform: 'translate(0, 0)' },
-              { transform: 'translate(-4px, 2px)' },
-              { transform: 'translate(4px, -2px)' },
-              { transform: 'translate(-2px, 1px)' },
-              { transform: 'translate(0, 0)' },
+              { transform: 'translate(0, 0) rotate(0deg)' },
+              { transform: 'translate(-2px, 1px) rotate(-0.2deg)', offset: 0.14 },
+              { transform: 'translate(9px, -7px) rotate(0.75deg)', offset: 0.28 },
+              { transform: 'translate(-9px, 6px) rotate(-0.7deg)', offset: 0.4 },
+              { transform: 'translate(7px, -4px) rotate(0.5deg)', offset: 0.54 },
+              { transform: 'translate(-5px, 3px) rotate(-0.35deg)', offset: 0.68 },
+              { transform: 'translate(3px, -2px) rotate(0.2deg)', offset: 0.84 },
+              { transform: 'translate(0, 0) rotate(0deg)' },
             ],
-            { duration: 460, easing: 'ease-out' },
+            { duration: 850, easing: 'ease-out' },
           );
         }
-      } else if (rarity === 5) {
-        playGachaSfx('rarity5');
       } else {
+        // 5★ 及以下统一使用翻牌音效且不触发震屏，震动与专属音效仅保留给 6★
         playGachaSfx('flip');
       }
     },
@@ -169,19 +206,32 @@ export function RecruitmentView({ onBack, onOpenDeckEditor }: RecruitmentViewPro
         return;
       }
 
-      // 玩家手动点击翻牌时响应迅速；5★/6★ 先给短暂银→金/彩信号升格，再执行 3D 翻转亮出卡面
-      const preChargeMs = mode === 'manual' ? (rarity >= 5 ? 90 : 20) : isSingle ? 220 : 160;
+      // 玩家手动点击翻牌时响应迅速；6★ 整体翻开节奏比其他稀有度慢约 25% 以强化史诗厚重感
+      const preChargeMs =
+        rarity >= 6
+          ? mode === 'manual'
+            ? 115
+            : isSingle
+              ? 275
+              : 200
+          : mode === 'manual'
+            ? rarity === 5
+              ? 90
+              : 20
+            : isSingle
+              ? 220
+              : 160;
       const upgradeMs =
         rarity >= 6
           ? mode === 'manual'
-            ? 240
-            : 480
+            ? 300
+            : 600
           : rarity === 5
             ? mode === 'manual'
               ? 160
               : 300
             : 0;
-      const settleAfterFlipMs = rarity >= 6 ? 760 : rarity === 5 ? 440 : 180;
+      const settleAfterFlipMs = rarity >= 6 ? 950 : rarity === 5 ? 440 : 180;
 
       if (preChargeMs <= 30 && upgradeMs === 0) {
         commitSlotReveal(index);
@@ -206,7 +256,9 @@ export function RecruitmentView({ onBack, onOpenDeckEditor }: RecruitmentViewPro
         scheduleTimer(() => {
           const latest = pendingRef.current;
           if (!latest || latest.revealedSlots[index]) return;
-          playGachaSfx('upgrade');
+          if (rarity >= 6) {
+            playGachaSfx('upgrade');
+          }
           setPending((prev) =>
             prev
               ? {
@@ -404,6 +456,9 @@ export function RecruitmentView({ onBack, onOpenDeckEditor }: RecruitmentViewPro
             ? 'standard'
             : 'none';
 
+    const showSixStarVfx = isRevealed && rarity >= 6 && !prefersReducedMotion && !pending?.instantReveal;
+    const showFiveStarVfx = isRevealed && rarity === 5 && !prefersReducedMotion && !pending?.instantReveal;
+
     return (
       <div key={`${cardId}-${index}`} className="relative flex flex-col gap-1.5">
         <div
@@ -411,13 +466,13 @@ export function RecruitmentView({ onBack, onOpenDeckEditor }: RecruitmentViewPro
             isSinglePull ? 'min-h-[300px]' : 'min-h-[192px]'
           }`}
         >
-          {/* FGO 式信号升格冲击光环 */}
+          {/* 信号升格冲击光环（5★ / 6★ 保持翻开模式并强化升格预兆） */}
           {!prefersReducedMotion && isUpgrading && (
             <div
               aria-hidden="true"
               className={`pointer-events-none absolute -inset-2 z-20 border-2 gacha-upgrade-ring ${
                 upgradeTier === 'rainbow'
-                  ? 'border-amber-300 shadow-[0_0_24px_rgba(251,191,36,0.75)]'
+                  ? 'border-amber-200 shadow-[0_0_28px_rgba(251,191,36,0.88),0_0_46px_rgba(249,115,22,0.55)]'
                   : 'border-amber-400 shadow-[0_0_16px_rgba(245,158,11,0.6)]'
               }`}
             />
@@ -433,20 +488,60 @@ export function RecruitmentView({ onBack, onOpenDeckEditor }: RecruitmentViewPro
                   : 'bg-amber-950/90 border-amber-400 text-amber-300 light:bg-amber-500 light:border-amber-200 light:text-white'
               }`}
             >
-              {upgradeTier === 'rainbow' ? '★6 高阶虹光升格' : '★5 金色信号响应'}
+              {upgradeTier === 'rainbow' ? '★6 传说金光降临' : '★5 金色信号响应'}
+            </div>
+          )}
+
+          {/* 6★ 炉石传说级翻开特效外层（不随卡框裁切：翻动金光拖影、旋转神圣光柱、冲击波环与金色粒子） */}
+          {showSixStarVfx && (
+            <div
+              aria-hidden="true"
+              data-testid={`gacha-legend-vfx-${index}`}
+              className="pointer-events-none absolute -inset-5 z-30 overflow-visible"
+            >
+              {/* 翻动过程中的金光拖影与残影 */}
+              <div className="absolute inset-3 gacha-legend-trail-afterimage" />
+              <div className="absolute inset-y-4 -inset-x-4 gacha-legend-trail-ribbon-1" />
+              <div className="absolute inset-y-8 -inset-x-6 gacha-legend-trail-ribbon-2" />
+
+              {/* 撞击瞬间的强烈金光爆发与冲击波环（已移除旋转放射星芒） */}
+              <div className="absolute -inset-4 gacha-legend-flash" />
+              <div className="absolute inset-2 gacha-legend-shockwave" />
+              <div className="absolute inset-1 gacha-legend-shockwave-2" />
+
+              {/* 喷溅金色圆形光尘粒子 */}
+              {LEGENDARY_PARTICLES.map((p, pIdx) => (
+                <span
+                  key={pIdx}
+                  className={`absolute rounded-full -translate-x-1/2 -translate-y-1/2 ${p.sizeCls} gacha-legend-particle`}
+                  style={
+                    {
+                      left: p.left,
+                      top: p.top,
+                      '--px': p.px,
+                      '--py': p.py,
+                      '--pdelay': p.delay,
+                      '--pdur': p.dur,
+                      '--ps': pIdx % 3 === 0 ? '1.25' : '0.95',
+                    } as React.CSSProperties
+                  }
+                />
+              ))}
             </div>
           )}
 
           <div
             className="gacha-flip-inner w-full h-full"
+            data-rarity={String(rarity)}
             data-flipped={isRevealed ? 'true' : 'false'}
             data-charging={isCharging ? 'true' : 'false'}
             data-instant={pending?.instantReveal ? 'true' : 'false'}
           >
-            {/* 正面（0deg，未翻开）：AIGC 罗德岛西洋棋全息卡背 */}
+            {/* 正面（0deg，未翻开）：罗德岛制药故障风卡背 + 炉石式背面边缘漏光 */}
             <div className="gacha-flip-face gacha-flip-front">
               <RhodesCardBack
                 aura={cardBackAura}
+                rarityLeak={rarity}
                 charging={isCharging}
                 interactive={!isRevealed}
                 label={`点击翻开第 ${index + 1} 张卡背`}
@@ -454,10 +549,28 @@ export function RecruitmentView({ onBack, onOpenDeckEditor }: RecruitmentViewPro
               />
             </div>
 
-            {/* 背面（180deg，翻开后）：绝不覆盖 rotateY(180deg) 变换，内部直出卡面与流光爆发 */}
+            {/* 背面（180deg，翻开后）：保留按星级递增的常驻边缘隐隐微光 + 5★/6★ 揭示演出 */}
             <div className="gacha-flip-face gacha-flip-back">
               {isRevealed && (
-                <div className="relative w-full h-full" data-testid={`gacha-revealed-card-${index}`}>
+                <div
+                  className={`relative w-full h-full ${showSixStarVfx ? 'gacha-legend-slam' : ''}`}
+                  data-testid={`gacha-revealed-card-${index}`}
+                >
+                  {/* 翻开后常驻未裁切边缘光芒（强度按星级递增：3★ < 4★ < 5★ < 6★） */}
+                  <div
+                    aria-hidden="true"
+                    data-testid={`gacha-revealed-glow-${index}`}
+                    data-glow-rarity={String(rarity)}
+                    className={`pointer-events-none absolute z-0 ${
+                      rarity >= 6
+                        ? '-inset-3 gacha-revealed-glow-6'
+                        : rarity === 5
+                          ? '-inset-2 gacha-revealed-glow-5'
+                          : rarity === 4
+                            ? '-inset-1.5 gacha-revealed-glow-4'
+                            : '-inset-1 gacha-revealed-glow-3'
+                    }`}
+                  />
                   <CardFrame
                     cardId={cardId}
                     definition={definition}
@@ -466,23 +579,28 @@ export function RecruitmentView({ onBack, onOpenDeckEditor }: RecruitmentViewPro
                     onClick={() => {
                       if (definition) setInspectCard(definition);
                     }}
-                    className={`w-full h-full ${isSinglePull ? '!max-w-none !min-h-0' : '!min-h-0'} ${
-                      rarity >= 6
-                        ? 'ring-2 ring-amber-400 shadow-[0_0_20px_rgba(245,185,66,0.6)]'
-                        : rarity === 5
-                          ? 'ring-1 ring-fuchsia-400/80 shadow-[0_0_12px_rgba(232,121,249,0.45)]'
-                          : ''
-                    }`}
+                    className={`relative z-10 w-full h-full ${isSinglePull ? '!max-w-none !min-h-0' : '!min-h-0'}`}
                   />
-                  {!prefersReducedMotion && !pending?.instantReveal && rarity === 5 && (
-                    <div className="absolute inset-0 z-10 pointer-events-none gacha-burst-5 bg-[radial-gradient(circle_at_50%_45%,rgba(232,121,249,0.5),rgba(245,185,66,0.3)_45%,transparent_70%)]" />
+                  {/* 5★ 继承原 6★ 爆发光斑 + 光柱 + 扫光 */}
+                  {showFiveStarVfx && (
+                    <div
+                      aria-hidden="true"
+                      data-testid={`gacha-5star-vfx-${index}`}
+                      className="pointer-events-none absolute inset-0 z-10 overflow-hidden"
+                    >
+                      <div className="absolute inset-0 gacha-burst-5 bg-[radial-gradient(circle_at_50%_40%,rgba(255,236,160,0.88),rgba(245,185,66,0.45)_45%,transparent_72%)]" />
+                      <div className="absolute inset-x-2 inset-y-0 gacha-beam-5 bg-gradient-to-b from-amber-200/85 via-amber-400/30 to-transparent" />
+                      <div className="absolute inset-y-0 w-1/3 bg-gradient-to-r from-transparent via-white/45 to-transparent gacha-sweep" />
+                    </div>
                   )}
-                  {!prefersReducedMotion && !pending?.instantReveal && rarity >= 6 && (
+                  {/* 6★ 卡面本体光柱 + 双重强扫光 */}
+                  {showSixStarVfx && (
                     <>
-                      <div className="absolute inset-0 z-10 pointer-events-none gacha-burst-6 bg-[radial-gradient(circle_at_50%_40%,rgba(255,236,160,0.88),rgba(245,185,66,0.45)_45%,transparent_72%)]" />
-                      <div className="absolute inset-x-2 inset-y-0 z-10 pointer-events-none gacha-beam-6 bg-gradient-to-b from-amber-200/85 via-amber-400/30 to-transparent" />
+                      <div className="absolute inset-0 z-10 pointer-events-none gacha-burst-6 bg-[radial-gradient(circle_at_50%_40%,rgba(255,250,210,0.95),rgba(251,191,36,0.6)_46%,transparent_74%)]" />
+                      <div className="absolute inset-x-1 inset-y-0 z-10 pointer-events-none gacha-beam-6 bg-gradient-to-b from-amber-100/95 via-amber-400/45 to-transparent" />
                       <div className="absolute inset-0 overflow-hidden pointer-events-none z-10">
-                        <div className="absolute inset-y-0 w-1/3 bg-gradient-to-r from-transparent via-white/45 to-transparent gacha-sweep" />
+                        <div className="absolute inset-y-0 w-1/3 bg-gradient-to-r from-transparent via-amber-100/75 to-transparent gacha-sweep" />
+                        <div className="absolute inset-y-0 w-1/4 bg-gradient-to-r from-transparent via-white/65 to-transparent gacha-sweep-echo" />
                       </div>
                     </>
                   )}
@@ -679,8 +797,8 @@ export function RecruitmentView({ onBack, onOpenDeckEditor }: RecruitmentViewPro
                 data-testid="gacha-reveal-stage"
                 className={
                   isSinglePull
-                    ? 'relative py-4 px-3 border border-[#2d3845] bg-[#0f141b]/75 light:border-slate-200 light:bg-slate-100/80 flex flex-col items-center justify-center'
-                    : 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2.5 sm:gap-3.5 p-2.5 sm:p-3 border border-[#2d3845] bg-[#0f141b]/70 light:border-slate-200 light:bg-slate-100/75'
+                    ? 'relative py-6 px-4 border border-[#2d3845] bg-[#0f141b]/75 light:border-slate-300 light:bg-slate-200/70 flex flex-col items-center justify-center'
+                    : 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3 sm:gap-4 p-3 sm:p-4 border border-[#2d3845] bg-[#0f141b]/70 light:border-slate-300 light:bg-slate-200/65'
                 }
               >
                 {isSinglePull ? (
@@ -735,7 +853,7 @@ export function RecruitmentView({ onBack, onOpenDeckEditor }: RecruitmentViewPro
                     STANDARD HEADHUNTING · {DEFAULT_POOL.label}
                   </div>
                   <div className="text-base sm:text-lg font-black text-white light:text-slate-900 tracking-wide">
-                    消耗合成玉寻访干员，亲手翻开卡背揭晓稀有干员档案
+                    消耗合成玉寻访干员，背面边缘漏光窥见稀有度，亲手翻开揭晓档案
                   </div>
                   <div className="text-[11px] font-mono text-slate-300 light:text-slate-700 leading-relaxed">
                     新干员收录进库存（同名上限 2 张）· 重复干员自动转化为合成玉 · 完成对局（胜 +{economy.battleRewards.win} / 负 +{economy.battleRewards.lose}）补充合成玉

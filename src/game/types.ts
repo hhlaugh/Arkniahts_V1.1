@@ -180,6 +180,7 @@ export interface CardDefinition {
   readonly ability_name_zh?: string;
   readonly trigger_phrase_zh?: string;
   readonly keyword_tokens?: string;
+  readonly rules_text_zh?: string;
   readonly counterplay_or_limit?: string;
   readonly effect_trigger: EffectTrigger;
   readonly effect_json: EffectDefinition;

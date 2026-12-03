@@ -1,5 +1,6 @@
 import { Peer, type DataConnection } from 'peerjs';
 import { CLASSIC_BOARD_PROFILE, validateBoardProfile } from '../game/board';
+import { SECOND_PLAYER_ASSAULT_CARD_DEF, SECOND_PLAYER_ASSAULT_CARD_ID } from '../game/engine';
 import { LocalGameController, type ActionResult, type LocalGameSnapshot } from './localGameController';
 import { clientStateFromPlayerView, type PlayerView } from './playerView';
 import type { ActionAck, ActionRequest, OnlineRole, RoomStatePayload } from './protocol';
@@ -343,7 +344,10 @@ export class OnlineMatchController {
             ? saved.hostGameSnapshot.state
             : {
                 ...saved.hostGameSnapshot.state,
-                card_definitions: Object.fromEntries(DEMO_CARDS.map((c) => [c.card_id, c])),
+                card_definitions: {
+                  ...Object.fromEntries(DEMO_CARDS.map((c) => [c.card_id, c])),
+                  [SECOND_PLAYER_ASSAULT_CARD_ID]: SECOND_PLAYER_ASSAULT_CARD_DEF,
+                },
               };
         const restoredController = LocalGameController.restore(
           {

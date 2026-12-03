@@ -10,6 +10,7 @@ import type {
   OpenDecisionConfig,
   PlayerId,
 } from '../game/types';
+import type { BotDifficulty } from '../ai/botPlayer';
 import { isActionRequest } from './protocol';
 import type { ActionAck, ActionRequest } from './protocol';
 import { toPlayerView } from './playerView';
@@ -22,6 +23,7 @@ export interface LocalGameSetup {
   readonly boardProfile?: BoardProfile;
   readonly cpCurve?: readonly number[];
   readonly openDecisionConfig?: Partial<OpenDecisionConfig>;
+  readonly botDifficulty?: BotDifficulty;
 }
 
 export interface LocalGameSnapshot {
