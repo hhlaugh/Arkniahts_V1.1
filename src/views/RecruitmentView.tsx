@@ -8,6 +8,7 @@ import { getCardPresentation } from '../data/card-presentation';
 import { CardFrame } from '../components/cards/CardFrame';
 import type { CardFrameProps } from '../components/cards/CardFrame';
 import { RhodesCardBack, type CardBackAura } from '../components/cards/RhodesCardBack';
+import { TacticalPackStage, type PackOpeningPhase } from '../components/gacha/TacticalPackStage';
 import { Panel } from '../components/ui/Panel';
 import { Button } from '../components/ui/Button';
 import { Badge } from '../components/ui/Badge';
@@ -17,6 +18,7 @@ import { ScenicBackdrop, ScenicBannerLayer } from '../components/ui/ScenicBackdr
 import { useAppSettings } from '../data/app-settings';
 import { playGachaSfx, playTacticalSfx } from '../audio/bgmPlayer';
 import headhuntingBannerArt from '../assets/images/headhunting_banner_art_1795044169776.jpg';
+import rhodesTacticalPackArt from '../assets/images/rhodes_tactical_pack_1796340031161.jpg';
 
 interface RecruitmentViewProps {
   readonly onBack: () => void;
@@ -29,9 +31,12 @@ interface SlotPullStatus {
   readonly convertedOriginite: number;
 }
 
+type RecruitmentPackStage = PackOpeningPhase | 'dealing' | 'cards';
+
 interface PendingReveal {
   readonly outcome: PullOutcome;
   readonly seed: number;
+  readonly packStage: RecruitmentPackStage;
   readonly revealedSlots: readonly boolean[];
   readonly chargingSlot: number | null;
   readonly upgradeSlot: number | null;
@@ -51,28 +56,44 @@ interface LegendaryParticleSpec {
   readonly dur: string;
 }
 
-// 6★ 传说卡牌翻开瞬间的金色火星微粒轨迹（沿卡框边缘四散漂浮升腾，同步 25% 放慢的 6★ 翻牌节奏）
+// 5★ 资深卡牌翻动轨迹散落的金色火花粒子（随 3D 翻弧自左向右飞散，不触发震屏）
+const FIVE_STAR_ARC_PARTICLES: readonly LegendaryParticleSpec[] = [
+  { left: '22%', top: '36%', px: '-44px', py: '-38px', sizeCls: 'w-1.5 h-1.5', delay: '0.08s', dur: '0.88s' },
+  { left: '38%', top: '24%', px: '-16px', py: '-52px', sizeCls: 'w-2 h-2', delay: '0.12s', dur: '0.94s' },
+  { left: '52%', top: '18%', px: '12px', py: '-56px', sizeCls: 'w-2 h-2', delay: '0.18s', dur: '0.96s' },
+  { left: '68%', top: '28%', px: '44px', py: '-42px', sizeCls: 'w-1.5 h-1.5', delay: '0.22s', dur: '0.9s' },
+  { left: '80%', top: '44%', px: '56px', py: '-14px', sizeCls: 'w-2 h-2', delay: '0.26s', dur: '0.92s' },
+  { left: '16%', top: '62%', px: '-52px', py: '12px', sizeCls: 'w-1.5 h-1.5', delay: '0.14s', dur: '0.86s' },
+  { left: '78%', top: '68%', px: '52px', py: '20px', sizeCls: 'w-1.5 h-1.5', delay: '0.3s', dur: '0.88s' },
+  { left: '48%', top: '82%', px: '8px', py: '44px', sizeCls: 'w-1.5 h-1.5', delay: '0.32s', dur: '0.84s' },
+  { left: '34%', top: '76%', px: '-28px', py: '38px', sizeCls: 'w-1.5 h-1.5', delay: '0.28s', dur: '0.86s' },
+  { left: '62%', top: '54%', px: '36px', py: '-22px', sizeCls: 'w-1.5 h-1.5', delay: '0.24s', dur: '0.9s' },
+];
+
+// 6★ 传说卡牌沿 3D 翻弧轨迹甩出与撞击瞬间迸发的金色火星微粒（同步慢约 25% 的 6★ 翻牌节奏）
 const LEGENDARY_PARTICLES: readonly LegendaryParticleSpec[] = [
-  { left: '16%', top: '22%', px: '-52px', py: '-68px', sizeCls: 'w-2 h-2', delay: '0.2s', dur: '1.22s' },
-  { left: '84%', top: '20%', px: '56px', py: '-64px', sizeCls: 'w-2 h-2', delay: '0.22s', dur: '1.18s' },
-  { left: '12%', top: '52%', px: '-64px', py: '-28px', sizeCls: 'w-1.5 h-1.5', delay: '0.25s', dur: '1.28s' },
-  { left: '88%', top: '48%', px: '66px', py: '-26px', sizeCls: 'w-2 h-2', delay: '0.24s', dur: '1.25s' },
-  { left: '18%', top: '80%', px: '-54px', py: '24px', sizeCls: 'w-1.5 h-1.5', delay: '0.28s', dur: '1.15s' },
-  { left: '82%', top: '78%', px: '58px', py: '26px', sizeCls: 'w-1.5 h-1.5', delay: '0.26s', dur: '1.18s' },
-  { left: '34%', top: '10%', px: '-28px', py: '-78px', sizeCls: 'w-2.5 h-2.5', delay: '0.19s', dur: '1.35s' },
-  { left: '66%', top: '12%', px: '30px', py: '-76px', sizeCls: 'w-2 h-2', delay: '0.21s', dur: '1.3s' },
-  { left: '50%', top: '8%', px: '4px', py: '-88px', sizeCls: 'w-2.5 h-2.5', delay: '0.18s', dur: '1.4s' },
-  { left: '28%', top: '90%', px: '-32px', py: '46px', sizeCls: 'w-1.5 h-1.5', delay: '0.29s', dur: '1.1s' },
-  { left: '72%', top: '88%', px: '34px', py: '44px', sizeCls: 'w-1.5 h-1.5', delay: '0.3s', dur: '1.12s' },
-  { left: '8%', top: '36%', px: '-70px', py: '-8px', sizeCls: 'w-1.5 h-1.5', delay: '0.28s', dur: '1.3s' },
-  { left: '92%', top: '34%', px: '72px', py: '-10px', sizeCls: 'w-2 h-2', delay: '0.29s', dur: '1.32s' },
-  { left: '26%', top: '32%', px: '-22px', py: '-54px', sizeCls: 'w-1.5 h-1.5', delay: '0.34s', dur: '1.08s' },
-  { left: '74%', top: '30%', px: '24px', py: '-52px', sizeCls: 'w-1.5 h-1.5', delay: '0.35s', dur: '1.05s' },
-  { left: '20%', top: '66%', px: '-44px', py: '-40px', sizeCls: 'w-1.5 h-1.5', delay: '0.31s', dur: '1.22s' },
-  { left: '80%', top: '64%', px: '46px', py: '-38px', sizeCls: 'w-1.5 h-1.5', delay: '0.32s', dur: '1.2s' },
-  { left: '44%', top: '92%', px: '-12px', py: '54px', sizeCls: 'w-1.5 h-1.5', delay: '0.31s', dur: '1.15s' },
-  { left: '58%', top: '90%', px: '16px', py: '52px', sizeCls: 'w-1.5 h-1.5', delay: '0.32s', dur: '1.12s' },
-  { left: '48%', top: '20%', px: '-4px', py: '-68px', sizeCls: 'w-2 h-2', delay: '0.39s', dur: '1.25s' },
+  { left: '18%', top: '34%', px: '-54px', py: '-48px', sizeCls: 'w-2 h-2', delay: '0.08s', dur: '1.15s' },
+  { left: '32%', top: '20%', px: '-24px', py: '-66px', sizeCls: 'w-2.5 h-2.5', delay: '0.14s', dur: '1.22s' },
+  { left: '50%', top: '14%', px: '6px', py: '-82px', sizeCls: 'w-2.5 h-2.5', delay: '0.2s', dur: '1.34s' },
+  { left: '68%', top: '22%', px: '38px', py: '-64px', sizeCls: 'w-2 h-2', delay: '0.24s', dur: '1.26s' },
+  { left: '84%', top: '38%', px: '64px', py: '-28px', sizeCls: 'w-2 h-2', delay: '0.28s', dur: '1.22s' },
+  { left: '12%', top: '52%', px: '-66px', py: '-24px', sizeCls: 'w-1.5 h-1.5', delay: '0.16s', dur: '1.24s' },
+  { left: '88%', top: '52%', px: '68px', py: '-18px', sizeCls: 'w-2 h-2', delay: '0.32s', dur: '1.24s' },
+  { left: '18%', top: '80%', px: '-56px', py: '26px', sizeCls: 'w-1.5 h-1.5', delay: '0.36s', dur: '1.16s' },
+  { left: '82%', top: '78%', px: '60px', py: '28px', sizeCls: 'w-1.5 h-1.5', delay: '0.38s', dur: '1.18s' },
+  { left: '34%', top: '10%', px: '-30px', py: '-78px', sizeCls: 'w-2.5 h-2.5', delay: '0.34s', dur: '1.32s' },
+  { left: '66%', top: '12%', px: '32px', py: '-76px', sizeCls: 'w-2 h-2', delay: '0.36s', dur: '1.28s' },
+  { left: '50%', top: '8%', px: '4px', py: '-90px', sizeCls: 'w-2.5 h-2.5', delay: '0.38s', dur: '1.38s' },
+  { left: '28%', top: '90%', px: '-34px', py: '48px', sizeCls: 'w-1.5 h-1.5', delay: '0.4s', dur: '1.12s' },
+  { left: '72%', top: '88%', px: '36px', py: '46px', sizeCls: 'w-1.5 h-1.5', delay: '0.42s', dur: '1.14s' },
+  { left: '8%', top: '36%', px: '-70px', py: '-8px', sizeCls: 'w-1.5 h-1.5', delay: '0.26s', dur: '1.28s' },
+  { left: '92%', top: '34%', px: '72px', py: '-10px', sizeCls: 'w-2 h-2', delay: '0.34s', dur: '1.3s' },
+  { left: '26%', top: '32%', px: '-24px', py: '-54px', sizeCls: 'w-1.5 h-1.5', delay: '0.44s', dur: '1.1s' },
+  { left: '74%', top: '30%', px: '26px', py: '-52px', sizeCls: 'w-1.5 h-1.5', delay: '0.45s', dur: '1.08s' },
+  { left: '20%', top: '66%', px: '-46px', py: '-40px', sizeCls: 'w-1.5 h-1.5', delay: '0.4s', dur: '1.2s' },
+  { left: '80%', top: '64%', px: '48px', py: '-38px', sizeCls: 'w-1.5 h-1.5', delay: '0.42s', dur: '1.18s' },
+  { left: '44%', top: '92%', px: '-12px', py: '54px', sizeCls: 'w-1.5 h-1.5', delay: '0.42s', dur: '1.14s' },
+  { left: '58%', top: '90%', px: '16px', py: '52px', sizeCls: 'w-1.5 h-1.5', delay: '0.44s', dur: '1.12s' },
 ];
 
 /**
@@ -139,19 +160,19 @@ export function RecruitmentView({ onBack, onOpenDeckEditor }: RecruitmentViewPro
       if (rarity >= 6) {
         playGachaSfx('rarity6');
         if (!prefersReducedMotion) {
-          // 6★ 炉石传说级翻开撞击震动：翻过中线瞬间触发强力多轴震撼
+          // 6★ 炉石传说级翻开撞击震动：跟随 3D 翻弧过中线落盘瞬间触发强力多轴震撼
           revealGridRef.current?.animate?.(
             [
               { transform: 'translate(0, 0) rotate(0deg)' },
-              { transform: 'translate(-2px, 1px) rotate(-0.2deg)', offset: 0.14 },
-              { transform: 'translate(9px, -7px) rotate(0.75deg)', offset: 0.28 },
-              { transform: 'translate(-9px, 6px) rotate(-0.7deg)', offset: 0.4 },
-              { transform: 'translate(7px, -4px) rotate(0.5deg)', offset: 0.54 },
-              { transform: 'translate(-5px, 3px) rotate(-0.35deg)', offset: 0.68 },
-              { transform: 'translate(3px, -2px) rotate(0.2deg)', offset: 0.84 },
+              { transform: 'translate(0, 0) rotate(0deg)', offset: 0.34 },
+              { transform: 'translate(-3px, 2px) rotate(-0.25deg)', offset: 0.44 },
+              { transform: 'translate(10px, -8px) rotate(0.8deg)', offset: 0.56 },
+              { transform: 'translate(-9px, 7px) rotate(-0.7deg)', offset: 0.68 },
+              { transform: 'translate(6px, -4px) rotate(0.45deg)', offset: 0.8 },
+              { transform: 'translate(-4px, 2px) rotate(-0.25deg)', offset: 0.9 },
               { transform: 'translate(0, 0) rotate(0deg)' },
             ],
-            { duration: 850, easing: 'ease-out' },
+            { duration: 960, easing: 'ease-out' },
           );
         }
       } else {
@@ -333,6 +354,47 @@ export function RecruitmentView({ onBack, onOpenDeckEditor }: RecruitmentViewPro
     }
   };
 
+  const handleTearPack = useCallback(() => {
+    const current = pendingRef.current;
+    if (!current || current.packStage !== 'sealed') return;
+
+    const maxRarity = Math.max(...current.outcome.results.map((id) => rarityOf(id)));
+    const count = current.outcome.results.length;
+
+    if (prefersReducedMotion) {
+      playGachaSfx('packBurst', maxRarity);
+      setPending((prev) => (prev ? { ...prev, packStage: 'cards' } : prev));
+      return;
+    }
+
+    clearAllTimers();
+    playGachaSfx('packTear', maxRarity);
+    setPending((prev) => (prev ? { ...prev, packStage: 'tearing' } : prev));
+
+    // 撕拉封条后约 220ms 爆出整包最高稀有度光芒（6★ 光芒驻留略长），再顺次展开卡片进入翻牌
+    scheduleTimer(() => {
+      playGachaSfx('packBurst', maxRarity);
+      setPending((prev) => (prev ? { ...prev, packStage: 'bursting' } : prev));
+
+      const burstHoldMs = maxRarity >= 6 ? 860 : maxRarity === 5 ? 680 : 540;
+      scheduleTimer(() => {
+        setPending((prev) => (prev ? { ...prev, packStage: 'dealing' } : prev));
+
+        const staggerMs = count === 1 ? 0 : 58;
+        for (let i = 0; i < count; i += 1) {
+          scheduleTimer(() => {
+            playGachaSfx('packDeal', maxRarity);
+          }, i * staggerMs);
+        }
+
+        const dealSettleMs = count === 1 ? 380 : count * staggerMs + 340;
+        scheduleTimer(() => {
+          setPending((prev) => (prev ? { ...prev, packStage: 'cards' } : prev));
+        }, dealSettleMs);
+      }, burstHoldMs);
+    }, 220);
+  }, [clearAllTimers, prefersReducedMotion, scheduleTimer]);
+
   const handleRevealAll = (instant = true) => {
     const current = pendingRef.current;
     if (!current) return;
@@ -353,6 +415,7 @@ export function RecruitmentView({ onBack, onOpenDeckEditor }: RecruitmentViewPro
       prev
         ? {
             ...prev,
+            packStage: 'cards',
             revealedSlots: prev.revealedSlots.map(() => true),
             chargingSlot: null,
             upgradeSlot: null,
@@ -413,10 +476,11 @@ export function RecruitmentView({ onBack, onOpenDeckEditor }: RecruitmentViewPro
     setCollection(updated);
     playGachaSfx('summon');
 
-    // 直接进入卡背待翻开阶段，默认由玩家手动点击卡背翻开
+    // 先进入 Alpha 包风格封包待撕开阶段 → 撕开亮出最高稀有度光芒 → 顺次展卡进入手动翻卡
     setPending({
       outcome,
       seed,
+      packStage: 'sealed',
       revealedSlots: outcome.results.map(() => false),
       chargingSlot: null,
       upgradeSlot: null,
@@ -458,9 +522,15 @@ export function RecruitmentView({ onBack, onOpenDeckEditor }: RecruitmentViewPro
 
     const showSixStarVfx = isRevealed && rarity >= 6 && !prefersReducedMotion && !pending?.instantReveal;
     const showFiveStarVfx = isRevealed && rarity === 5 && !prefersReducedMotion && !pending?.instantReveal;
+    const isDealing = pending?.packStage === 'dealing' && !prefersReducedMotion;
+    const dealDelayMs = isSinglePull ? 0 : index * 58;
 
     return (
-      <div key={`${cardId}-${index}`} className="relative flex flex-col gap-1.5">
+      <div
+        key={`${cardId}-${index}`}
+        className={`relative flex flex-col gap-1.5 ${isDealing ? 'gacha-card-deal' : ''}`}
+        style={isDealing ? ({ '--deal-delay': `${dealDelayMs}ms` } as React.CSSProperties) : undefined}
+      >
         <div
           className={`gacha-flip-scene relative w-full aspect-[2/3] ${
             isSinglePull ? 'min-h-[300px]' : 'min-h-[192px]'
@@ -492,24 +562,55 @@ export function RecruitmentView({ onBack, onOpenDeckEditor }: RecruitmentViewPro
             </div>
           )}
 
-          {/* 6★ 炉石传说级翻开特效外层（不随卡框裁切：翻动金光拖影、旋转神圣光柱、冲击波环与金色粒子） */}
+          {/* 5★ 资深卡牌翻弧轨迹拖影与金色粒子（随 3D 翻弧飞散，无震屏） */}
+          {showFiveStarVfx && (
+            <div
+              aria-hidden="true"
+              data-testid={`gacha-5star-arc-vfx-${index}`}
+              className="pointer-events-none absolute -inset-4 z-30 overflow-visible"
+            >
+              <div className="absolute inset-2 gacha-flip-ghost-5" />
+              <div className="absolute inset-y-4 -inset-x-3 gacha-arc-trail-5-a" />
+              <div className="absolute inset-y-8 -inset-x-5 gacha-arc-trail-5-b" />
+              {FIVE_STAR_ARC_PARTICLES.map((p, pIdx) => (
+                <span
+                  key={pIdx}
+                  className={`absolute rounded-full -translate-x-1/2 -translate-y-1/2 ${p.sizeCls} gacha-arc-particle-5`}
+                  style={
+                    {
+                      left: p.left,
+                      top: p.top,
+                      '--px': p.px,
+                      '--py': p.py,
+                      '--pdelay': p.delay,
+                      '--pdur': p.dur,
+                      '--ps': pIdx % 2 === 0 ? '1.1' : '0.85',
+                    } as React.CSSProperties
+                  }
+                />
+              ))}
+            </div>
+          )}
+
+          {/* 6★ 炉石传说级翻开特效外层（3D 翻弧轨迹金光拖影、双重残影、冲击波环与散射金色粒子） */}
           {showSixStarVfx && (
             <div
               aria-hidden="true"
               data-testid={`gacha-legend-vfx-${index}`}
               className="pointer-events-none absolute -inset-5 z-30 overflow-visible"
             >
-              {/* 翻动过程中的金光拖影与残影 */}
+              {/* 翻动过程中的金光拖影与双重残影 */}
               <div className="absolute inset-3 gacha-legend-trail-afterimage" />
+              <div className="absolute inset-3 gacha-legend-trail-afterimage-2" />
               <div className="absolute inset-y-4 -inset-x-4 gacha-legend-trail-ribbon-1" />
               <div className="absolute inset-y-8 -inset-x-6 gacha-legend-trail-ribbon-2" />
 
-              {/* 撞击瞬间的强烈金光爆发与冲击波环（已移除旋转放射星芒） */}
+              {/* 撞击瞬间的强烈金光爆发与冲击波环 */}
               <div className="absolute -inset-4 gacha-legend-flash" />
               <div className="absolute inset-2 gacha-legend-shockwave" />
               <div className="absolute inset-1 gacha-legend-shockwave-2" />
 
-              {/* 喷溅金色圆形光尘粒子 */}
+              {/* 沿翻开轨迹甩出并四散的金色圆形光尘粒子 */}
               {LEGENDARY_PARTICLES.map((p, pIdx) => (
                 <span
                   key={pIdx}
@@ -622,7 +723,7 @@ export function RecruitmentView({ onBack, onOpenDeckEditor }: RecruitmentViewPro
             )
           ) : (
             <span className="text-slate-500 light:text-slate-600">
-              {isCharging ? '信号解析中…' : `点击卡背翻开 #${index + 1}`}
+              {isCharging ? '解析中…' : `#${index + 1}`}
             </span>
           )}
         </div>
@@ -662,7 +763,7 @@ export function RecruitmentView({ onBack, onOpenDeckEditor }: RecruitmentViewPro
                 干员寻访 · RECRUITMENT
               </h2>
               <span className="text-[10px] font-mono text-slate-400 light:text-slate-600 tracking-wider tabular-nums">
-                {DEFAULT_POOL.label} · 6★ 2% · 51 抽起递增 · 99 抽必出
+                6★ 基础 2% · 51 抽起递增 · 99 抽必出
               </span>
             </div>
           </div>
@@ -720,7 +821,7 @@ export function RecruitmentView({ onBack, onOpenDeckEditor }: RecruitmentViewPro
                 )}
               </div>
               <div className="text-[10px] font-mono text-slate-500 light:text-slate-600 mt-1 tabular-nums">
-                重复转化返还：4★ +{economy.conversion['4']} · 5★ +{economy.conversion['5']} · 6★ +{economy.conversion['6']}（持有满 2 张后自动触发）
+                重复转化（满 2 张后）：4★ +{economy.conversion['4']} · 5★ +{economy.conversion['5']} · 6★ +{economy.conversion['6']}
               </div>
             </div>
             <div className="flex items-center gap-2">
@@ -755,76 +856,94 @@ export function RecruitmentView({ onBack, onOpenDeckEditor }: RecruitmentViewPro
             </div>
           </div>
 
-          {/* 3D 翻卡区（默认玩家手动逐张翻开，可选自动依次翻开或一键跳过动画） */}
-          {pending && (
-            <div className="space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-[11px] font-mono text-slate-400 light:text-slate-600 tabular-nums">
-                  {!allRevealed
-                    ? `请点击卡背手动翻牌（已翻开 ${revealedCount}/${pending.outcome.results.length}）`
-                    : `寻访结果（seed ${pending.seed} · 点击任意干员可查看完整档案）`}
-                </span>
-                {!allRevealed ? (
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    {!isSinglePull && (
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={handleToggleAutoPlay}
-                        className="text-[11px]"
-                      >
-                        {pending.autoPlaying ? '暂停自动翻牌' : '自动依次翻开 ▶'}
-                      </Button>
-                    )}
-                    <Button
-                      variant="primary"
-                      size="sm"
-                      onClick={() => handleRevealAll(true)}
-                      className="text-[11px] font-bold"
-                    >
-                      一键翻开 / 跳过动画 ▶▶
-                    </Button>
-                  </div>
-                ) : (
-                  <span className="text-[11px] font-mono font-bold text-amber-300 light:text-amber-700 tabular-nums">
-                    {conversionTotal > 0 ? `重复转化 ×${pending.outcome.conversions.length}：+${conversionTotal} 合成玉` : '全部干员已加入库存'}
+          {/* 彩六 Alpha 包开包阶段 + 顺次展开 + 3D 手动翻卡区 */}
+          {pending && (() => {
+            const isPackPhase =
+              pending.packStage === 'sealed' ||
+              pending.packStage === 'tearing' ||
+              pending.packStage === 'bursting';
+            const packCount: 1 | 10 = pending.outcome.results.length === 10 ? 10 : 1;
+
+            return (
+              <div className="space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-[11px] font-mono text-slate-400 light:text-slate-600 tabular-nums">
+                    {isPackPhase
+                      ? ''
+                      : !allRevealed
+                        ? `已翻开 ${revealedCount}/${pending.outcome.results.length}`
+                        : '点击卡牌查看属性'}
                   </span>
-                )}
-              </div>
-
-              <div
-                ref={revealGridRef}
-                data-testid="gacha-reveal-stage"
-                className={
-                  isSinglePull
-                    ? 'relative py-6 px-4 border border-[#2d3845] bg-[#0f141b]/75 light:border-slate-300 light:bg-slate-200/70 flex flex-col items-center justify-center'
-                    : 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3 sm:gap-4 p-3 sm:p-4 border border-[#2d3845] bg-[#0f141b]/70 light:border-slate-300 light:bg-slate-200/65'
-                }
-              >
-                {isSinglePull ? (
-                  <div className="relative z-10 w-[206px] sm:w-[228px]">
-                    {renderFlipSlot(pending.outcome.results[0], 0, pending.slotStatuses[0])}
-                  </div>
-                ) : (
-                  pending.outcome.results.map((cardId, index) =>
-                    renderFlipSlot(cardId, index, pending.slotStatuses[index]),
-                  )
-                )}
-              </div>
-
-              {allRevealed && maxResultRarity >= 5 && (
-                <div
-                  className={`animate-fade-in px-3 py-1.5 border text-center font-black tracking-widest text-sm ${
-                    maxResultRarity >= 6
-                      ? 'bg-gradient-to-r from-amber-950/80 via-amber-500/25 to-amber-950/80 border-amber-400 text-amber-300 light:from-amber-50 light:via-amber-100 light:to-amber-50 light:border-amber-500 light:text-amber-800 shadow-[0_0_14px_rgba(245,185,66,0.4)]'
-                      : 'bg-gradient-to-r from-fuchsia-950/70 via-fuchsia-500/20 to-fuchsia-950/70 border-fuchsia-400/80 text-fuchsia-200 light:from-fuchsia-50 light:via-fuchsia-100 light:to-fuchsia-50 light:border-fuchsia-400 light:text-fuchsia-800'
-                  }`}
-                >
-                  {maxResultRarity >= 6 ? '★★★★★★ 六星干员，加入作战！' : '★★★★★ 五星干员，加入作战！'}
+                  {!allRevealed ? (
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {!isPackPhase && !isSinglePull && (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={handleToggleAutoPlay}
+                          className="text-[11px]"
+                        >
+                          {pending.autoPlaying ? '暂停自动翻牌' : '自动依次翻开 ▶'}
+                        </Button>
+                      )}
+                      <Button
+                        variant="primary"
+                        size="sm"
+                        onClick={() => handleRevealAll(true)}
+                        className="text-[11px] font-bold"
+                      >
+                        一键翻开 / 跳过动画 ▶▶
+                      </Button>
+                    </div>
+                  ) : (
+                    <span className="text-[11px] font-mono font-bold text-amber-300 light:text-amber-700 tabular-nums">
+                      {conversionTotal > 0 ? `重复转化 ×${pending.outcome.conversions.length}：+${conversionTotal} 合成玉` : '全部干员已加入库存'}
+                    </span>
+                  )}
                 </div>
-              )}
-            </div>
-          )}
+
+                <div
+                  ref={revealGridRef}
+                  data-testid="gacha-reveal-stage"
+                  className={
+                    isPackPhase || isSinglePull
+                      ? 'relative py-6 px-4 border border-[#2d3845] bg-[#0f141b]/75 light:border-slate-300 light:bg-slate-200/70 flex flex-col items-center justify-center'
+                      : 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3 sm:gap-4 p-3 sm:p-4 border border-[#2d3845] bg-[#0f141b]/70 light:border-slate-300 light:bg-slate-200/65'
+                  }
+                >
+                  {isPackPhase ? (
+                    <TacticalPackStage
+                      packCount={packCount}
+                      maxRarity={maxResultRarity}
+                      phase={pending.packStage as PackOpeningPhase}
+                      prefersReducedMotion={prefersReducedMotion}
+                      onTearPack={handleTearPack}
+                    />
+                  ) : isSinglePull ? (
+                    <div className="relative z-10 w-[206px] sm:w-[228px]">
+                      {renderFlipSlot(pending.outcome.results[0], 0, pending.slotStatuses[0])}
+                    </div>
+                  ) : (
+                    pending.outcome.results.map((cardId, index) =>
+                      renderFlipSlot(cardId, index, pending.slotStatuses[index]),
+                    )
+                  )}
+                </div>
+
+                {allRevealed && maxResultRarity >= 5 && (
+                  <div
+                    className={`animate-fade-in px-3 py-1.5 border text-center font-black tracking-widest text-sm ${
+                      maxResultRarity >= 6
+                        ? 'bg-gradient-to-r from-amber-950/80 via-amber-500/25 to-amber-950/80 border-amber-400 text-amber-300 light:from-amber-50 light:via-amber-100 light:to-amber-50 light:border-amber-500 light:text-amber-800 shadow-[0_0_14px_rgba(245,185,66,0.4)]'
+                        : 'bg-gradient-to-r from-fuchsia-950/70 via-fuchsia-500/20 to-fuchsia-950/70 border-fuchsia-400/80 text-fuchsia-200 light:from-fuchsia-50 light:via-fuchsia-100 light:to-fuchsia-50 light:border-fuchsia-400 light:text-fuchsia-800'
+                    }`}
+                  >
+                    {maxResultRarity >= 6 ? '★★★★★★ 六星干员，加入作战！' : '★★★★★ 五星干员，加入作战！'}
+                  </div>
+                )}
+              </div>
+            );
+          })()}
 
           {!pending && (
             <div className="relative overflow-hidden border border-[#3a4654] bg-[#0e1319] light:border-slate-300 light:bg-slate-100 min-h-[170px] sm:min-h-[196px] flex flex-col justify-end p-4 sm:p-6 shadow-inner">
@@ -850,18 +969,27 @@ export function RecruitmentView({ onBack, onOpenDeckEditor }: RecruitmentViewPro
               <div className="relative z-10 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
                 <div className="max-w-lg space-y-1.5">
                   <div className="text-[10px] font-mono font-bold tracking-widest text-amber-300 light:text-amber-700 uppercase">
-                    STANDARD HEADHUNTING · {DEFAULT_POOL.label}
+                    {DEFAULT_POOL.label}
                   </div>
-                  <div className="text-base sm:text-lg font-black text-white light:text-slate-900 tracking-wide">
-                    消耗合成玉寻访干员，背面边缘漏光窥见稀有度，亲手翻开揭晓档案
+                  <div className="text-sm sm:text-base font-black text-white light:text-slate-900 tracking-wide">
+                    6★ 基础 2% · 51 抽递增 · 99 抽必出
                   </div>
                   <div className="text-[11px] font-mono text-slate-300 light:text-slate-700 leading-relaxed">
-                    新干员收录进库存（同名上限 2 张）· 重复干员自动转化为合成玉 · 完成对局（胜 +{economy.battleRewards.win} / 负 +{economy.battleRewards.lose}）补充合成玉
+                    同名上限 2 张 · 重复自动转合成玉 · 对局胜 +{economy.battleRewards.win} / 负 +{economy.battleRewards.lose}
                   </div>
                 </div>
-                {/* 寻访卡背实样预览 */}
-                <div className="hidden sm:flex items-center gap-2 shrink-0">
-                  <div className="w-[74px] aspect-[2/3] -rotate-3 shadow-xl">
+                {/* 寻访卡包与卡背实样预览 */}
+                <div className="hidden sm:flex items-center -space-x-4 shrink-0 pr-1">
+                  <div className="w-[68px] aspect-[2/3] -rotate-6 overflow-hidden rounded-[5px] shadow-2xl border border-slate-500/35">
+                    <img
+                      src={rhodesTacticalPackArt}
+                      alt="罗德岛战术寻访卡包"
+                      referrerPolicy="no-referrer"
+                      draggable={false}
+                      className="w-full h-full object-cover block"
+                    />
+                  </div>
+                  <div className="w-[70px] aspect-[2/3] rotate-6 shadow-xl">
                     <RhodesCardBack />
                   </div>
                 </div>

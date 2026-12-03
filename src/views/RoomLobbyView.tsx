@@ -137,7 +137,7 @@ export function RoomLobbyView({ controller, snapshot, onBackToTitle }: RoomLobby
                   好友联机对战 · P2P RTC
                 </h1>
                 <span className="text-[10px] font-mono text-slate-400 light:text-slate-500 tracking-wider">
-                  WEBRTC DIRECT LINK · HOST AUTHORITATIVE
+                  WEBRTC P2P · 房主裁决
                 </span>
               </div>
             </div>
@@ -146,11 +146,6 @@ export function RoomLobbyView({ controller, snapshot, onBackToTitle }: RoomLobby
               <Badge variant="neutral">账户 {getActiveAccountName()}</Badge>
               <Badge variant="ally">免服直连</Badge>
             </div>
-          </div>
-
-          <div className="px-4 sm:px-5 py-2.5 bg-[#1a2026] border-b border-[#2e3740] text-xs text-emerald-300 light:bg-emerald-50/75 light:border-slate-200 light:text-emerald-700 flex items-center gap-2">
-            <span className="w-2 h-2 bg-emerald-400 light:bg-emerald-600 shrink-0" />
-            <span>房主创建房间后分享 8 位房间码，好友输入即可跨设备直接对战。</span>
           </div>
 
           {snapshot.closedReason && (
@@ -187,7 +182,7 @@ export function RoomLobbyView({ controller, snapshot, onBackToTitle }: RoomLobby
                 <span className="text-[10px] font-mono text-[#e5a52b] light:text-amber-700 font-bold">ACTION · HOST</span>
                 <h2 className="text-base font-bold text-white light:text-slate-900 m-0">创建新房间</h2>
                 <p className="text-xs text-slate-300 light:text-slate-600 leading-relaxed m-0">
-                  作为房主生成 8 位房间码，邀请好友加入同一战局。
+                  生成 8 位房间码，邀请好友加入。
                 </p>
               </div>
               <Button
@@ -217,7 +212,7 @@ export function RoomLobbyView({ controller, snapshot, onBackToTitle }: RoomLobby
                 <span className="text-[10px] font-mono text-sky-400 light:text-sky-700 font-bold">ACTION · GUEST</span>
                 <h2 className="text-base font-bold text-white light:text-slate-900 m-0">输入房间码加入</h2>
                 <p className="text-xs text-slate-300 light:text-slate-600 leading-relaxed m-0">
-                  输入好友分享的 8 位房间码连接对局。
+                  输入 8 位房间码直连对战。
                 </p>
               </div>
               <div className="relative z-10 flex flex-col sm:flex-row gap-2">
@@ -322,7 +317,7 @@ export function RoomLobbyView({ controller, snapshot, onBackToTitle }: RoomLobby
               {copied ? '✅ 已复制' : '📋 复制房间码'}
             </Button>
           </div>
-          <span className="relative z-10 text-[11px] text-slate-300 light:text-slate-600">将房间码发给好友，对方输入即可加入</span>
+          <span className="relative z-10 text-[11px] text-slate-300 light:text-slate-600">分享房间码即可加入</span>
         </div>
 
         {/* 房主棋盘地形设置（访客只读同步） */}
@@ -486,7 +481,7 @@ export function RoomLobbyView({ controller, snapshot, onBackToTitle }: RoomLobby
             ) : (
               <div className="relative z-10 min-h-[96px] flex flex-col items-center justify-center gap-1.5 text-slate-300 light:text-slate-500 text-xs border border-dashed border-[#323d46] bg-[#13171b]/85 light:border-slate-300 light:bg-slate-50">
                 <span className="text-lg">⏳</span>
-                <span>等待好友输入房间码加入…</span>
+                <span>等待好友加入…</span>
               </div>
             )}
           </div>
@@ -496,10 +491,10 @@ export function RoomLobbyView({ controller, snapshot, onBackToTitle }: RoomLobby
         <div className="px-4 sm:px-5 py-3.5 bg-[#121518] border-t border-[#313b43] light:bg-slate-50 light:border-slate-200 flex flex-wrap items-center justify-between gap-3">
           <div className="text-[11px] text-slate-400 light:text-slate-600">
             {!guestJoined
-              ? '访客加入前无法准备；双方均准备后由房主点击开始对局。'
+              ? '等待访客加入'
               : !allReady
-                ? '双方都点击“准备”后，房主即可开启对局。'
-                : '双方已准备就绪，可以开始对局。'}
+                ? '双方准备后由房主开始'
+                : '双方已就绪'}
           </div>
 
           <div className="flex flex-wrap items-center gap-2">

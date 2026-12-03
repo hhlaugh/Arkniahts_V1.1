@@ -113,7 +113,7 @@ export function SettingsModal({
                 )}
               </div>
               <p className={`m-0 mt-1 text-[11px] ${settings.uiTheme === 'dark' ? 'text-slate-300' : 'text-slate-400 light:text-slate-600'}`}>
-                经典深灰钛金舰桥战术终端与琥珀高对比标识
+                深灰暗夜配色与琥珀标识
               </p>
             </button>
 
@@ -145,7 +145,7 @@ export function SettingsModal({
                 )}
               </div>
               <p className={`m-0 mt-1 text-[11px] ${settings.uiTheme === 'light' ? 'text-slate-600' : 'text-slate-400 light:text-slate-600'}`}>
-                浅色未来航天陶瓷、阳极铝线框与高可读蓝琥珀标尺
+                浅灰白昼高对比工业配色
               </p>
             </button>
           </div>
@@ -330,7 +330,7 @@ export function SettingsModal({
             <div>
               <div className="font-bold text-slate-200 light:text-slate-800">战斗攻击路径与冲击特效</div>
               <div className="text-[11px] text-slate-400 light:text-slate-600">
-                显示航道攻击矢量轨迹、准星锁定、受击闪光与部署光柱
+                攻击轨迹、准星锁定与部署光效
               </div>
             </div>
             <button
@@ -356,7 +356,7 @@ export function SettingsModal({
             <div>
               <div className="font-bold text-slate-200 light:text-slate-800">PRTS 终端扫描线与网格光效</div>
               <div className="text-[11px] text-slate-400 light:text-slate-600">
-                控制界面扫描线纹理、战术方格与高阶背景光晕
+                界面扫描线与战术网格背景
               </div>
             </div>
             <button

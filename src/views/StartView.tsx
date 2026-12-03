@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { Panel } from '../components/ui/Panel';
 import { Button } from '../components/ui/Button';
 import { Badge } from '../components/ui/Badge';
@@ -12,6 +12,7 @@ import { AvatarPickerModal } from '../components/avatar/AvatarPickerModal';
 import { getPixelAvatar } from '../components/avatar/pixelAvatars';
 import tacticalCommandBackdrop from '../assets/images/tactical_command_backdrop_1795044168530.jpg';
 import headhuntingBannerArt from '../assets/images/headhunting_banner_art_1795044169776.jpg';
+import appIconEmblem from '../assets/images/app_icon_emblem_1796183361431.jpg';
 import {
   createAccount,
   exportAccountsJson,
@@ -28,6 +29,8 @@ import type { AccountSummary } from '../data/player-collection';
 import { updateAppSettings, useAppSettings, type UiTheme } from '../data/app-settings';
 import { playTacticalSfx } from '../audio/bgmPlayer';
 import { DEMO_CARDS } from '../client/gameData';
+import { getCardPresentation, resolveAssetUrl } from '../data/card-presentation';
+import type { CardId } from '../game/types';
 
 interface StartViewProps {
   readonly isTestVersion?: boolean;
@@ -41,6 +44,42 @@ interface StartViewProps {
   readonly onOpenSettings?: () => void;
   readonly onOpenRules?: () => void;
   readonly onLogout?: () => void;
+}
+
+const SECRETARY_STORAGE_KEY = 'arknight_home_secretary_v1';
+const DEFAULT_SECRETARY_CARD_ID = 'OP-CAS-006' as CardId; // 阿米娅
+
+const CLASS_LABEL_ZH: Record<string, string> = {
+  vanguard: '先锋',
+  guard: '近卫',
+  defender: '重装',
+  sniper: '狙击',
+  caster: '术师',
+  medic: '医疗',
+  supporter: '辅助',
+  specialist: '特种',
+};
+
+function loadSavedSecretaryId(): CardId {
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      const saved = window.localStorage.getItem(SECRETARY_STORAGE_KEY);
+      if (saved) return saved as CardId;
+    }
+  } catch {
+    // 忽略存储读取异常
+  }
+  return DEFAULT_SECRETARY_CARD_ID;
+}
+
+function saveSecretaryId(cardId: CardId): void {
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      window.localStorage.setItem(SECRETARY_STORAGE_KEY, String(cardId));
+    }
+  } catch {
+    // 忽略存储写入异常
+  }
 }
 
 export function StartView({
@@ -62,6 +101,9 @@ export function StartView({
   const [newName, setNewName] = useState('');
   const [notice, setNotice] = useState<string | null>(null);
   const [showAvatarPicker, setShowAvatarPicker] = useState(false);
+  const [showSecretaryPicker, setShowSecretaryPicker] = useState(false);
+  const [secretarySearch, setSecretarySearch] = useState('');
+  const [secretaryCardId, setSecretaryCardId] = useState<CardId>(() => loadSavedSecretaryId());
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { uiTheme } = useAppSettings();
   const isLight = uiTheme === 'light';
@@ -71,6 +113,34 @@ export function StartView({
   const visibleAccounts = accounts.filter((account) => !account.isTest && !isTestAccountName(account.name));
   const customDeckCount = collection.customDecks.length;
   const activeAvatar = getPixelAvatar(collection.avatarId);
+
+  const operatorRoster = useMemo(() => {
+    return DEMO_CARDS.filter((card) => card.card_type === 'operator').map((card) => ({
+      card,
+      presentation: getCardPresentation(card.card_id),
+    }));
+  }, []);
+
+  const currentSecretary = useMemo(() => {
+    const matched = operatorRoster.find((item) => item.card.card_id === secretaryCardId);
+    if (matched) return matched;
+    const amiya = operatorRoster.find((item) => item.presentation.operatorId === 'operator_amiya');
+    return amiya ?? operatorRoster[0];
+  }, [operatorRoster, secretaryCardId]);
+
+  const filteredOperators = useMemo(() => {
+    const keyword = secretarySearch.trim().toLowerCase();
+    if (!keyword) return operatorRoster;
+    return operatorRoster.filter(
+      ({ card, presentation }) =>
+        card.card_name_zh.toLowerCase().includes(keyword) ||
+        presentation.codeNameEn.toLowerCase().includes(keyword),
+    );
+  }, [operatorRoster, secretarySearch]);
+
+  const secretaryPortraitUrl = currentSecretary
+    ? resolveAssetUrl(currentSecretary.presentation.assets.portrait)
+    : './assets/arknights/operators/amiya/portrait.webp';
 
   const handleEnterCombat = () => {
     if (onEnterCombat) {
@@ -83,6 +153,14 @@ export function StartView({
   const handleSelectTheme = (nextTheme: UiTheme) => {
     updateAppSettings({ uiTheme: nextTheme });
     playTacticalSfx('click');
+  };
+
+  const handlePickSecretary = (cardId: CardId, nameZh: string) => {
+    setSecretaryCardId(cardId);
+    saveSecretaryId(cardId);
+    setShowSecretaryPicker(false);
+    playTacticalSfx('click');
+    setNotice(`舰桥助理干员已切换为【${nameZh}】`);
   };
 
   const refreshAccounts = () => {
@@ -117,9 +195,9 @@ export function StartView({
       anchor.download = 'arknight_accounts_backup.json';
       anchor.click();
       URL.revokeObjectURL(url);
-      setNotice('存档已导出（全部账户，可放 OneDrive 跨设备搬运）');
+    setNotice('存档已导出');
     } catch {
-      setNotice('导出失败：浏览器拒绝了下载。');
+      setNotice('导出失败');
     }
   };
 
@@ -129,7 +207,7 @@ export function StartView({
     const reader = new FileReader();
     reader.onload = () => {
       const result = importAccountsJson(String(reader.result));
-      setNotice(result.ok ? `存档已导入（${result.accountCount} 个账户）` : result.error ?? '导入失败');
+      setNotice(result.ok ? `已导入 ${result.accountCount} 个账户` : result.error ?? '导入失败');
       refreshAccounts();
     };
     reader.readAsText(file);
@@ -137,15 +215,15 @@ export function StartView({
   };
 
   return (
-    <div className="relative min-h-screen w-full bg-[#0e1318] text-[#e8e9e6] light:bg-[#eef2f6] light:text-[#141b24] flex flex-col justify-between select-none overflow-x-hidden">
-      {/* 全屏舰桥空间底图 + 罗德岛纹章水印 + 层次光影 */}
+    <div className="relative min-h-screen w-full bg-[#0d1217] text-[#e8e9e6] light:bg-[#eef2f6] light:text-[#141b24] flex flex-col justify-between select-none overflow-x-hidden">
+      {/* 全屏罗德岛舰桥背景 + 官方纹章水印 + 工业微网格 */}
       <ScenicBackdrop
         scene="rhodes-bridge"
         fixed
         fade="diagonal-tr"
-        opacityClassName="opacity-[0.46]"
+        opacityClassName="opacity-[0.52]"
         baseColor="#0d1217"
-        tint="radial-gradient(circle at 74% 26%, rgba(56,189,248,0.14) 0%, rgba(229,165,43,0.06) 46%, transparent 74%)"
+        tint="radial-gradient(circle at 30% 42%, rgba(56,189,248,0.16) 0%, rgba(229,165,43,0.08) 48%, transparent 76%)"
       />
       <RhodesWatermarkBackdrop />
       <div
@@ -153,13 +231,13 @@ export function StartView({
         className="prts-ambient-glow pointer-events-none fixed inset-0 z-0"
         style={{
           background: isLight
-            ? 'radial-gradient(ellipse 68% 48% at 50% 28%, rgba(2,132,199,0.06) 0%, rgba(217,119,6,0.04) 48%, transparent 78%)'
-            : 'radial-gradient(ellipse 68% 48% at 50% 28%, rgba(56,189,248,0.08) 0%, rgba(229,165,43,0.05) 45%, transparent 78%)',
+            ? 'radial-gradient(ellipse 68% 52% at 32% 48%, rgba(2,132,199,0.08) 0%, rgba(217,119,6,0.05) 48%, transparent 78%)'
+            : 'radial-gradient(ellipse 68% 52% at 32% 48%, rgba(56,189,248,0.1) 0%, rgba(229,165,43,0.06) 45%, transparent 78%)',
         }}
       />
       <div
         aria-hidden="true"
-        className="prts-grid pointer-events-none fixed inset-0 opacity-[0.04] light:opacity-[0.05] z-0"
+        className="prts-grid pointer-events-none fixed inset-0 opacity-[0.045] light:opacity-[0.055] z-0"
         style={{
           backgroundImage: `
             linear-gradient(to right, rgba(148,163,184,0.22) 1px, transparent 1px),
@@ -169,13 +247,12 @@ export function StartView({
         }}
       />
 
-      {/* 顶部战术终端系统栏 */}
-      <header className="relative z-20 w-full bg-[#0f151c]/90 light:bg-white/90 backdrop-blur-md">
-        <div className="w-full max-w-[1260px] mx-auto px-4 sm:px-6 py-2.5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2">
-          {/* 左侧：PRTS Logo 与系统标识 */}
+      {/* 顶部 PRTS 状态栏 */}
+      <header className="relative z-20 w-full bg-[#0f151c]/90 light:bg-white/92 backdrop-blur-md">
+        <div className="w-full max-w-[1320px] mx-auto px-4 sm:px-6 py-2.5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2">
           <div className="flex items-center gap-3 min-w-0">
             <div
-              className="relative w-9 h-9 shrink-0 border border-sky-400/45 bg-[#090d12] light:border-sky-600/45 light:bg-slate-900 p-1 flex items-center justify-center shadow-[0_0_16px_rgba(56,189,248,0.12)]"
+              className="relative w-9 h-9 shrink-0 border border-sky-400/45 bg-[#090d12] light:border-sky-600/45 light:bg-slate-900 p-1 flex items-center justify-center shadow-[0_0_16px_rgba(56,189,248,0.14)]"
               style={{ clipPath: CORNER_CUTS.sm }}
             >
               <img
@@ -198,17 +275,9 @@ export function StartView({
                   v1.1
                 </span>
               </div>
-              <div className="flex items-center gap-2 text-[10px] font-mono text-slate-400 light:text-slate-500 tracking-[0.1em] truncate">
-                <span>RHODES ISLAND TACTICAL EXERCISE TERMINAL</span>
-                <span aria-hidden="true" className="hidden sm:inline text-slate-600 light:text-slate-400">·</span>
-                <span className="hidden sm:inline text-sky-300/80 light:text-sky-700">
-                  {activeIsTest ? 'TEST SANDBOX' : 'COMMAND LINK'}
-                </span>
-              </div>
             </div>
           </div>
 
-          {/* 右侧：博士档案与风格切换/规则/设置/登出入口 */}
           <div className="flex flex-wrap items-center justify-between lg:justify-end gap-x-3 gap-y-2">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-mono tabular-nums text-slate-300 light:text-slate-700">
               <button
@@ -234,7 +303,6 @@ export function StartView({
             </div>
 
             <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 shrink-0">
-              {/* 顶部快捷主题切换 */}
               <button
                 type="button"
                 data-testid="header-theme-toggle"
@@ -294,463 +362,492 @@ export function StartView({
         <div className="prts-grad-divider w-full" aria-hidden="true" />
       </header>
 
-      {/* 炉石传说风格主舞台：中央垂直核心匣箱 + 左翼简报与风格切换 + 右翼博士档案台 */}
-      <main className="relative z-10 flex-1 w-full max-w-[1260px] mx-auto px-4 sm:px-6 py-4 sm:py-6 flex items-center">
-        <div className="w-full grid grid-cols-1 lg:grid-cols-[minmax(250px,1fr)_minmax(380px,450px)_minmax(250px,1fr)] gap-4 lg:gap-5 items-center">
-          {/* 左翼：作战简报 + 视觉风格切换台 */}
-          <div className="order-2 lg:order-1 flex flex-col gap-3.5 prts-panel-enter prts-enter-delay-1">
-            {/* 舟塔简报卡 */}
-            <Panel
-              variant="dark"
-              cornerCut="md"
-              className="prts-grad-frame prts-grad-slate bg-[#10161e]/92 light:bg-white/95"
-            >
-              <TacticalCornerBrackets tone="slate" size="sm" />
-              <div className="p-4 sm:p-5 space-y-3">
+      {/* 明日方舟主界面排版：左侧看板干员与舰桥简报区 + 右侧阶梯式非对称功能控制台 */}
+      <main className="relative z-10 flex-1 w-full max-w-[1320px] mx-auto px-4 sm:px-6 py-4 sm:py-5 flex items-center">
+        <div className="w-full grid grid-cols-1 lg:grid-cols-[minmax(360px,0.92fr)_minmax(460px,1.08fr)] gap-5 lg:gap-6 items-stretch">
+          {/* 左翼：明日方舟标志性舰桥助理干员展示舞台 + 左下角通讯简报坞 */}
+          <section
+            data-testid="arknights-secretary-showcase"
+            aria-label="罗德岛舰桥看板干员与指挥简报"
+            className="order-2 lg:order-1 prts-panel-enter prts-enter-delay-1 relative min-h-[500px] lg:min-h-[600px] border border-[#2a3644] light:border-slate-300/90 bg-[#0d141c]/82 light:bg-white/86 backdrop-blur-md overflow-hidden flex flex-col justify-between shadow-[0_24px_64px_rgba(0,0,0,0.62)] light:shadow-[0_20px_50px_rgba(15,23,42,0.12)]"
+            style={{ clipPath: CORNER_CUTS.lg }}
+          >
+            <TacticalCornerBrackets tone="cyan" size="lg" />
+
+            {/* 背景建筑斜切条纹与罗德岛纹章剪影 */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 z-0"
+              style={{
+                background: isLight
+                  ? 'linear-gradient(155deg, rgba(248,250,252,0.92) 0%, rgba(226,232,240,0.68) 46%, rgba(241,245,249,0.94) 100%)'
+                  : 'linear-gradient(155deg, rgba(16,24,34,0.88) 0%, rgba(11,17,24,0.52) 48%, rgba(8,12,18,0.94) 100%)',
+              }}
+            />
+            <img
+              src="./assets/arknights/logos/rhodes_island_dark.png"
+              alt=""
+              aria-hidden="true"
+              referrerPolicy="no-referrer"
+              className="pointer-events-none select-none absolute right-[-28px] top-[12%] w-64 h-64 object-contain opacity-[0.14] light:opacity-[0.07] z-0"
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute left-0 top-16 bottom-28 w-1.5 bg-gradient-to-b from-[#00a8e8] via-[#e5a52b] to-transparent opacity-80 z-10"
+            />
+
+            {/* 看板干员官方全身立绘层 */}
+            <div className="pointer-events-none absolute inset-x-0 top-6 bottom-20 flex items-end justify-center overflow-hidden z-0">
+              <img
+                src={secretaryPortraitUrl}
+                alt={currentSecretary ? `${currentSecretary.card.card_name_zh} 立绘` : '罗德岛干员立绘'}
+                referrerPolicy="no-referrer"
+                className="h-[104%] w-auto max-w-none object-contain object-bottom drop-shadow-[0_18px_36px_rgba(0,0,0,0.68)] light:drop-shadow-[0_14px_26px_rgba(15,23,42,0.22)] transition-transform duration-500"
+              />
+              {/* 底部立绘渐隐遮罩，确保左下简报卡文字对比度 */}
+              <div
+                className="absolute inset-x-0 bottom-0 h-44"
+                style={{
+                  background: isLight
+                    ? 'linear-gradient(180deg, transparent 0%, rgba(248,250,252,0.88) 54%, rgba(255,255,255,0.98) 100%)'
+                    : 'linear-gradient(180deg, transparent 0%, rgba(11,17,24,0.86) 52%, rgba(9,14,20,0.98) 100%)',
+                }}
+              />
+            </div>
+
+            {/* 顶部悬浮助理标识条与更换按钮 */}
+            <div className="relative z-20 p-4 sm:p-5 flex items-start justify-between gap-3">
+              <div className="bg-[#0b1118]/82 light:bg-white/92 backdrop-blur-sm border border-[#2f3d4d] light:border-slate-300 px-3 py-2 shadow-md">
+                <div className="flex items-center gap-2 text-[10px] font-mono tracking-[0.14em] text-sky-300 light:text-sky-700 font-bold">
+                  <span>ASSISTANT · 舰桥助理</span>
+                  {currentSecretary && (
+                    <span className="text-[#e5a52b] light:text-[#b45309]">
+                      {'★'.repeat(currentSecretary.card.rarity)}
+                    </span>
+                  )}
+                </div>
+                <div className="mt-0.5 flex items-baseline gap-2">
+                  <span className="text-lg font-black text-white light:text-slate-900 tracking-wide">
+                    {currentSecretary?.card.card_name_zh ?? '阿米娅'}
+                  </span>
+                  <span className="text-[11px] font-mono text-slate-300 light:text-slate-600 uppercase">
+                    {currentSecretary?.presentation.codeNameEn ?? 'Amiya'}
+                  </span>
+                </div>
+                {currentSecretary && (
+                  <div className="text-[10px] font-mono text-slate-400 light:text-slate-500 mt-0.5">
+                    {CLASS_LABEL_ZH[currentSecretary.presentation.profession] ?? '干员'} · {currentSecretary.presentation.source.notes ?? '罗德岛核心干员'}
+                  </div>
+                )}
+              </div>
+
+              <button
+                type="button"
+                data-testid="change-secretary-btn"
+                onClick={() => setShowSecretaryPicker(true)}
+                className="px-3 py-1.5 min-h-[32px] text-[11px] font-mono font-bold border border-sky-400/55 bg-[#0f1722]/90 text-sky-200 hover:border-[#e5a52b] hover:text-white light:border-sky-600/45 light:bg-white/95 light:text-sky-800 light:hover:border-[#d97706] transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-sm"
+                style={{ clipPath: CORNER_CUTS.sm }}
+              >
+                更换看板干员
+              </button>
+            </div>
+
+            {/* 左下角：明日方舟式指挥简报坞（无气泡、高对比、带真实数据） */}
+            <div className="relative z-20 p-4 sm:p-5 space-y-3">
+              <div className="bg-[#0e151d]/92 light:bg-white/95 backdrop-blur-md border border-[#2c3846] light:border-slate-300 p-3.5 sm:p-4 shadow-lg">
                 <div className="flex items-center gap-3">
                   <div
-                    className="w-12 h-12 shrink-0 border border-sky-400/50 bg-[#0b111a] light:border-amber-500/60 light:bg-slate-900 overflow-hidden shadow-[0_0_18px_rgba(56,189,248,0.2)]"
+                    className="w-11 h-11 shrink-0 border border-sky-400/55 bg-[#0b111a] light:border-amber-500/60 light:bg-slate-900 overflow-hidden shadow-[0_0_14px_rgba(56,189,248,0.2)]"
                     style={{ clipPath: CORNER_CUTS.sm }}
                   >
                     <img
-                      src="./src/assets/images/app_icon_emblem_1796183361431.jpg"
+                      src={appIconEmblem}
                       alt="舟塔自走牌图标"
                       referrerPolicy="no-referrer"
                       className="w-full h-full object-cover"
                     />
                   </div>
                   <div className="min-w-0">
-                    <h2 className="text-2xl sm:text-[26px] font-black tracking-[0.06em] text-white light:text-slate-900 m-0 leading-tight [text-wrap:balance]">
+                    <h2 className="text-xl sm:text-2xl font-black tracking-[0.06em] text-white light:text-slate-900 m-0 leading-tight [text-wrap:balance]">
                       舟塔自走牌
                     </h2>
                     <p className="text-[10px] font-mono tracking-[0.08em] text-sky-300/95 light:text-sky-700 m-0 mt-0.5 truncate">
-                      RHODES ISLAND PRTS · 三路战术攻防推演终端
+                      三路战术攻防 · {showHotseatNotice ? '含测试热座模式' : '后手获赠【紧急突击令】'}
                     </p>
                   </div>
                 </div>
 
-                <p className="text-xs text-slate-200/90 light:text-slate-600 leading-relaxed m-0">
-                  {showHotseatNotice
-                    ? '测试终端权限已验证。当前开放全干员图鉴调阅、测试授权推演通道及本地编队整备。'
-                    : '博士，欢迎接入罗德岛舰桥战术演习终端。PRTS 拟真沙盘已同步 72 位干员作战档案与三路防线攻防规则。'}
-                </p>
-
-                <div className="pt-2.5 border-t border-[#26313d] light:border-slate-200 grid grid-cols-3 gap-2 text-center font-mono tabular-nums">
-                  <div className="bg-[#151d26] border border-[#283340] light:bg-[#f4f7fa] light:border-slate-200 px-2 py-1.5">
+                <div className="mt-3 pt-2.5 border-t border-[#26313d] light:border-slate-200 grid grid-cols-3 gap-2 text-center font-mono tabular-nums">
+                  <div className="bg-[#141c25] border border-[#283340] light:bg-[#f4f7fa] light:border-slate-200 px-2 py-1.5">
                     <div className="text-[10px] text-slate-400 light:text-slate-500">编队上限</div>
                     <div className="text-xs font-black text-slate-100 light:text-slate-900">20 张</div>
                   </div>
-                  <div className="bg-[#151d26] border border-[#283340] light:bg-[#f4f7fa] light:border-slate-200 px-2 py-1.5">
+                  <div className="bg-[#141c25] border border-[#283340] light:bg-[#f4f7fa] light:border-slate-200 px-2 py-1.5">
                     <div className="text-[10px] text-slate-400 light:text-slate-500">三路阵线</div>
                     <div className="text-xs font-black text-sky-300 light:text-sky-700">21·32·21</div>
                   </div>
-                  <div className="bg-[#151d26] border border-[#283340] light:bg-[#f4f7fa] light:border-slate-200 px-2 py-1.5">
+                  <div className="bg-[#141c25] border border-[#283340] light:bg-[#f4f7fa] light:border-slate-200 px-2 py-1.5">
                     <div className="text-[10px] text-slate-400 light:text-slate-500">基地耐久</div>
                     <div className="text-xs font-black text-amber-300 light:text-amber-700">20 HP</div>
                   </div>
                 </div>
               </div>
-            </Panel>
+            </div>
+          </section>
 
-            {/* 视觉风格切换控制台（暗夜终端 vs 未来白昼工业） */}
-            <Panel
-              title="视觉风格切换"
-              codeName="UI.THEME"
-              variant="default"
-              cornerCut="md"
-              className="prts-grad-frame prts-grad-amber bg-[#111720]/92 light:bg-white/95"
+          {/* 右翼：明日方舟阶梯式非对称主控面板（作战 → 编队/图鉴并排 → 寻访横幅 → 风格与档案台） */}
+          <div className="order-1 lg:order-2 flex flex-col gap-3.5 justify-between">
+            {/* 第一层：作战终端主板块 */}
+            <section
+              data-testid="arknights-command-deck"
+              aria-label="罗德岛战术作战中枢"
+              className="holo-panel prts-panel-enter prts-grad-frame prts-grad-cyan relative bg-[#0f161f]/95 light:bg-white/98 backdrop-blur-md overflow-hidden p-4 sm:p-5 flex flex-col gap-3.5 shadow-[0_24px_64px_rgba(0,0,0,0.68)] light:shadow-[0_20px_50px_rgba(15,23,42,0.14)]"
+              style={{ clipPath: CORNER_CUTS.lg }}
             >
-              <div className="p-3.5 space-y-2.5">
-                <div className="grid grid-cols-2 gap-2">
+              <TacticalCornerBrackets tone="cyan" size="lg" />
+
+              {/* 顶冠条 */}
+              <div className="relative z-10 flex items-center justify-between gap-2 pb-2 border-b border-sky-400/25 light:border-slate-200">
+                <div className="flex items-center gap-2 text-[11px] font-mono tracking-[0.14em] text-sky-300 light:text-sky-700 font-bold">
+                  <span className="prts-status-breath inline-block w-2 h-2 bg-[#e5a52b] light:bg-[#d97706]" aria-hidden="true" />
+                  <span>OPERATIONS · 作战中枢</span>
+                </div>
+                <span className="text-[11px] font-mono text-slate-300 light:text-slate-600 tabular-nums">
+                  72 干员 · {DEMO_CARDS.length} 卡牌
+                </span>
+              </div>
+
+              {/* 头部出战卡（明日方舟标志性「终端 / 作战」大模块） */}
+              <div
+                className="relative overflow-hidden border border-[#e5a52b]/70 light:border-[#d97706]/80 bg-[#121a24] light:bg-gradient-to-b light:from-amber-50/90 light:to-white p-4 sm:p-5 flex flex-col gap-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.12)] light:shadow-[inset_0_1px_0_rgba(255,255,255,0.95)]"
+                style={{ clipPath: CORNER_CUTS.md }}
+              >
+                <ScenicBannerLayer
+                  scene="rhodes-exterior"
+                  fade="right"
+                  opacityClassName="opacity-60"
+                  tint="radial-gradient(circle at 75% 42%, rgba(56,189,248,0.22) 0%, rgba(229,165,43,0.14) 48%, transparent 74%)"
+                />
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 z-0"
+                  style={{
+                    background: isLight
+                      ? 'linear-gradient(100deg, rgba(255,255,255,0.93) 0%, rgba(255,251,235,0.84) 55%, rgba(255,255,255,0.52) 100%)'
+                      : 'linear-gradient(100deg, rgba(11,17,24,0.94) 0%, rgba(15,22,31,0.78) 58%, rgba(12,19,27,0.46) 100%)',
+                  }}
+                />
+                <img
+                  src="./assets/arknights/logos/rhodes_island_dark.png"
+                  alt=""
+                  aria-hidden="true"
+                  referrerPolicy="no-referrer"
+                  className="pointer-events-none select-none absolute -right-4 top-1/2 -translate-y-1/2 w-28 h-28 object-contain opacity-[0.18] light:opacity-[0.08] z-0"
+                />
+
+                <div className="relative z-10 flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 text-[11px] font-mono text-amber-300 light:text-amber-800 font-bold">
+                    <TacticalCornerSlashes tone="amber" />
+                    <span>20 张编队 · 三路攻防</span>
+                  </div>
+                </div>
+
+                <Button
+                  variant="primary"
+                  size="lg"
+                  cornerCut
+                  onClick={handleEnterCombat}
+                  className="relative z-10 w-full min-h-[54px] text-base font-black tracking-[0.14em] whitespace-nowrap shadow-[0_0_26px_rgba(229,165,43,0.28)] light:shadow-[0_6px_18px_rgba(217,119,6,0.26)]"
+                >
+                  开始演习 · 进入作战
+                </Button>
+              </div>
+
+              {/* 第二层：明日方舟特色双列并排战备入口（编队 / 图鉴） + 下方寻访长条 */}
+              <nav aria-label="战备整备模块" className="relative z-10 flex flex-col gap-2.5">
+                <div className={`grid grid-cols-1 ${onLibrary ? 'sm:grid-cols-2' : ''} gap-2.5`}>
+                  {/* 左子模块：卡组构筑器（编队） */}
+                  <button
+                    type="button"
+                    onClick={onDeckEditor}
+                    className="holo-frame prts-module-tile prts-grad-frame prts-grad-cyan prts-grad-interactive group relative min-h-[92px] text-left flex flex-col justify-between gap-2 px-4 py-3 bg-[#121a23] hover:bg-[#16212d] light:bg-[#f8fafc] light:hover:bg-white cursor-pointer overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+                    style={{ clipPath: CORNER_CUTS.md }}
+                  >
+                    <TacticalCornerBrackets tone="cyan" size="sm" />
+                    <img
+                      src={tacticalCommandBackdrop}
+                      alt=""
+                      aria-hidden="true"
+                      referrerPolicy="no-referrer"
+                      className="pointer-events-none select-none absolute inset-0 w-full h-full object-cover opacity-[0.26] light:opacity-[0.10] group-hover:opacity-[0.38] light:group-hover:opacity-[0.16] transition-opacity"
+                    />
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0"
+                      style={{
+                        background: isLight
+                          ? 'linear-gradient(125deg, rgba(255,255,255,0.96) 0%, rgba(248,250,252,0.88) 65%, rgba(241,245,249,0.72) 100%)'
+                          : 'linear-gradient(125deg, rgba(13,18,24,0.95) 0%, rgba(16,22,30,0.82) 60%, rgba(13,18,24,0.62) 100%)',
+                      }}
+                    />
+                    <div className="relative z-10 min-w-0 space-y-0.5">
+                      <div className="flex items-center justify-between gap-2 text-[10px] font-mono">
+                        <span className="text-sky-300 light:text-sky-700 font-semibold tracking-wider">MOD-02 · DECK BUILDER</span>
+                        <span className="text-slate-300 light:text-slate-600 tabular-nums">{customDeckCount} 套自建</span>
+                      </div>
+                      <h3 className="text-[16px] font-extrabold text-white group-hover:text-sky-300 light:text-slate-900 light:group-hover:text-sky-700 transition-colors m-0">
+                        卡组构筑器
+                      </h3>
+                    </div>
+                    <div className="relative z-10 flex items-center justify-between gap-2">
+                      <span className="text-[11px] text-slate-300 light:text-slate-600 truncate">
+                        20 张编队 · 同名限 2 张
+                      </span>
+                      <span className="text-xs font-mono text-sky-300 light:text-sky-700 font-bold tracking-wider whitespace-nowrap shrink-0 group-hover:translate-x-0.5 transition-transform">
+                        整备 →
+                      </span>
+                    </div>
+                  </button>
+
+                  {/* 右子模块：罗德岛干员图鉴（档案） */}
+                  {onLibrary && (
+                    <button
+                      type="button"
+                      onClick={onLibrary}
+                      className="holo-frame prts-module-tile prts-grad-frame prts-grad-slate prts-grad-interactive group relative min-h-[92px] text-left flex flex-col justify-between gap-2 px-4 py-3 bg-[#11171e] hover:bg-[#17202a] light:bg-[#f8fafc] light:hover:bg-white cursor-pointer overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-300"
+                      style={{ clipPath: CORNER_CUTS.md }}
+                    >
+                      <TacticalCornerBrackets tone="slate" size="sm" />
+                      <ScenicBannerLayer
+                        scene="terra-landscape"
+                        fade="right"
+                        opacityClassName="opacity-30 group-hover:opacity-45 transition-opacity"
+                        tint="radial-gradient(circle at 80% 35%, rgba(148,163,184,0.14) 0%, transparent 64%)"
+                      />
+                      <div className="relative z-10 min-w-0 space-y-0.5">
+                        <div className="flex items-center justify-between gap-2 text-[10px] font-mono">
+                          <span className="text-slate-300 light:text-slate-600 font-semibold tracking-wider">MOD-04 · ARCHIVE</span>
+                          <span className="text-slate-300 light:text-slate-600 tabular-nums">{DEMO_CARDS.length} 张档案</span>
+                        </div>
+                        <h3 className="text-[16px] font-extrabold text-white group-hover:text-slate-100 light:text-slate-900 transition-colors m-0">
+                          罗德岛干员图鉴
+                        </h3>
+                      </div>
+                      <div className="relative z-10 flex items-center justify-between gap-2">
+                        <span className="text-[11px] text-slate-300 light:text-slate-600 truncate">
+                          全卡池技能与词条查阅
+                        </span>
+                        <span className="text-xs font-mono text-slate-200 light:text-slate-700 font-bold tracking-wider whitespace-nowrap shrink-0 group-hover:translate-x-0.5 transition-transform">
+                          查阅 →
+                        </span>
+                      </div>
+                    </button>
+                  )}
+                </div>
+
+                {/* 横幅板块：干员寻访 */}
+                <button
+                  type="button"
+                  onClick={onRecruitment}
+                  className="holo-frame prts-module-tile prts-grad-frame prts-grad-amber prts-grad-interactive group relative min-h-[78px] text-left flex items-center justify-between gap-3 px-4 py-3 bg-[#141a22] hover:bg-[#1b222c] light:bg-[#fffdf7] light:hover:bg-white cursor-pointer overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e5a52b]"
+                  style={{ clipPath: CORNER_CUTS.md }}
+                >
+                  <TacticalCornerBrackets tone="amber" size="sm" />
+                  <img
+                    src={headhuntingBannerArt}
+                    alt=""
+                    aria-hidden="true"
+                    referrerPolicy="no-referrer"
+                    className="pointer-events-none select-none absolute inset-0 w-full h-full object-cover opacity-[0.3] light:opacity-[0.12] group-hover:opacity-[0.45] light:group-hover:opacity-[0.2] transition-opacity"
+                  />
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0"
+                    style={{
+                      background: isLight
+                        ? 'linear-gradient(96deg, rgba(255,255,255,0.96) 0%, rgba(255,251,235,0.88) 62%, rgba(254,243,199,0.68) 100%)'
+                        : 'linear-gradient(96deg, rgba(14,17,22,0.95) 0%, rgba(18,22,28,0.78) 58%, rgba(14,17,22,0.58) 100%)',
+                    }}
+                  />
+                  <div className="relative z-10 min-w-0 space-y-0.5">
+                    <div className="flex items-center gap-2 text-[10px] font-mono">
+                      <span className="text-[#e5a52b] light:text-[#b45309] font-semibold tracking-wider">MOD-03 · HEADHUNTING</span>
+                      <span className="inline-flex items-center gap-1 text-amber-300 light:text-amber-700 font-bold tabular-nums">
+                        <OrundumIcon size="xs" />
+                        <span>{collection.currency.originite}</span>
+                      </span>
+                    </div>
+                    <h3 className="text-[16px] font-extrabold text-white group-hover:text-[#e5a52b] light:text-slate-900 light:group-hover:text-[#b45309] transition-colors m-0">
+                      干员寻访
+                    </h3>
+                    <p className="text-[11px] text-slate-300 light:text-slate-600 m-0 truncate">
+                      99 抽必出 6★ · 同名上限 2 张
+                    </p>
+                  </div>
+                  <span className="relative z-10 text-xs font-mono text-[#e5a52b] light:text-[#b45309] font-bold tracking-wider whitespace-nowrap shrink-0 group-hover:translate-x-0.5 transition-transform">
+                    前往寻访 →
+                  </span>
+                </button>
+              </nav>
+
+              {/* 视觉风格快切栏 */}
+              <div className="relative z-10 pt-2.5 border-t border-[#25313e] light:border-slate-200 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono">
+                <span className="text-slate-400 light:text-slate-500">
+                  界面风格 · {isLight ? '白昼工业 Ceramic' : '暗夜终端 PRTS'}
+                </span>
+                <div className="flex items-center gap-1.5">
                   <button
                     type="button"
                     data-testid="start-theme-dark"
                     aria-pressed={!isLight}
                     onClick={() => handleSelectTheme('dark')}
-                    className={`relative p-2.5 text-left border transition-all cursor-pointer ${
+                    className={`px-2.5 py-1 border text-[11px] font-mono transition-colors whitespace-nowrap cursor-pointer ${
                       !isLight
-                        ? 'bg-[#1a222c] border-[#e5a52b] ring-1 ring-[#e5a52b]/40 text-white'
+                        ? 'bg-[#1a222c] border-[#e5a52b] text-white font-bold'
                         : 'bg-[#f8fafc] border-slate-300 text-slate-700 hover:border-slate-400'
                     }`}
-                    style={{ clipPath: CORNER_CUTS.sm }}
                   >
-                    <div className="flex items-center justify-between gap-1">
-                      <span className="inline-flex items-center gap-1.5 text-xs font-extrabold">
-                        <span className="w-3 h-3 border border-slate-500 bg-[#171a1d] inline-flex items-center justify-center">
-                          <span className="w-1.5 h-1.5 bg-[#e5a52b]" />
-                        </span>
-                        暗夜终端
-                      </span>
-                      {!isLight && <span className="text-[10px] font-mono text-[#e5a52b] font-bold">✓</span>}
-                    </div>
-                    <div className={`mt-1 text-[10px] font-mono ${!isLight ? 'text-slate-300' : 'text-slate-500'}`}>
-                      PRTS 深灰钛金
-                    </div>
+                    暗夜终端
                   </button>
-
                   <button
                     type="button"
                     data-testid="start-theme-light"
                     aria-pressed={isLight}
                     onClick={() => handleSelectTheme('light')}
-                    className={`relative p-2.5 text-left border transition-all cursor-pointer ${
+                    className={`px-2.5 py-1 border text-[11px] font-mono transition-colors whitespace-nowrap cursor-pointer ${
                       isLight
-                        ? 'bg-white border-[#d97706] ring-1 ring-[#d97706]/45 text-slate-900 shadow-sm'
+                        ? 'bg-white border-[#d97706] text-slate-900 font-bold shadow-sm'
                         : 'bg-[#131922] border-[#2d3846] text-slate-300 hover:border-sky-400/70'
                     }`}
-                    style={{ clipPath: CORNER_CUTS.sm }}
                   >
-                    <div className="flex items-center justify-between gap-1">
-                      <span className="inline-flex items-center gap-1.5 text-xs font-extrabold">
-                        <span className="w-3 h-3 border border-slate-400 bg-[#eef2f6] inline-flex items-center justify-center">
-                          <span className="w-1.5 h-1.5 bg-[#0284c7]" />
-                        </span>
-                        白昼工业
-                      </span>
-                      {isLight && <span className="text-[10px] font-mono text-[#d97706] font-bold">✓</span>}
-                    </div>
-                    <div className={`mt-1 text-[10px] font-mono ${isLight ? 'text-slate-600' : 'text-slate-400'}`}>
-                      浅色航天陶瓷
-                    </div>
+                    白昼工业
                   </button>
+                </div>
+              </div>
+            </section>
+
+            {/* 第三层：博士神经档案与存档管理台 */}
+            <Panel
+              variant="dark"
+              cornerCut="md"
+              className="prts-panel-enter prts-enter-delay-2 prts-grad-frame prts-grad-slate bg-[#10161d]/92 light:bg-white/95"
+            >
+              <TacticalCornerBrackets tone="slate" size="sm" />
+              <div className="p-4 flex flex-col gap-3">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div className="space-y-0.5 min-w-0">
+                    <span className="block text-[10px] font-mono text-[#e5a52b] light:text-[#b45309] tracking-wider font-bold">
+                      ARCHIVE-IO · DOCTOR PROFILE
+                    </span>
+                    <span className="block text-xs text-slate-300 light:text-slate-600">
+                      本机博士档案（JSON 导入/导出）
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <Button variant="outline" size="sm" onClick={handleExport} className="min-h-[30px] whitespace-nowrap">
+                      导出
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => fileInputRef.current?.click()}
+                      className="min-h-[30px] whitespace-nowrap"
+                    >
+                      导入
+                    </Button>
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept="application/json,.json"
+                      className="hidden"
+                      onChange={handleImportFile}
+                    />
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between gap-2.5 px-3 py-2 bg-[#141b23]/90 border border-[#2a3644] light:bg-[#f4f7fa] light:border-slate-200">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <PixelAvatar avatarId={activeAvatar.id} size="md" />
+                    <div className="min-w-0 space-y-0.5">
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <span className="text-sm font-black text-white light:text-slate-900 truncate">{activeName}</span>
+                        <span className="text-[10px] font-mono text-sky-300 light:text-sky-700 shrink-0">{activeAvatar.tag}</span>
+                      </div>
+                      <div className="text-[11px] font-mono text-slate-300 light:text-slate-700 truncate">
+                        {activeAvatar.name} · {activeAvatar.code}
+                      </div>
+                    </div>
+                  </div>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    cornerCut
+                    data-testid="open-avatar-picker-btn"
+                    onClick={() => setShowAvatarPicker(true)}
+                    className="min-h-[32px] px-2.5 text-[11px] font-mono whitespace-nowrap shrink-0"
+                  >
+                    更换头像
+                  </Button>
+                </div>
+
+                {!activeIsTest && visibleAccounts.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {visibleAccounts.map((account) => (
+                      <button
+                        key={account.name}
+                        type="button"
+                        onClick={() => handleSwitch(account.name)}
+                        className={`px-2 py-1 min-h-[28px] text-[11px] font-mono tabular-nums border transition-colors flex items-center gap-1.5 cursor-pointer ${
+                          account.name === activeName
+                            ? 'bg-[#29323d] border-[#e5a52b] text-white ring-1 ring-[#e5a52b]/40 light:bg-amber-50 light:border-[#d97706] light:text-slate-900 light:ring-[#d97706]/35'
+                            : 'bg-[#181d22] border-[#313b43] text-slate-300 hover:border-[#4b5a66] light:bg-white light:border-slate-300 light:text-slate-700 light:hover:border-slate-400'
+                        }`}
+                      >
+                        <PixelAvatar avatarId={account.avatarId} size="xs" />
+                        <span>{account.name}</span>
+                        <span className="inline-flex items-center gap-1 text-amber-300 light:text-amber-700">
+                          <OrundumIcon size="xs" />
+                          <span>{account.originite}</span>
+                        </span>
+                        {account.name === activeName && <span className="text-[#e5a52b] light:text-[#d97706]">✓</span>}
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#27303a] light:border-slate-200">
+                  <input
+                    type="text"
+                    value={newName}
+                    maxLength={24}
+                    onChange={(e) => setNewName(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') handleCreate();
+                    }}
+                    placeholder="新建代号（初始 3★×2 + 60000 合成玉）"
+                    className="flex-1 min-w-[160px] bg-[#1a2027] border border-[#3c4750] px-2.5 py-1.5 min-h-[34px] text-xs text-slate-100 font-mono placeholder:text-slate-400 focus:border-[#e5a52b] light:bg-white light:border-slate-300 light:text-slate-900 light:placeholder:text-slate-400 light:focus:border-[#d97706] focus:outline-none"
+                  />
+                  <Button variant="secondary" size="sm" cornerCut onClick={handleCreate} className="min-h-[34px] whitespace-nowrap">
+                    新建档案
+                  </Button>
+                  {notice && (
+                    <span className="w-full text-[11px] font-mono text-emerald-300 light:text-emerald-700 leading-snug">
+                      {notice}
+                    </span>
+                  )}
                 </div>
               </div>
             </Panel>
           </div>
-
-          {/* 中央主舞台：炉石传说标志性纵向多层战术匣箱 */}
-          <section
-            data-testid="hearthstone-center-hub"
-            aria-label="罗德岛战术作战中枢"
-            className="order-1 lg:order-2 holo-panel prts-panel-enter prts-grad-frame prts-grad-cyan relative bg-[#0f161f]/95 light:bg-white/98 backdrop-blur-md overflow-hidden p-4 sm:p-5 flex flex-col gap-3.5 shadow-[0_24px_64px_rgba(0,0,0,0.72)] light:shadow-[0_22px_54px_rgba(15,23,42,0.14)]"
-            style={{ clipPath: CORNER_CUTS.lg }}
-          >
-            <TacticalCornerBrackets tone="cyan" size="lg" />
-
-            {/* 匣箱顶冠徽章条 */}
-            <div className="relative z-10 flex items-center justify-between gap-2 pb-2 border-b border-sky-400/25 light:border-slate-200">
-              <div className="flex items-center gap-2 text-[11px] font-mono tracking-[0.14em] text-sky-300 light:text-sky-700 font-bold">
-                <span className="prts-status-breath inline-block w-2 h-2 bg-[#e5a52b] light:bg-[#d97706]" aria-hidden="true" />
-                <span>OPERATIONS · 作战中枢</span>
-              </div>
-              <span className="text-[11px] font-mono text-slate-300 light:text-slate-600 tabular-nums">
-                72 干员 · {DEMO_CARDS.length} 卡牌
-              </span>
-            </div>
-
-            {/* 顶部头牌 Hero：炉石「对战」主按钮槽位 */}
-            <div
-              className="relative overflow-hidden border border-[#e5a52b]/65 light:border-[#d97706]/80 bg-[#121a24] light:bg-gradient-to-b light:from-amber-50/90 light:to-white p-4 sm:p-5 flex flex-col gap-3.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.12)] light:shadow-[inset_0_1px_0_rgba(255,255,255,0.95)]"
-              style={{ clipPath: CORNER_CUTS.md }}
-            >
-              <ScenicBannerLayer
-                scene="rhodes-exterior"
-                fade="right"
-                opacityClassName="opacity-55"
-                tint="radial-gradient(circle at 75% 42%, rgba(56,189,248,0.2) 0%, rgba(229,165,43,0.12) 48%, transparent 74%)"
-              />
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0 z-0"
-                style={{
-                  background: isLight
-                    ? 'linear-gradient(100deg, rgba(255,255,255,0.92) 0%, rgba(255,251,235,0.82) 55%, rgba(255,255,255,0.52) 100%)'
-                    : 'linear-gradient(100deg, rgba(11,17,24,0.94) 0%, rgba(15,22,31,0.78) 58%, rgba(12,19,27,0.48) 100%)',
-                }}
-              />
-              <img
-                src="./assets/arknights/logos/rhodes_island_dark.png"
-                alt=""
-                aria-hidden="true"
-                referrerPolicy="no-referrer"
-                className="pointer-events-none select-none absolute -right-4 top-1/2 -translate-y-1/2 w-28 h-28 object-contain opacity-[0.16] light:opacity-[0.07] z-0"
-              />
-
-              <div className="relative z-10 flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2 text-[11px] font-mono text-amber-300 light:text-amber-800 font-bold">
-                  <TacticalCornerSlashes tone="amber" />
-                  <span>20 张编队 · 三路攻防</span>
-                </div>
-                <span className="text-[10px] font-mono tracking-widest text-slate-300 light:text-slate-600 uppercase">
-                  MAIN ENGAGE
-                </span>
-              </div>
-
-              <Button
-                variant="primary"
-                size="lg"
-                cornerCut
-                onClick={handleEnterCombat}
-                className="relative z-10 w-full min-h-[54px] text-base font-black tracking-[0.14em] whitespace-nowrap shadow-[0_0_26px_rgba(229,165,43,0.28)] light:shadow-[0_6px_18px_rgba(217,119,6,0.26)]"
-              >
-                开始演习 · 进入作战
-              </Button>
-            </div>
-
-            {/* 中央纵向堆叠三大战备木匣横条（卡组构筑器 / 干员寻访 / 罗德岛干员图鉴） */}
-            <nav aria-label="战备整备模块" className="relative z-10 flex flex-col gap-2.5">
-              {/* 1. 卡组构筑器 */}
-              <button
-                type="button"
-                onClick={onDeckEditor}
-                className="holo-frame prts-module-tile prts-grad-frame prts-grad-cyan prts-grad-interactive group relative min-h-[76px] text-left flex items-center justify-between gap-3 px-4 py-3 bg-[#121a23] hover:bg-[#16212d] light:bg-[#f8fafc] light:hover:bg-white cursor-pointer overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
-                style={{ clipPath: CORNER_CUTS.md }}
-              >
-                <TacticalCornerBrackets tone="cyan" size="sm" />
-                <img
-                  src={tacticalCommandBackdrop}
-                  alt=""
-                  aria-hidden="true"
-                  referrerPolicy="no-referrer"
-                  className="pointer-events-none select-none absolute inset-0 w-full h-full object-cover opacity-[0.26] light:opacity-[0.10] group-hover:opacity-[0.38] light:group-hover:opacity-[0.16] transition-opacity"
-                />
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-0"
-                  style={{
-                    background: isLight
-                      ? 'linear-gradient(96deg, rgba(255,255,255,0.96) 0%, rgba(248,250,252,0.88) 62%, rgba(241,245,249,0.72) 100%)'
-                      : 'linear-gradient(96deg, rgba(13,18,24,0.95) 0%, rgba(16,22,30,0.8) 58%, rgba(13,18,24,0.62) 100%)',
-                  }}
-                />
-                <div className="relative z-10 min-w-0 space-y-0.5">
-                  <div className="flex items-center gap-2 text-[10px] font-mono">
-                    <span className="text-sky-300 light:text-sky-700 font-semibold tracking-wider">MOD-02 · DECK BUILDER</span>
-                    <span className="text-slate-400 light:text-slate-500">·</span>
-                    <span className="text-slate-300 light:text-slate-600 tabular-nums">{customDeckCount} 套自建</span>
-                  </div>
-                  <h3 className="text-[15px] font-extrabold text-white group-hover:text-sky-300 light:text-slate-900 light:group-hover:text-sky-700 transition-colors m-0">
-                    卡组构筑器
-                  </h3>
-                  <p className="text-[11px] text-slate-300 light:text-slate-600 m-0 truncate">
-                    整备 20 张编队，校验费用曲线与职业协同
-                  </p>
-                </div>
-                <span className="relative z-10 text-xs font-mono text-sky-300 light:text-sky-700 font-bold tracking-wider whitespace-nowrap shrink-0 group-hover:translate-x-0.5 transition-transform">
-                  进入整备 →
-                </span>
-              </button>
-
-              {/* 2. 干员寻访 */}
-              <button
-                type="button"
-                onClick={onRecruitment}
-                className="holo-frame prts-module-tile prts-grad-frame prts-grad-amber prts-grad-interactive group relative min-h-[76px] text-left flex items-center justify-between gap-3 px-4 py-3 bg-[#141a22] hover:bg-[#1b222c] light:bg-[#fffdf7] light:hover:bg-white cursor-pointer overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e5a52b]"
-                style={{ clipPath: CORNER_CUTS.md }}
-              >
-                <TacticalCornerBrackets tone="amber" size="sm" />
-                <img
-                  src={headhuntingBannerArt}
-                  alt=""
-                  aria-hidden="true"
-                  referrerPolicy="no-referrer"
-                  className="pointer-events-none select-none absolute inset-0 w-full h-full object-cover opacity-[0.28] light:opacity-[0.11] group-hover:opacity-[0.42] light:group-hover:opacity-[0.18] transition-opacity"
-                />
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-0"
-                  style={{
-                    background: isLight
-                      ? 'linear-gradient(96deg, rgba(255,255,255,0.96) 0%, rgba(255,251,235,0.88) 62%, rgba(254,243,199,0.68) 100%)'
-                      : 'linear-gradient(96deg, rgba(14,17,22,0.95) 0%, rgba(18,22,28,0.78) 58%, rgba(14,17,22,0.58) 100%)',
-                  }}
-                />
-                <div className="relative z-10 min-w-0 space-y-0.5">
-                  <div className="flex items-center gap-2 text-[10px] font-mono">
-                    <span className="text-[#e5a52b] light:text-[#b45309] font-semibold tracking-wider">MOD-03 · HEADHUNTING</span>
-                    <span className="inline-flex items-center gap-1 text-amber-300 light:text-amber-700 font-bold tabular-nums">
-                      <OrundumIcon size="xs" />
-                      <span>{collection.currency.originite}</span>
-                    </span>
-                  </div>
-                  <h3 className="text-[15px] font-extrabold text-white group-hover:text-[#e5a52b] light:text-slate-900 light:group-hover:text-[#b45309] transition-colors m-0">
-                    干员寻访
-                  </h3>
-                  <p className="text-[11px] text-slate-300 light:text-slate-600 m-0 truncate">
-                    消耗合成玉执行单抽或十连寻访 · 6★ 递增保底
-                  </p>
-                </div>
-                <span className="relative z-10 text-xs font-mono text-[#e5a52b] light:text-[#b45309] font-bold tracking-wider whitespace-nowrap shrink-0 group-hover:translate-x-0.5 transition-transform">
-                  前往寻访 →
-                </span>
-              </button>
-
-              {/* 3. 罗德岛干员图鉴 */}
-              {onLibrary && (
-                <button
-                  type="button"
-                  onClick={onLibrary}
-                  className="holo-frame prts-module-tile prts-grad-frame prts-grad-slate prts-grad-interactive group relative min-h-[76px] text-left flex items-center justify-between gap-3 px-4 py-3 bg-[#11171e] hover:bg-[#17202a] light:bg-[#f8fafc] light:hover:bg-white cursor-pointer overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-300"
-                  style={{ clipPath: CORNER_CUTS.md }}
-                >
-                  <TacticalCornerBrackets tone="slate" size="sm" />
-                  <ScenicBannerLayer
-                    scene="terra-landscape"
-                    fade="right"
-                    opacityClassName="opacity-28 group-hover:opacity-42 transition-opacity"
-                    tint="radial-gradient(circle at 80% 35%, rgba(148,163,184,0.12) 0%, transparent 64%)"
-                  />
-                  <div className="relative z-10 min-w-0 space-y-0.5">
-                    <div className="flex items-center gap-2 text-[10px] font-mono">
-                      <span className="text-slate-300 light:text-slate-600 font-semibold tracking-wider">MOD-04 · ARCHIVE</span>
-                      <span className="text-slate-400 light:text-slate-500">·</span>
-                      <span className="text-slate-300 light:text-slate-600 tabular-nums">{DEMO_CARDS.length} 张档案</span>
-                    </div>
-                    <h3 className="text-[15px] font-extrabold text-white group-hover:text-slate-100 light:text-slate-900 transition-colors m-0">
-                      罗德岛干员图鉴
-                    </h3>
-                    <p className="text-[11px] text-slate-300 light:text-slate-600 m-0 truncate">
-                      检索全池干员技能与词条 · 全卡池只读
-                    </p>
-                  </div>
-                  <span className="relative z-10 text-xs font-mono text-slate-200 light:text-slate-700 font-bold tracking-wider whitespace-nowrap shrink-0 group-hover:translate-x-0.5 transition-transform">
-                    查阅 →
-                  </span>
-                </button>
-              )}
-            </nav>
-
-            {/* 炉石匣箱底沿功能槽 */}
-            <div className="relative z-10 pt-2.5 border-t border-[#25313e] light:border-slate-200 flex items-center justify-between gap-2 text-[11px] font-mono">
-              <span className="text-slate-400 light:text-slate-500 truncate">
-                {isLight ? '白昼工业 · Ceramic UI' : '暗夜终端 · PRTS UI'}
-              </span>
-              <div className="flex items-center gap-1.5 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => handleSelectTheme(isLight ? 'dark' : 'light')}
-                  className="px-2 py-1 border border-[#344251] bg-[#141c24] text-slate-200 hover:border-[#e5a52b] light:border-slate-300 light:bg-slate-100 light:text-slate-800 light:hover:border-[#d97706] transition-colors whitespace-nowrap cursor-pointer"
-                >
-                  {isLight ? '切回暗夜终端' : '切换白昼工业'}
-                </button>
-              </div>
-            </div>
-          </section>
-
-          {/* 右翼：博士神经档案与存档备份控制台 */}
-          <Panel
-            variant="dark"
-            cornerCut="md"
-            className="order-3 prts-panel-enter prts-enter-delay-2 prts-grad-frame prts-grad-slate bg-[#10161d]/92 light:bg-white/95"
-          >
-            <TacticalCornerBrackets tone="slate" size="sm" />
-            <div className="p-4 sm:p-5 h-full flex flex-col justify-between gap-3">
-              <div className="flex flex-wrap items-start justify-between gap-2">
-                <div className="space-y-0.5 min-w-0">
-                  <span className="block text-[10px] font-mono text-[#e5a52b] light:text-[#b45309] tracking-wider font-bold">
-                    ARCHIVE-IO · DOCTOR PROFILE
-                  </span>
-                  <span className="block text-xs text-slate-300 light:text-slate-600">
-                    博士神经档案 · 本机保存（支持 JSON 备份）
-                  </span>
-                </div>
-                <div className="flex items-center gap-1.5 shrink-0">
-                  <Button variant="outline" size="sm" onClick={handleExport} className="min-h-[30px] whitespace-nowrap">
-                    导出存档
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => fileInputRef.current?.click()}
-                    className="min-h-[30px] whitespace-nowrap"
-                  >
-                    导入存档
-                  </Button>
-                  <input
-                    ref={fileInputRef}
-                    type="file"
-                    accept="application/json,.json"
-                    className="hidden"
-                    onChange={handleImportFile}
-                  />
-                </div>
-              </div>
-
-              <div className="flex items-center justify-between gap-2.5 px-2.5 py-2.5 bg-[#141b23]/90 border border-[#2a3644] light:bg-[#f4f7fa] light:border-slate-200">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <PixelAvatar avatarId={activeAvatar.id} size="lg" />
-                  <div className="min-w-0 space-y-0.5">
-                    <div className="flex items-center gap-1.5 min-w-0">
-                      <span className="text-sm font-black text-white light:text-slate-900 truncate">{activeName}</span>
-                      <span className="text-[10px] font-mono text-sky-300 light:text-sky-700 shrink-0">{activeAvatar.tag}</span>
-                    </div>
-                    <div className="text-[11px] font-mono text-slate-300 light:text-slate-700 truncate">
-                      {activeAvatar.name}
-                    </div>
-                    <div className="text-[10px] font-mono text-slate-500 light:text-slate-500 truncate">
-                      {activeAvatar.code}
-                    </div>
-                  </div>
-                </div>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  cornerCut
-                  data-testid="open-avatar-picker-btn"
-                  onClick={() => setShowAvatarPicker(true)}
-                  className="min-h-[32px] px-2.5 text-[11px] font-mono whitespace-nowrap shrink-0"
-                >
-                  更换头像
-                </Button>
-              </div>
-
-              {!activeIsTest && visibleAccounts.length > 0 && (
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {visibleAccounts.map((account) => (
-                    <button
-                      key={account.name}
-                      type="button"
-                      onClick={() => handleSwitch(account.name)}
-                      className={`px-2 py-1 min-h-[28px] text-[11px] font-mono tabular-nums border transition-colors flex items-center gap-1.5 cursor-pointer ${
-                        account.name === activeName
-                          ? 'bg-[#29323d] border-[#e5a52b] text-white ring-1 ring-[#e5a52b]/40 light:bg-amber-50 light:border-[#d97706] light:text-slate-900 light:ring-[#d97706]/35'
-                          : 'bg-[#181d22] border-[#313b43] text-slate-300 hover:border-[#4b5a66] light:bg-white light:border-slate-300 light:text-slate-700 light:hover:border-slate-400'
-                      }`}
-                    >
-                      <PixelAvatar avatarId={account.avatarId} size="xs" />
-                      <span>{account.name}</span>
-                      <span className="inline-flex items-center gap-1 text-amber-300 light:text-amber-700">
-                        <OrundumIcon size="xs" />
-                        <span>{account.originite}</span>
-                      </span>
-                      {account.name === activeName && <span className="text-[#e5a52b] light:text-[#d97706]">✓</span>}
-                    </button>
-                  ))}
-                </div>
-              )}
-
-              <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#27303a] light:border-slate-200">
-                <input
-                  type="text"
-                  value={newName}
-                  maxLength={24}
-                  onChange={(e) => setNewName(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') handleCreate();
-                  }}
-                  placeholder="新建博士代号（初始：3★×2 + 60000 合成玉 · 100 抽）"
-                  className="flex-1 min-w-[160px] bg-[#1a2027] border border-[#3c4750] px-2.5 py-1.5 min-h-[34px] text-xs text-slate-100 font-mono placeholder:text-slate-400 focus:border-[#e5a52b] light:bg-white light:border-slate-300 light:text-slate-900 light:placeholder:text-slate-400 light:focus:border-[#d97706] focus:outline-none"
-                />
-                <Button variant="secondary" size="sm" cornerCut onClick={handleCreate} className="min-h-[34px] whitespace-nowrap">
-                  新建档案
-                </Button>
-                {notice && (
-                  <span className="w-full text-[11px] font-mono text-emerald-300 light:text-emerald-700 leading-snug">
-                    {notice}
-                  </span>
-                )}
-              </div>
-            </div>
-          </Panel>
         </div>
       </main>
 
-      {/* 底部版本与终端标识栏 */}
+      {/* 底部版本标识栏 */}
       <footer className="relative z-20 w-full bg-[#0d1217]/92 light:bg-white/90">
         <div className="prts-grad-divider w-full" aria-hidden="true" />
-        <div className="w-full max-w-[1260px] mx-auto px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-slate-400 light:text-slate-600">
-          <span>PRTS 战术演习终端 v1.1 · 支持多博士档案管理与 JSON 备份</span>
-          <span>RHODES ISLAND TACTICAL EXERCISE TERMINAL</span>
+        <div className="w-full max-w-[1320px] mx-auto px-4 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-slate-400 light:text-slate-600">
+          <span>舟塔自走牌 v1.1</span>
+          <span>20 张编制 · 三路攻防</span>
         </div>
       </footer>
 
@@ -766,6 +863,81 @@ export function StartView({
         }}
         onClose={() => setShowAvatarPicker(false)}
       />
+
+      {/* 舰桥看板干员选择浮窗 */}
+      {showSecretaryPicker && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="选择舰桥看板干员"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm"
+          onClick={() => setShowSecretaryPicker(false)}
+        >
+          <div
+            className="w-full max-w-[740px] max-h-[82vh] flex flex-col border border-sky-400/50 bg-[#0e151d] light:border-slate-300 light:bg-white shadow-2xl overflow-hidden"
+            style={{ clipPath: CORNER_CUTS.lg }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-4 py-3 border-b border-[#25313e] light:border-slate-200 flex items-center justify-between gap-3">
+              <div>
+                <div className="text-[10px] font-mono text-sky-300 light:text-sky-700 tracking-wider font-bold">
+                  BRIDGE ASSISTANT · 72 OPERATORS
+                </div>
+                <h3 className="text-base font-black text-white light:text-slate-900 m-0">
+                  选择舰桥看板干员
+                </h3>
+              </div>
+              <Button variant="ghost" size="sm" onClick={() => setShowSecretaryPicker(false)}>
+                关闭
+              </Button>
+            </div>
+
+            <div className="px-4 py-2.5 border-b border-[#1d2732] light:border-slate-200 bg-[#121a23] light:bg-slate-50">
+              <input
+                type="text"
+                value={secretarySearch}
+                onChange={(e) => setSecretarySearch(e.target.value)}
+                placeholder="输入干员中文或英文代号检索..."
+                className="w-full bg-[#0c1118] border border-[#2f3b49] px-3 py-1.5 text-xs text-slate-100 font-mono placeholder:text-slate-400 focus:border-[#e5a52b] light:bg-white light:border-slate-300 light:text-slate-900 focus:outline-none"
+              />
+            </div>
+
+            <div className="p-4 overflow-y-auto grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2.5">
+              {filteredOperators.map(({ card, presentation }) => {
+                const isSelected = currentSecretary?.card.card_id === card.card_id;
+                return (
+                  <button
+                    key={card.card_id}
+                    type="button"
+                    onClick={() => handlePickSecretary(card.card_id, card.card_name_zh)}
+                    className={`p-2 border text-left transition-colors flex flex-col items-center gap-1.5 cursor-pointer ${
+                      isSelected
+                        ? 'bg-[#1f2936] border-[#e5a52b] ring-1 ring-[#e5a52b]/50 light:bg-amber-50 light:border-[#d97706]'
+                        : 'bg-[#131b24] border-[#293441] hover:border-sky-400/60 light:bg-slate-50 light:border-slate-200 light:hover:border-sky-500'
+                    }`}
+                    style={{ clipPath: CORNER_CUTS.sm }}
+                  >
+                    <img
+                      src={resolveAssetUrl(presentation.assets.avatar)}
+                      alt={card.card_name_zh}
+                      referrerPolicy="no-referrer"
+                      className="w-12 h-12 object-cover border border-white/15 light:border-slate-300"
+                    />
+                    <div className="w-full text-center">
+                      <div className="text-xs font-bold text-white light:text-slate-900 truncate">
+                        {card.card_name_zh}
+                      </div>
+                      <div className="text-[10px] font-mono text-amber-300 light:text-amber-700">
+                        {'★'.repeat(card.rarity)}
+                      </div>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

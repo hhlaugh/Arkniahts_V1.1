@@ -235,7 +235,7 @@ export function DeckEditorView({ onBack, initialDeckId, onOpenRules }: DeckEdito
     setDeckMode(next);
     setDeckModeState(next);
     setOwned(getActiveCollection().owned);
-    showNotice(next === 'collection' ? '已切换到收录模式：只能使用已持有卡牌，同名张数受持有量限制' : '已切换到自由构筑：全量 108 张卡牌（72 干员 · 24 战术 · 6 设施 · 6 支援）可用');
+    showNotice(next === 'collection' ? '收录模式：仅可用已持有卡牌，受持有量限制' : '自由构筑：全量 108 张卡牌可用');
   };
 
   const validation = useMemo(
@@ -974,8 +974,8 @@ export function DeckEditorView({ onBack, initialDeckId, onOpenRules }: DeckEdito
               <div className="col-span-full py-16 text-center space-y-3">
                 <div className="text-xs font-mono text-slate-400 light:text-slate-600">
                   {deckMode === 'collection' && !hasActiveFilters
-                    ? '当前账号已收录干员暂为空或未匹配条件，可切换到自由构筑查看全量卡池'
-                    : '没有符合当前条件的干员'}
+                    ? '暂无已收录匹配卡牌，可切换自由构筑查看全卡池'
+                    : '没有符合当前条件的卡牌'}
                 </div>
                 <div className="flex flex-wrap items-center justify-center gap-2">
                   {hasActiveFilters && (
@@ -1086,7 +1086,7 @@ export function DeckEditorView({ onBack, initialDeckId, onOpenRules }: DeckEdito
               <div className="flex-1 text-xs text-slate-300 light:text-slate-700 leading-relaxed min-w-0">
                 <div className="text-slate-200 light:text-slate-800">
                   <strong className="text-amber-300 light:text-amber-700 mr-1.5">特性/效果:</strong>
-                  <span>{activeInspect.rules_text_zh || '无特殊常驻被动效果'}</span>
+                  <span>{activeInspect.rules_text_zh || '无常驻被动'}</span>
                 </div>
                 {activeInspect.synergy_tags && (
                   <div className="mt-1 text-[10px] font-mono text-slate-400 light:text-slate-500">
@@ -1432,7 +1432,7 @@ export function DeckEditorView({ onBack, initialDeckId, onOpenRules }: DeckEdito
       >
         <div className="space-y-3 max-h-[65vh] overflow-y-auto pr-1">
           <p className="text-xs text-slate-300 light:text-slate-600 m-0">
-            复制预设仅生成独立自定义副本供编辑，不会覆盖你已保存的卡组或修改干员收藏数量。
+            复制预设将生成独立副本，不影响已保存卡组与干员收藏。
           </p>
           {PRESET_DECKS.map((preset) => (
             <div key={preset.deck_id} className="p-3 bg-[#12171e] border border-[#2b3645] light:bg-slate-50 light:border-slate-200 space-y-2">

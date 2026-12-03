@@ -359,5 +359,53 @@ describe('Phase 4: 卡牌视觉系统、只读图鉴与卡组编辑深化', () =
     expect(r6Html).not.toContain('gacha-leak-rays-6');
     expect(r6Html).toContain('gacha-leak-rim-6');
   });
+
+  it('TacticalPackStage: 展示同款罗德岛卡包、强制右拉撕开指引，并在撕开时依最高稀有度绽放光芒', async () => {
+    const { TacticalPackStage } = await import('../gacha/TacticalPackStage');
+    const { StartView } = await import('../../views/StartView');
+
+    const sealedHtml = renderToString(
+      <TacticalPackStage packCount={10} maxRarity={6} phase="sealed" onTearPack={() => {}} />,
+    ).replace(/<!-- -->/g, '');
+    expect(sealedHtml).toContain('rhodes_tactical_pack_1796340031161');
+    expect(sealedHtml).toContain('data-pack-phase="sealed"');
+    expect(sealedHtml).not.toContain('data-testid="tear-pack-button"');
+    expect(sealedHtml).toContain('data-testid="gacha-pack-tear-rail"');
+    expect(sealedHtml).toContain('data-testid="gacha-pack-drag-ghost"');
+    expect(sealedHtml).not.toContain('data-testid="gacha-pack-drag-guide"');
+    expect(sealedHtml).not.toContain('data-testid="gacha-pack-gesture-hint"');
+    expect(sealedHtml).toContain('role="slider"');
+    expect(sealedHtml).toContain('aria-valuenow="0"');
+    expect(sealedHtml).not.toContain('data-testid="gacha-pack-rarity-glow"');
+    expect(sealedHtml).not.toContain('data-testid="gacha-pack-rarity-signal"');
+
+    const burst4Html = renderToString(
+      <TacticalPackStage packCount={10} maxRarity={4} phase="bursting" onTearPack={() => {}} />,
+    ).replace(/<!-- -->/g, '');
+    expect(burst4Html).toContain('gacha-pack-seam-4');
+    expect(burst4Html).toContain('gacha-pack-cone-4');
+    expect(burst4Html).toContain('gacha-pack-aura-4');
+    expect(burst4Html).toContain('★★★★');
+
+    const burst6Html = renderToString(
+      <TacticalPackStage packCount={10} maxRarity={6} phase="bursting" onTearPack={() => {}} />,
+    ).replace(/<!-- -->/g, '');
+    expect(burst6Html).toContain('gacha-pack-seam-6');
+    expect(burst6Html).toContain('gacha-pack-cone-6');
+    expect(burst6Html).toContain('gacha-pack-aura-6');
+    expect(burst6Html).toContain('★★★★★★');
+
+    const startHtml = renderToString(
+      <StartView
+        onDeckEditor={() => {}}
+        onRecruitment={() => {}}
+        onLibrary={() => {}}
+      />,
+    ).replace(/<!-- -->/g, '');
+    expect(startHtml).toContain('data-testid="arknights-secretary-showcase"');
+    expect(startHtml).toContain('data-testid="arknights-command-deck"');
+    expect(startHtml).toContain('portrait.webp');
+    expect(startHtml).toContain('更换看板干员');
+  });
 });
 

@@ -356,11 +356,11 @@ export function TacticalDetailPanel({
                 >
                   {canDeploy ? (
                     <span>
-                      💡 点击或拖放至棋盘<strong>高亮阵位</strong>以部署该干员（当前费用 {effectiveHandCost} CP
-                      {effectiveHandCost < selectedDefinition.cost ? `，原价 ${selectedDefinition.cost} CP` : ''}）。
+                      💡 点击/拖放至<strong>高亮阵位</strong>部署（{effectiveHandCost} CP
+                      {effectiveHandCost < selectedDefinition.cost ? `，原 ${selectedDefinition.cost} CP` : ''}）。
                     </span>
                   ) : (
-                    <span>⚠️ {handInvalidReason ?? '当前回合不可部署此干员。'}</span>
+                    <span>⚠️ {handInvalidReason ?? '当前不可部署。'}</span>
                   )}
                 </div>
               )}
@@ -423,13 +423,13 @@ export function TacticalDetailPanel({
 
               {isHandCard && hasCellTargets && (
                 <div className="text-[11px] text-amber-300 bg-amber-950/40 p-2 border border-amber-500/30 light:text-amber-900 light:bg-amber-50 light:border-amber-300">
-                  🏗️ 请在棋盘上点击黄色脉冲空位部署此场地设施。
+                  🏗️ 点击高亮空位部署设施。
                 </div>
               )}
 
               {isHandCard && hasUnitTargets && (
                 <div className="text-[11px] text-amber-300 bg-amber-950/40 p-2 border border-amber-500/30 light:text-amber-900 light:bg-amber-50 light:border-amber-300">
-                  🎯 请在棋盘上点击青色脉冲高亮单位以发动（若需两步，请按顶部提示依次选择）。
+                  🎯 点击脉冲高亮单位以发动。
                 </div>
               )}
 
@@ -510,10 +510,10 @@ export function TacticalDetailPanel({
           </div>
           <div className="relative z-10 space-y-1">
             <h3 className="font-bold text-sm text-slate-200 light:text-slate-900 uppercase tracking-wider m-0">
-              战术监视器在线
+              战术监视器
             </h3>
             <p className="text-xs text-slate-400 light:text-slate-600 leading-relaxed max-w-[220px]">
-              点击棋盘上的任意干员、设施、召唤物或己方手牌，查看完整数值、装备状态与可下发指令。
+              点击场上单位或手牌，查看属性与可用指令。
             </p>
           </div>
 

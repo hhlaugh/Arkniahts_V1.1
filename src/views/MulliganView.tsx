@@ -97,7 +97,7 @@ export function MulliganView({
             起手调度已锁定 · {isHotseat ? PLAYER_LABEL[playerId] : <span className="text-sky-300 light:text-sky-700">己方编队</span>}
           </h2>
           <p className="text-xs text-slate-400 light:text-slate-600 font-mono">
-            编制：{deckName} · 正在等待对手完成调度同步…
+            {deckName} · 等待对手调度…
           </p>
           {onLeave && (
             <div className="pt-2">
@@ -153,9 +153,8 @@ export function MulliganView({
         {/* Instructions banner */}
         <div className="px-3 sm:px-5 py-2 bg-[#1a2026] border-b border-[#2e3740] text-[11px] sm:text-xs text-slate-300 light:bg-sky-50/70 light:border-slate-200 light:text-slate-700 flex flex-wrap items-center justify-between gap-2">
           <span>
-            点击勾选想要换掉的卡牌（可全不选）。{isMobile ? '手指长按卡牌可查看详情与词条说明。' : '鼠标悬停卡牌片刻可预览详情与词条说明。'}
+            勾选需替换手牌（可全不选），{isMobile ? '长按' : '悬停'}看详情。
           </span>
-          <span className="text-slate-400 light:text-slate-500 text-[10px] font-mono hidden sm:inline">STEP: 01_DEPLOY_PREP</span>
         </div>
 
         {/* Hand Cards Selection Grid */}
@@ -218,7 +217,7 @@ export function MulliganView({
         {/* Bottom Actions */}
         <div className="px-3 sm:px-5 py-2.5 sm:py-3.5 bg-[#121518] border-t border-[#313b43] light:bg-slate-50 light:border-slate-200 flex flex-wrap items-center justify-between gap-2.5">
           <div className="text-[11px] text-slate-400 light:text-slate-600 font-mono">
-            {selected.size === 0 ? '保持当前起手手牌不作替换' : `替换选中的 ${selected.size} 张卡牌`}
+            {selected.size === 0 ? '保留当前手牌' : `替换 ${selected.size} 张`}
           </div>
           <div className="flex items-center gap-2 ml-auto">
             {onLeave && (

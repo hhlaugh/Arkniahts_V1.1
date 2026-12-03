@@ -148,10 +148,7 @@ export function AuthView({ onAuthenticated, onOpenSettings }: AuthViewProps) {
           />
           <div>
             <div className="text-xs font-black tracking-widest text-slate-100 light:text-slate-900 uppercase">
-              PRTS · 罗德岛战术演习身份终端
-            </div>
-            <div className="text-[10px] font-mono text-slate-400 light:text-slate-500">
-              RHODES ISLAND TACTICAL EXERCISE TERMINAL
+              PRTS · 博士档案登录
             </div>
           </div>
         </div>
@@ -316,8 +313,8 @@ export function AuthView({ onAuthenticated, onOpenSettings }: AuthViewProps) {
                   className="block text-[11px] font-mono font-bold text-slate-200 light:text-slate-800"
                 >
                   {mode === 'login' && selectedAccount && !selectedAccount.hasPassword
-                    ? '设置或输入密码（首次登录本地账户可选填）'
-                    : '接入密码'}
+                    ? '密码（无密档案可直接登录）'
+                    : '密码'}
                 </label>
                 <button
                   type="button"
@@ -335,10 +332,10 @@ export function AuthView({ onAuthenticated, onOpenSettings }: AuthViewProps) {
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder={
                   mode === 'register'
-                    ? '设置至少 4 位登录密码'
+                    ? '至少 4 位密码'
                     : selectedAccount && !selectedAccount.hasPassword
-                      ? '留空可直接登入，或输入 4 位以上绑定密码'
-                      : '请输入登录密码'
+                      ? '留空直登，或输入密码绑定'
+                      : '请输入密码'
                 }
                 className="w-full bg-[#101419] border border-[#3a4552] px-3 py-2.5 text-sm text-white font-mono focus:border-[#e5a52b] light:bg-white light:border-slate-300 light:text-slate-900 light:focus:border-amber-600 focus:outline-none"
               />
@@ -350,7 +347,7 @@ export function AuthView({ onAuthenticated, onOpenSettings }: AuthViewProps) {
                   htmlFor="auth-confirm-password"
                   className="block text-[11px] font-mono font-bold text-slate-200 light:text-slate-800"
                 >
-                  确认登录密码
+                  确认密码
                 </label>
                 <input
                   id="auth-confirm-password"
@@ -358,11 +355,11 @@ export function AuthView({ onAuthenticated, onOpenSettings }: AuthViewProps) {
                   autoComplete="new-password"
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
-                  placeholder="再次输入登录密码"
+                  placeholder="再次输入密码"
                   className="w-full bg-[#101419] border border-[#3a4552] px-3 py-2.5 text-sm text-white font-mono focus:border-[#e5a52b] light:bg-white light:border-slate-300 light:text-slate-900 light:focus:border-amber-600 focus:outline-none"
                 />
                 <p className="text-[11px] text-slate-400 light:text-slate-600 m-0">
-                  注册成功后自动获赠初始编队（3★干员全量×2 + 60000 合成玉，含 100 抽启动资源）。
+                  初始赠送：3★干员全量×2 + 60000 合成玉（100 抽）。
                 </p>
               </div>
             )}
@@ -390,7 +387,7 @@ export function AuthView({ onAuthenticated, onOpenSettings }: AuthViewProps) {
                 cornerCut
                 className="w-full min-h-[44px] font-black tracking-widest"
               >
-                {mode === 'login' ? '接入罗德岛战术演习终端' : '建档并接入演习终端'}
+                {mode === 'login' ? '登录进入' : '注册并进入'}
               </Button>
 
               <Button
@@ -409,7 +406,7 @@ export function AuthView({ onAuthenticated, onOpenSettings }: AuthViewProps) {
             {mode === 'login' && accounts.length > 0 && (
               <div className="pt-3 border-t border-[#2b343e] light:border-slate-200 space-y-2">
                 <div className="text-[10px] font-mono text-slate-400 light:text-slate-600">
-                  本机已存档博士档案（免密档案点击即可接入）
+                  本机档案（免密点击直登）
                 </div>
                 <div className="flex flex-wrap gap-1.5">
                   {accounts.map((acc) => (
@@ -452,8 +449,8 @@ export function AuthView({ onAuthenticated, onOpenSettings }: AuthViewProps) {
 
       {/* 底部说明 */}
       <footer className="relative z-10 w-full max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-2 text-[10px] font-mono text-slate-500 light:text-slate-600">
-        <span>本地凭证加密保存 · 多博士独立藏品与自定义卡组</span>
-        <span>RHODES ISLAND TACTICAL CARD TERMINAL</span>
+        <span>本地独立藏品与自建卡组存档</span>
+        <span>舟塔自走牌</span>
       </footer>
     </div>
   );

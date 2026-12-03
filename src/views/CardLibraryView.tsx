@@ -262,7 +262,7 @@ export function CardLibraryView({ onBack, onOpenDeckEditor, onOpenRules }: CardL
             被动特性 / 战术效果
           </span>
           <p className="text-slate-300 light:text-slate-700 leading-relaxed bg-[#11151c] p-2.5 border border-[#273240] light:bg-slate-50 light:border-slate-200 m-0">
-            {inspectCard.rules_text_zh || '基础通用单位，无特殊常驻被动效果。'}
+            {inspectCard.rules_text_zh || '无常驻被动'}
           </p>
         </div>
 
@@ -310,7 +310,7 @@ export function CardLibraryView({ onBack, onOpenDeckEditor, onOpenRules }: CardL
               罗德岛战术卡牌图鉴
             </h1>
             <span className="text-[11px] font-mono text-slate-400 light:text-slate-600 hidden sm:inline tabular-nums">
-              · {DEMO_CARDS.length} 张卡牌（72 干员 · 24 战术 · 6 设施 · 6 支援）· 账户 {accountName} 已收录 {ownedSpeciesCount}/{DEMO_CARDS.length}
+              · {DEMO_CARDS.length} 张 · {accountName} 已收录 {ownedSpeciesCount}/{DEMO_CARDS.length}
             </span>
           </div>
         </div>

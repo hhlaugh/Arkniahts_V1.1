@@ -330,7 +330,7 @@ export function DeckSelectView({
             {deckMode === 'collection' && (
               <div className="px-3 py-2 bg-sky-950/50 border border-sky-500/40 text-sky-200 light:bg-sky-50 light:border-sky-300 light:text-sky-800 text-xs flex flex-wrap items-center justify-between gap-2">
                 <span>
-                  ℹ️ 收录模式：仅显示由已持有干员组成的卡组（含低星 starter 预设）；未持有的官方预设已隐藏。切换到自由构筑可使用全部 8 套官方预设。
+                  收录模式：仅可用已持有干员卡组；切换自由构筑可用全部 8 套预设。
                 </span>
                 <Button variant="outline" size="sm" onClick={() => setShowPresetGuideModal(true)} className="text-[11px] px-2 py-0.5">
                   📖 预览 8 套官方预设
@@ -340,7 +340,7 @@ export function DeckSelectView({
             {incompleteCustomDecks.length > 0 && (
               <div className="px-3 py-2 bg-amber-950/50 border border-amber-500/40 text-amber-200 light:bg-amber-50 light:border-amber-300 light:text-amber-800 text-xs flex flex-wrap items-center justify-between gap-2">
                 <span>
-                  ℹ️ 有 {incompleteCustomDecks.length} 套自定义卡组当前未满 20 张（已自动清理移除旧测试卡牌），请在卡组构筑器中补全后再用于出击。
+                  {incompleteCustomDecks.length} 套自定义卡组未满 20 张，请在构筑器中补全。
                 </span>
                 {onOpenDeckEditor && (
                   <Button variant="outline" size="sm" onClick={onOpenDeckEditor} className="text-[11px] px-2 py-0.5">
@@ -443,7 +443,7 @@ export function DeckSelectView({
 
           {boardProfile.mode !== 'classic' && (
             <div className="px-2.5 py-1.5 bg-amber-950/55 border border-amber-500/45 text-[11px] text-amber-200 light:bg-amber-50 light:border-amber-300 light:text-amber-800">
-              ⚠️ 自定义模式尚未单独平衡：1~5 路沿用固定卡牌效果，不会按棋盘尺寸自动增强卡牌；官方预设首选平衡环境为经典 3 路。
+              ⚠️ 自定义模式尚未单独平衡：卡牌数值按经典 3 路设计，不会随路数缩放。
             </div>
           )}
 
@@ -543,7 +543,7 @@ export function DeckSelectView({
       >
         <div className="space-y-3 max-h-[65vh] overflow-y-auto tactical-scrollbar pr-1">
           <div className="px-3 py-2 bg-sky-950/40 border border-sky-500/35 text-xs text-sky-200 light:bg-sky-50 light:border-sky-300 light:text-sky-800">
-            官方预设仅供参考与自由构筑体验，不会改变你的实际干员收藏数量。
+            官方预设仅供参考，不会改变你的实际干员收藏数量。
           </div>
           {PRESET_DECKS.map((preset) => (
             <div key={preset.deck_id} className="p-3 bg-[#12171e] border border-[#2b3645] light:bg-white light:border-slate-200 space-y-2">

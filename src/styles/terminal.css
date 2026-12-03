@@ -793,62 +793,108 @@ b { color: #fff; }
   animation: gachaRevealedGlowLegend 1.9s ease-in-out infinite;
 }
 
-/* ---------- 6★ 炉石传说级翻开特效（翻动金光拖影 + 撞击震动 + 强金光柱 + 放射粒子） ---------- */
+/* ---------- 5★/6★ 高稀有度 3D 翻卡轨迹特效（3D 扬起弧线翻牌 + 沿轨迹光晕拖影 + 残影 + 飞散粒子） ---------- */
+@keyframes gachaFlipArc5 {
+  0% {
+    transform: rotateY(0deg) rotateZ(0deg) translate3d(0, 0, 0) scale(1);
+  }
+  20% {
+    transform: rotateY(34deg) rotateZ(-3.2deg) translate3d(-4px, -8px, 28px) scale(1.1);
+  }
+  48% {
+    transform: rotateY(96deg) rotateZ(-1.2deg) translate3d(0, -14px, 42px) scale(1.15);
+  }
+  76% {
+    transform: rotateY(164deg) rotateZ(1.4deg) translate3d(3px, -5px, 18px) scale(1.08);
+  }
+  90% {
+    transform: rotateY(182deg) rotateZ(0deg) translate3d(0, 1px, 0) scale(0.985);
+  }
+  100% {
+    transform: rotateY(180deg) rotateZ(0deg) translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes gachaFlipArc6 {
+  0% {
+    transform: rotateY(0deg) rotateZ(0deg) translate3d(0, 0, 0) scale(1);
+  }
+  18% {
+    transform: rotateY(28deg) rotateZ(-4.2deg) translate3d(-6px, -11px, 36px) scale(1.12);
+  }
+  46% {
+    transform: rotateY(94deg) rotateZ(-1.8deg) translate3d(0, -18px, 56px) scale(1.22);
+  }
+  74% {
+    transform: rotateY(162deg) rotateZ(1.8deg) translate3d(5px, -7px, 24px) scale(1.12);
+  }
+  88% {
+    transform: rotateY(183deg) rotateZ(0deg) translate3d(0, 2px, 0) scale(0.97);
+  }
+  100% {
+    transform: rotateY(180deg) rotateZ(0deg) translate3d(0, 0, 0) scale(1);
+  }
+}
+
 @keyframes gachaLegendSlam {
-  0% { transform: scale(0.92); }
-  28% { transform: scale(1.16) translate3d(0, -4px, 0); }
-  46% { transform: scale(0.97) translate3d(-3px, 2px, 0); }
-  62% { transform: scale(1.04) translate3d(3px, -2px, 0); }
-  78% { transform: scale(0.99) translate3d(-2px, 1px, 0); }
+  0% { transform: scale(0.96); }
+  76% { transform: scale(1.03); }
+  88% { transform: scale(0.98) translate3d(-2px, 2px, 0); }
+  94% { transform: scale(1.015) translate3d(2px, -1px, 0); }
   100% { transform: scale(1) translate3d(0, 0, 0); }
 }
+
 @keyframes gachaLegendTrailRibbon {
   0% {
     opacity: 0;
-    transform: translateX(-55%) scaleX(0.35) skewX(-22deg);
+    transform: translate3d(-58%, 6px, 10px) rotateY(18deg) scaleX(0.32) skewX(-24deg);
   }
-  28% {
+  32% {
     opacity: 0.98;
-    transform: translateX(-6%) scaleX(1.18) skewX(-16deg);
+    transform: translate3d(-8%, -10px, 34px) rotateY(72deg) scaleX(1.24) skewX(-16deg);
   }
-  68% {
-    opacity: 0.72;
-    transform: translateX(30%) scaleX(1.32) skewX(-12deg);
+  70% {
+    opacity: 0.78;
+    transform: translate3d(34%, -6px, 22px) rotateY(128deg) scaleX(1.36) skewX(-10deg);
   }
   100% {
     opacity: 0;
-    transform: translateX(72%) scaleX(0.55) skewX(-8deg);
+    transform: translate3d(76%, 4px, 0) rotateY(174deg) scaleX(0.5) skewX(-6deg);
   }
 }
+
 @keyframes gachaLegendTrailAfterimage {
   0% {
     opacity: 0;
-    transform: scale(0.92) rotateY(15deg);
+    transform: translate3d(-6px, -4px, 18px) scale(1.02) rotateY(16deg) rotateZ(-3deg);
   }
-  30% {
-    opacity: 0.95;
-    transform: scale(1.12) rotateY(75deg);
+  34% {
+    opacity: 0.92;
+    transform: translate3d(0, -12px, 36px) scale(1.14) rotateY(84deg) rotateZ(-1.5deg);
   }
-  70% {
-    opacity: 0.55;
-    transform: scale(1.18) rotateY(130deg);
+  72% {
+    opacity: 0.52;
+    transform: translate3d(6px, -6px, 20px) scale(1.18) rotateY(144deg) rotateZ(1deg);
   }
   100% {
     opacity: 0;
-    transform: scale(1.24) rotateY(180deg);
+    transform: translate3d(10px, 0, 0) scale(1.22) rotateY(180deg) rotateZ(0deg);
   }
 }
+
 @keyframes gachaLegendFlash {
   0% { opacity: 0; transform: scale(0.45); }
-  22% { opacity: 1; transform: scale(1.28); }
-  55% { opacity: 0.72; transform: scale(1.52); }
-  100% { opacity: 0; transform: scale(1.85); }
+  25% { opacity: 1; transform: scale(1.32); }
+  58% { opacity: 0.72; transform: scale(1.56); }
+  100% { opacity: 0; transform: scale(1.9); }
 }
+
 @keyframes gachaLegendShockwave {
   0% { opacity: 0; transform: scale(0.35); }
   18% { opacity: 0.96; transform: scale(0.88); }
-  100% { opacity: 0; transform: scale(1.78); }
+  100% { opacity: 0; transform: scale(1.82); }
 }
+
 @keyframes gachaLegendParticle {
   0% {
     opacity: 0;
@@ -856,49 +902,91 @@ b { color: #fff; }
   }
   20% {
     opacity: 1;
-    transform: translate3d(calc(var(--px) * 0.24), calc(var(--py) * 0.24), 0) scale(var(--ps, 1));
+    transform: translate3d(calc(var(--px) * 0.28), calc(var(--py) * 0.28 - 4px), 0) scale(var(--ps, 1));
   }
   72% {
-    opacity: 0.88;
-    transform: translate3d(calc(var(--px) * 0.8), calc(var(--py) * 0.8 - 14px), 0) scale(calc(var(--ps, 1) * 0.85));
+    opacity: 0.9;
+    transform: translate3d(calc(var(--px) * 0.84), calc(var(--py) * 0.84 - 16px), 0) scale(calc(var(--ps, 1) * 0.85));
   }
   100% {
     opacity: 0;
-    transform: translate3d(var(--px), calc(var(--py) - 28px), 0) scale(0.15);
+    transform: translate3d(var(--px), calc(var(--py) - 30px), 0) scale(0.15);
   }
 }
 
 .gacha-legend-slam {
-  animation: gachaLegendSlam 0.82s cubic-bezier(0.16, 1, 0.3, 1) 0.2s both;
+  animation: gachaLegendSlam 0.88s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
+
+.gacha-arc-trail-5-a {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(245, 158, 11, 0.34) 24%,
+    rgba(253, 224, 71, 0.92) 56%,
+    rgba(255, 255, 255, 0.88) 70%,
+    transparent 100%
+  );
+  filter: blur(4px);
+  animation: gachaLegendTrailRibbon 0.68s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.gacha-arc-trail-5-b {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(245, 158, 11, 0.28) 20%,
+    rgba(251, 191, 36, 0.78) 54%,
+    transparent 96%
+  );
+  filter: blur(7px);
+  animation: gachaLegendTrailRibbon 0.76s cubic-bezier(0.22, 1, 0.36, 1) 0.06s both;
+}
+.gacha-flip-ghost-5 {
+  border: 2px solid rgba(253, 224, 71, 0.85);
+  background: radial-gradient(circle at 50% 50%, rgba(253, 224, 71, 0.28), rgba(245, 158, 11, 0.16) 62%, transparent 88%);
+  box-shadow: 0 0 20px rgba(245, 158, 11, 0.75);
+  animation: gachaLegendTrailAfterimage 0.64s ease-out both;
+}
+.gacha-arc-particle-5 {
+  background: radial-gradient(circle, #ffffff 0%, #fde047 45%, #f59e0b 84%, transparent 100%);
+  box-shadow: 0 0 8px rgba(253, 224, 71, 0.95), 0 0 14px rgba(245, 158, 11, 0.65);
+  animation: gachaLegendParticle var(--pdur, 0.92s) cubic-bezier(0.14, 0.82, 0.24, 1) var(--pdelay, 0.08s) both;
+}
+
 .gacha-legend-trail-ribbon-1 {
   background: linear-gradient(
     90deg,
     transparent 0%,
-    rgba(249, 115, 22, 0.38) 25%,
-    rgba(254, 240, 138, 0.96) 55%,
-    rgba(255, 255, 255, 0.95) 68%,
+    rgba(249, 115, 22, 0.42) 24%,
+    rgba(254, 240, 138, 0.98) 54%,
+    rgba(255, 255, 255, 0.96) 68%,
     transparent 100%
   );
   filter: blur(4px);
-  animation: gachaLegendTrailRibbon 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: gachaLegendTrailRibbon 0.86s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 .gacha-legend-trail-ribbon-2 {
   background: linear-gradient(
     90deg,
     transparent 0%,
-    rgba(245, 158, 11, 0.32) 20%,
-    rgba(253, 224, 71, 0.88) 54%,
+    rgba(245, 158, 11, 0.36) 20%,
+    rgba(253, 224, 71, 0.9) 54%,
     transparent 96%
   );
   filter: blur(7px);
-  animation: gachaLegendTrailRibbon 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both;
+  animation: gachaLegendTrailRibbon 0.94s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both;
 }
 .gacha-legend-trail-afterimage {
-  border: 2px solid rgba(254, 240, 138, 0.92);
-  background: radial-gradient(circle at 50% 50%, rgba(254, 240, 138, 0.42), rgba(249, 115, 22, 0.22) 60%, transparent 85%);
-  box-shadow: 0 0 28px rgba(251, 191, 36, 0.85), 0 0 48px rgba(249, 115, 22, 0.55);
-  animation: gachaLegendTrailAfterimage 0.72s ease-out both;
+  border: 2px solid rgba(254, 240, 138, 0.94);
+  background: radial-gradient(circle at 50% 50%, rgba(254, 240, 138, 0.44), rgba(249, 115, 22, 0.24) 60%, transparent 86%);
+  box-shadow: 0 0 28px rgba(251, 191, 36, 0.88), 0 0 48px rgba(249, 115, 22, 0.58);
+  animation: gachaLegendTrailAfterimage 0.78s ease-out both;
+}
+.gacha-legend-trail-afterimage-2 {
+  border: 2px solid rgba(249, 115, 22, 0.88);
+  background: radial-gradient(circle at 50% 50%, rgba(251, 191, 36, 0.32), rgba(234, 88, 12, 0.18) 62%, transparent 88%);
+  box-shadow: 0 0 24px rgba(249, 115, 22, 0.78);
+  animation: gachaLegendTrailAfterimage 0.86s ease-out 0.11s both;
 }
 .gacha-legend-flash {
   background: radial-gradient(
@@ -909,25 +997,25 @@ b { color: #fff; }
     rgba(249, 115, 22, 0.28) 68%,
     transparent 84%
   );
-  animation: gachaLegendFlash 0.95s ease-out 0.2s both;
+  animation: gachaLegendFlash 0.95s ease-out 0.36s both;
 }
 .gacha-legend-shockwave {
   border: 2.5px solid rgba(254, 240, 138, 0.95);
   box-shadow: 0 0 24px rgba(251, 191, 36, 0.92), inset 0 0 14px rgba(254, 240, 138, 0.75);
-  animation: gachaLegendShockwave 0.95s cubic-bezier(0.16, 1, 0.3, 1) 0.22s both;
+  animation: gachaLegendShockwave 0.96s cubic-bezier(0.16, 1, 0.3, 1) 0.42s both;
 }
 .gacha-legend-shockwave-2 {
   border: 2px solid rgba(249, 115, 22, 0.85);
   box-shadow: 0 0 20px rgba(249, 115, 22, 0.75);
-  animation: gachaLegendShockwave 1.15s cubic-bezier(0.16, 1, 0.3, 1) 0.34s both;
+  animation: gachaLegendShockwave 1.15s cubic-bezier(0.16, 1, 0.3, 1) 0.56s both;
 }
 .gacha-legend-particle {
   background: radial-gradient(circle, #ffffff 0%, #fef08a 42%, #f59e0b 82%, transparent 100%);
   box-shadow: 0 0 10px rgba(254, 240, 138, 0.98), 0 0 18px rgba(249, 115, 22, 0.75);
-  animation: gachaLegendParticle var(--pdur, 1.2s) cubic-bezier(0.14, 0.82, 0.24, 1) var(--pdelay, 0.22s) both;
+  animation: gachaLegendParticle var(--pdur, 1.2s) cubic-bezier(0.14, 0.82, 0.24, 1) var(--pdelay, 0.14s) both;
 }
 
-/* ---------- 3D 翻牌演出（保持 rotateY(180deg) 独立合成层，不与子动画冲突） ---------- */
+/* ---------- 3D 翻牌演出（保持 rotateY(180deg) 独立合成层，5★/6★ 拥有真实 3D 扬起弧线翻牌动作） ---------- */
 @keyframes gachaCardCharge {
   0% { transform: scale(1) rotateY(0deg); }
   35% { transform: scale(1.06) rotateY(-14deg); }
@@ -946,7 +1034,7 @@ b { color: #fff; }
 
 .gacha-flip-scene {
   position: relative;
-  perspective: 1100px;
+  perspective: 1150px;
 }
 .gacha-flip-inner {
   position: absolute;
@@ -956,16 +1044,23 @@ b { color: #fff; }
   will-change: transform;
 }
 .gacha-flip-inner[data-rarity="6"] {
-  transition: transform 0.78s cubic-bezier(0.18, 0.96, 0.28, 1);
+  transition: transform 0.86s cubic-bezier(0.18, 0.96, 0.28, 1);
 }
 .gacha-flip-inner[data-instant="true"] {
   transition-duration: 0ms !important;
+  animation: none !important;
 }
 .gacha-flip-inner[data-charging="true"] {
   animation: gachaCardCharge 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 .gacha-flip-inner[data-flipped="true"] {
   transform: rotateY(180deg);
+}
+.gacha-flip-inner[data-flipped="true"][data-rarity="5"]:not([data-instant="true"]) {
+  animation: gachaFlipArc5 0.68s cubic-bezier(0.18, 0.92, 0.28, 1) forwards;
+}
+.gacha-flip-inner[data-flipped="true"][data-rarity="6"]:not([data-instant="true"]) {
+  animation: gachaFlipArc6 0.88s cubic-bezier(0.16, 0.94, 0.26, 1) forwards;
 }
 .gacha-flip-face {
   position: absolute;
@@ -1013,6 +1108,264 @@ b { color: #fff; }
   );
   mix-blend-mode: screen;
   animation: gachaAuraGlow 0.2s ease-in-out infinite;
+}
+
+/* ---------- 彩六 Alpha 包式卡包撕开特效（横向光裂隙 + 上涌光锥 + 最高稀有度光晕 + 顺次展卡） ---------- */
+@keyframes gachaPackCapRip {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
+  }
+  32% {
+    opacity: 1;
+    transform: translate3d(18px, -22px, 0) rotate(8deg) scale(1.02);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(52px, -74px, 0) rotate(17deg) scale(0.92);
+  }
+}
+
+@keyframes gachaPackBodyBurst {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  28% { transform: translate3d(0, 8px, 0) scale(1.03, 0.96); }
+  62% { transform: translate3d(0, -2px, 0) scale(0.995, 1.01); }
+  100% { transform: translate3d(0, 0, 0) scale(1); }
+}
+
+@keyframes gachaPackShake6 {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+  18% { transform: translate3d(-4px, 2px, 0) rotate(-0.8deg); }
+  36% { transform: translate3d(5px, -3px, 0) rotate(0.9deg); }
+  54% { transform: translate3d(-4px, 2px, 0) rotate(-0.6deg); }
+  74% { transform: translate3d(3px, -1px, 0) rotate(0.4deg); }
+}
+
+@keyframes gachaPackSeamBurst {
+  0% { opacity: 0.4; transform: scaleX(0.25) scaleY(0.7); }
+  25% { opacity: 1; transform: scaleX(1.22) scaleY(1.8); }
+  100% { opacity: 0.92; transform: scaleX(1.08) scaleY(1.15); }
+}
+
+@keyframes gachaPackConeFlare {
+  0% { opacity: 0; transform: scaleY(0.2) scaleX(0.45); }
+  30% { opacity: 1; transform: scaleY(1.12) scaleX(1.08); }
+  100% { opacity: 0.92; transform: scaleY(1.02) scaleX(1); }
+}
+
+@keyframes gachaPackAuraBurst {
+  0% { opacity: 0.25; transform: scale(0.84); }
+  35% { opacity: 1; transform: scale(1.14); }
+  100% { opacity: 0.88; transform: scale(1.04); }
+}
+
+@keyframes gachaCardDeal {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -34px, 0) scale(0.76) rotateX(14deg);
+  }
+  65% {
+    opacity: 1;
+    transform: translate3d(0, 3px, 0) scale(1.02) rotateX(0deg);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1) rotateX(0deg);
+  }
+}
+
+.gacha-pack-cap-rip {
+  animation: gachaPackCapRip 0.46s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.gacha-pack-body-burst {
+  animation: gachaPackBodyBurst 0.48s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.gacha-pack-shake-6 {
+  animation: gachaPackShake6 0.44s ease-out both;
+}
+
+.gacha-pack-seam-burst {
+  transform-origin: center center;
+  animation: gachaPackSeamBurst 0.46s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.gacha-pack-cone-flare {
+  transform-origin: 50% 100%;
+  animation: gachaPackConeFlare 0.56s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.gacha-pack-aura-burst {
+  animation: gachaPackAuraBurst 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.gacha-pack-seam-3 {
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent 0%, rgba(203, 213, 225, 0.92) 30%, rgba(248, 250, 252, 0.98) 50%, rgba(203, 213, 225, 0.92) 70%, transparent 100%);
+  filter: blur(2.5px);
+}
+.gacha-pack-seam-4 {
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent 0%, rgba(168, 85, 247, 0.95) 24%, rgba(243, 232, 255, 0.98) 50%, rgba(168, 85, 247, 0.95) 76%, transparent 100%);
+  filter: blur(3px);
+}
+.gacha-pack-seam-5 {
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent 0%, rgba(245, 158, 11, 0.96) 22%, rgba(254, 249, 195, 1) 50%, rgba(245, 158, 11, 0.96) 78%, transparent 100%);
+  filter: blur(3.5px);
+}
+.gacha-pack-seam-6 {
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent 0%, rgba(249, 115, 22, 0.98) 18%, rgba(254, 240, 138, 1) 42%, #ffffff 50%, rgba(254, 240, 138, 1) 58%, rgba(249, 115, 22, 0.98) 82%, transparent 100%);
+  filter: blur(4px);
+}
+
+.gacha-pack-cone-3 {
+  clip-path: polygon(16% 100%, 84% 100%, 98% 0%, 2% 0%);
+  background: linear-gradient(180deg, transparent 0%, rgba(203, 213, 225, 0.25) 48%, rgba(241, 245, 249, 0.72) 100%);
+  filter: blur(5px);
+}
+.gacha-pack-cone-4 {
+  clip-path: polygon(16% 100%, 84% 100%, 98% 0%, 2% 0%);
+  background: linear-gradient(180deg, transparent 0%, rgba(168, 85, 247, 0.42) 44%, rgba(233, 213, 255, 0.88) 100%);
+  filter: blur(6px);
+}
+.gacha-pack-cone-5 {
+  clip-path: polygon(14% 100%, 86% 100%, 100% 0%, 0% 0%);
+  background: linear-gradient(180deg, transparent 0%, rgba(245, 158, 11, 0.56) 40%, rgba(254, 240, 138, 0.94) 100%);
+  filter: blur(6px);
+}
+.gacha-pack-cone-6 {
+  clip-path: polygon(12% 100%, 88% 100%, 100% 0%, 0% 0%);
+  background: linear-gradient(180deg, transparent 0%, rgba(249, 115, 22, 0.68) 34%, rgba(254, 240, 138, 0.96) 76%, rgba(255, 255, 255, 0.98) 100%);
+  filter: blur(7px);
+}
+
+.gacha-pack-aura-3 {
+  border-radius: 18px;
+  background: radial-gradient(ellipse at 50% 44%, rgba(203, 213, 225, 0.45) 42%, transparent 78%);
+  filter: blur(10px);
+}
+.gacha-pack-aura-4 {
+  border-radius: 20px;
+  background: radial-gradient(ellipse at 50% 44%, rgba(168, 85, 247, 0.76) 42%, rgba(99, 102, 241, 0.34) 64%, transparent 82%);
+  filter: blur(13px);
+}
+.gacha-pack-aura-5 {
+  border-radius: 22px;
+  background: radial-gradient(ellipse at 50% 44%, rgba(251, 191, 36, 0.9) 42%, rgba(245, 158, 11, 0.54) 65%, transparent 84%);
+  filter: blur(15px);
+}
+.gacha-pack-aura-6 {
+  border-radius: 26px;
+  background: radial-gradient(ellipse at 50% 44%, rgba(254, 240, 138, 0.98) 40%, rgba(249, 115, 22, 0.88) 62%, rgba(234, 88, 12, 0.42) 78%, transparent 90%);
+  filter: blur(18px);
+}
+
+.gacha-card-deal {
+  animation: gachaCardDeal 0.36s cubic-bezier(0.22, 1, 0.36, 1) var(--deal-delay, 0ms) both;
+}
+
+@keyframes gachaTearChevrons {
+  0%, 100% {
+    opacity: 0.55;
+    transform: translate3d(-4px, 0, 0);
+  }
+  50% {
+    opacity: 1;
+    transform: translate3d(5px, 0, 0);
+  }
+}
+
+@keyframes gachaPackNudgePull {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  30% { transform: translate3d(28px, 0, 0) scale(1.08); }
+  55% { transform: translate3d(10px, 0, 0) scale(1.03); }
+  80% { transform: translate3d(22px, 0, 0) scale(1.06); }
+  100% { transform: translate3d(0, 0, 0) scale(1); }
+}
+
+.gacha-tear-chevrons {
+  animation: gachaTearChevrons 1.35s ease-in-out infinite;
+}
+
+.gacha-pack-nudge-pull {
+  animation: gachaPackNudgePull 0.56s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes gachaDragGhostSweep {
+  0% {
+    opacity: 0;
+    transform: translate3d(0px, 6px, 0) scale(1.04);
+  }
+  18% {
+    opacity: 0.94;
+    transform: translate3d(6px, 0px, 0) scale(0.94);
+  }
+  72% {
+    opacity: 0.92;
+    transform: translate3d(146px, 0px, 0) scale(0.94);
+  }
+  88% {
+    opacity: 0.35;
+    transform: translate3d(164px, 3px, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(168px, 6px, 0) scale(1.02);
+  }
+}
+
+@keyframes gachaDragGhostWake {
+  0% {
+    opacity: 0;
+    transform: scaleX(0.08);
+  }
+  20% {
+    opacity: 0.72;
+    transform: scaleX(0.18);
+  }
+  72% {
+    opacity: 0.85;
+    transform: scaleX(0.95);
+  }
+  100% {
+    opacity: 0;
+    transform: scaleX(1);
+  }
+}
+
+@keyframes gachaDragGhostNudge {
+  0% {
+    opacity: 0.95;
+    transform: translate3d(0px, 0px, 0) scale(0.92);
+  }
+  42% {
+    opacity: 1;
+    transform: translate3d(120px, -2px, 0) scale(1);
+  }
+  75% {
+    opacity: 0.85;
+    transform: translate3d(152px, 0px, 0) scale(0.96);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(164px, 4px, 0) scale(1);
+  }
+}
+
+.gacha-drag-ghost-cursor {
+  animation: gachaDragGhostSweep 2.1s cubic-bezier(0.25, 0.8, 0.35, 1) infinite;
+}
+
+.gacha-drag-ghost-wake {
+  transform-origin: left center;
+  animation: gachaDragGhostWake 2.1s cubic-bezier(0.25, 0.8, 0.35, 1) infinite;
+}
+
+.gacha-drag-ghost-nudge {
+  animation: gachaDragGhostNudge 0.64s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 /* ---------- 动态 Arknights 战场背景轻微漂移动效（仅合成属性 transform / opacity） ---------- */
@@ -1670,10 +2023,27 @@ b { color: #fff; }
   .gacha-legend-trail-ribbon-1,
   .gacha-legend-trail-ribbon-2,
   .gacha-legend-trail-afterimage,
+  .gacha-legend-trail-afterimage-2,
   .gacha-legend-flash,
   .gacha-legend-shockwave,
   .gacha-legend-shockwave-2,
   .gacha-legend-particle,
+  .gacha-arc-trail-5-a,
+  .gacha-arc-trail-5-b,
+  .gacha-flip-ghost-5,
+  .gacha-arc-particle-5,
+  .gacha-pack-cap-rip,
+  .gacha-pack-body-burst,
+  .gacha-pack-shake-6,
+  .gacha-pack-seam-burst,
+  .gacha-pack-cone-flare,
+  .gacha-pack-aura-burst,
+  .gacha-card-deal,
+  .gacha-tear-chevrons,
+  .gacha-pack-nudge-pull,
+  .gacha-drag-ghost-cursor,
+  .gacha-drag-ghost-wake,
+  .gacha-drag-ghost-nudge,
   .anim-hold-charge,
   .anim-reticle-snap,
   .anim-arena-drift,
@@ -1738,10 +2108,18 @@ b { color: #fff; }
 [data-combat-vfx="off"] .gacha-legend-trail-ribbon-1,
 [data-combat-vfx="off"] .gacha-legend-trail-ribbon-2,
 [data-combat-vfx="off"] .gacha-legend-trail-afterimage,
+[data-combat-vfx="off"] .gacha-legend-trail-afterimage-2,
 [data-combat-vfx="off"] .gacha-legend-flash,
 [data-combat-vfx="off"] .gacha-legend-shockwave,
 [data-combat-vfx="off"] .gacha-legend-shockwave-2,
-[data-combat-vfx="off"] .gacha-legend-particle {
+[data-combat-vfx="off"] .gacha-legend-particle,
+[data-combat-vfx="off"] .gacha-arc-trail-5-a,
+[data-combat-vfx="off"] .gacha-arc-trail-5-b,
+[data-combat-vfx="off"] .gacha-flip-ghost-5,
+[data-combat-vfx="off"] .gacha-arc-particle-5,
+[data-combat-vfx="off"] .gacha-pack-cone-flare,
+[data-combat-vfx="off"] .gacha-pack-seam-burst,
+[data-combat-vfx="off"] .gacha-pack-aura-burst {
   display: none !important;
   animation: none !important;
 }

@@ -288,7 +288,8 @@ export function playTacticalSfx(kind: 'click' | 'confirm' | 'alert' = 'click'): 
  * 3★/4★/5★ 统一使用清脆顺滑的实体翻牌音效，仅 6★ 具备专属预兆升格与传说级震撼金光和弦。
  */
 export function playGachaSfx(
-  kind: 'summon' | 'flip' | 'upgrade' | 'rarity5' | 'rarity6',
+  kind: 'summon' | 'flip' | 'upgrade' | 'rarity5' | 'rarity6' | 'packTear' | 'packBurst' | 'packDeal',
+  rarity = 3,
 ): void {
   const vol = computeEffectiveSfxVolume();
   if (vol <= 0) return;
@@ -375,6 +376,34 @@ export function playGachaSfx(
       playWhoosh(0, 0.22, 420, 1400, 1.1, 0.14);
       playTone(220, 440, 0, 0.24, 'triangle', 0.18);
       playTone(330, 660, 0.05, 0.24, 'sine', 0.14);
+    } else if (kind === 'packTear') {
+      // 彩六 Alpha 包式战术铝箔撕拉质感：高频撕裂嘶鸣 + 封口弹开微震
+      playWhoosh(0, 0.26, 1600, 4400, 1.55, 0.22);
+      playWhoosh(0.1, 0.16, 700, 1900, 1.1, 0.14);
+      playTone(260, 640, 0.18, 0.12, 'triangle', 0.14);
+    } else if (kind === 'packBurst') {
+      // 撕开卡包瞬间依据整包最高稀有度释放的光芒音效
+      if (rarity >= 6) {
+        playTone(130.81, 65.41, 0, 0.34, 'triangle', 0.28);
+        playWhoosh(0, 0.32, 900, 3800, 1.0, 0.22);
+        playTone(392.0, 783.99, 0.04, 0.45, 'triangle', 0.18);
+        playTone(523.25, 1046.5, 0.08, 0.52, 'sine', 0.18);
+        playTone(659.25, 1318.5, 0.12, 0.5, 'sine', 0.14);
+      } else if (rarity === 5) {
+        playWhoosh(0, 0.24, 800, 3000, 1.2, 0.18);
+        playTone(440, 659.25, 0.02, 0.32, 'triangle', 0.16);
+        playTone(659.25, 880, 0.06, 0.36, 'sine', 0.14);
+      } else if (rarity === 4) {
+        playWhoosh(0, 0.18, 900, 2500, 1.35, 0.15);
+        playTone(392, 587.33, 0.02, 0.26, 'sine', 0.14);
+      } else {
+        playWhoosh(0, 0.15, 700, 2000, 1.3, 0.13);
+        playTone(330, 440, 0.02, 0.2, 'sine', 0.11);
+      }
+    } else if (kind === 'packDeal') {
+      // 卡片从包内顺次滑出展开的轻脆纸牌滑音
+      playWhoosh(0, 0.065, 1100, 2800, 1.5, 0.11);
+      playTone(540, 760, 0.005, 0.045, 'sine', 0.07);
     } else if (kind === 'flip' || kind === 'rarity5') {
       playUnifiedFlip();
     } else if (kind === 'upgrade') {

@@ -213,7 +213,8 @@ describe('Phase 7 全面回归验收测试套件', () => {
     );
     expect(startHtml).toContain('舟塔自走牌');
     expect(startHtml).toContain('PRTS · 罗德岛战术演习终端');
-    expect(startHtml).toContain('博士，欢迎接入罗德岛舰桥战术演习终端');
+    expect(startHtml).toContain('三路战术攻防');
+    expect(startHtml).toContain('后手获赠【紧急突击令】');
     expect(startHtml).toContain('开始演习 · 进入作战');
     expect(startHtml).toContain('罗德岛干员图鉴');
     expect(startHtml).toContain('干员寻访');

@@ -35,25 +35,22 @@ const COMBAT_BRIEFINGS: Record<CombatBriefingId, CombatBriefingMeta> = {
   bot: {
     code: 'PRTS-SIM 01',
     title: '单人战术演习（vs PRTS 模拟教官）',
-    summary: '支持简单 / 普通双难度推演 · 部署冷却与【突击】指令生效',
-    details:
-      '博士率领 20 张整备编制接入 PRTS 模拟对抗；出击前可选择简单（基础启发式）或普通（战斗前瞻与费用统筹）双难度教官，依循部署费用、前后排站位与阻挡规则展开推演。',
+    summary: '简单 / 普通双难度 AI',
+    details: '可选简单或普通 AI，依部署费用、站位与阻挡规则展开对抗。',
     scene: 'rhodes-command',
   },
   online: {
     code: 'LINK-01 · P2P WEBRTC',
     title: '博士联机演习（P2P 对抗）',
-    summary: '免服务器点对点实时对战 · 房间信标码直连',
-    details:
-      '创建或输入好友房间信标码建立 WebRTC 加密直连，双方各自使用己方编队完成起手调度并展开同步三路对决。',
+    summary: 'P2P 房间码直连对战',
+    details: '创建或输入 8 位房间码建立直连，双方各自编制完成调度后实时对抗。',
     scene: 'lungmen-night',
   },
   hotseat: {
     code: 'TEST-01 · LOCAL',
     title: '本地热座（双人同屏）',
-    summary: '测试版本专属 · 双人同屏交替推演沙盘',
-    details:
-      '测试终端授权开放：双人于同一屏幕轮流完成调度、部署与技能结算，用于快速验证卡组配合与三路对战规则。',
+    summary: '双人同屏交替操作',
+    details: '双人于同一屏幕轮流调度、部署并结算战斗。',
     scene: 'snowfield',
   },
 };
@@ -133,9 +130,7 @@ export function CombatModeSelectView({
                 </span>
               </div>
               <div className="text-[10px] sm:text-[11px] font-mono text-slate-400 light:text-slate-600 tracking-[0.1em] truncate">
-                {activeIsTest
-                  ? 'TEST SANDBOX · 选择单人演习、P2P 联机或本地热座'
-                  : 'PRTS OPERATIONS · 请选择单人模拟或 P2P 好友对抗'}
+                {activeIsTest ? '单人演习 / P2P 联机 / 本地热座' : '单人演习 / P2P 联机'}
               </div>
             </div>
           </div>
@@ -258,9 +253,6 @@ export function CombatModeSelectView({
                     <h2 className="text-2xl sm:text-3xl font-black tracking-[0.06em] text-white light:text-slate-900 m-0 leading-[1.15]">
                       选择战术演习模式
                     </h2>
-                    <p className="text-xs sm:text-sm text-slate-200/90 light:text-slate-600 leading-relaxed max-w-lg m-0">
-                      请根据当前作战需求接入单人模拟对抗或博士好友实时联机；进入后将完成 20 张编队与棋盘规格配置。
-                    </p>
                   </div>
                 </div>
 
@@ -347,12 +339,12 @@ export function CombatModeSelectView({
                         单人战术演习（vs PRTS 模拟教官）
                       </h3>
                       <p className="text-xs text-slate-300 light:text-slate-600 leading-relaxed m-0">
-                        博士率领己方整备编队接入 PRTS 模拟对抗，教官严格依循部署、阻挡与站位规则推演。
+                        可选简单 / 普通难度 AI，支持 1~5 路棋盘。
                       </p>
                     </div>
 
                     <div className="pt-0.5 flex items-center justify-between gap-3">
-                      <span className="text-[11px] font-mono text-amber-200/85 light:text-amber-700">单机模拟 · 即时部署</span>
+                      <span className="text-[11px] font-mono text-amber-200/85 light:text-amber-700">单机演习</span>
                       <Button
                         variant="primary"
                         size="md"
@@ -402,12 +394,12 @@ export function CombatModeSelectView({
                         博士联机演习（P2P 对抗）
                       </h3>
                       <p className="text-xs text-slate-300 light:text-slate-600 leading-relaxed m-0">
-                        与另一位博士建立点对点战术信标连线，生成演习房间码即可实时展开跨终端对抗。
+                        8 位房间码点对点直连实时对战。
                       </p>
                     </div>
 
                     <div className="pt-0.5 flex items-center justify-between gap-3">
-                      <span className="text-[11px] font-mono text-rose-200/80 light:text-rose-700">好友联机 · 房间码直连</span>
+                      <span className="text-[11px] font-mono text-rose-200/80 light:text-rose-700">P2P 直连</span>
                       <Button
                         variant="outline"
                         size="md"
@@ -459,7 +451,7 @@ export function CombatModeSelectView({
                             本地热座（双人同屏）
                           </h3>
                           <p className="text-[11px] text-slate-300 light:text-slate-600 leading-snug m-0">
-                            测试版本专属：双人同屏交替推演沙盘。
+                            双人同屏交替操作。
                           </p>
                         </div>
                         <Button
@@ -487,8 +479,8 @@ export function CombatModeSelectView({
       <footer className="relative z-20 w-full bg-[#0d1217]/92 light:bg-white/95">
         <div className="prts-grad-divider w-full" aria-hidden="true" />
         <div className="w-full max-w-[1180px] mx-auto px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-slate-400 light:text-slate-600">
-          <span>PRTS 战术演习终端 v1.1 · 作战模式接入终端</span>
-          <span>RHODES ISLAND TACTICAL EXERCISE TERMINAL</span>
+          <span>舟塔自走牌 v1.1</span>
+          <span>作战模式选择</span>
         </div>
       </footer>
     </div>

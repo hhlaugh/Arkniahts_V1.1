@@ -273,7 +273,7 @@ export function SettlementView({
               </span>
             </span>
             <span className="text-slate-300 light:text-slate-600 text-[11px]">
-              {reward ? `已记入账户 ${reward.accountName} · 可前往干员寻访使用` : '已记入当前博士账户'}
+              {reward ? `已记入 ${reward.accountName}` : '已记入当前账户'}
             </span>
           </div>
         )}
@@ -378,7 +378,7 @@ export function SettlementView({
               </div>
             ) : (
               <div className="px-4 py-3 bg-[#10151c] border border-[#28323e] light:bg-slate-50 light:border-slate-200 text-xs font-mono text-slate-400 light:text-slate-500 text-center">
-                本次推演尚未发生干员交锋事件（提前结束或撤退结算）。
+                本局未发生交锋
               </div>
             )}
 
