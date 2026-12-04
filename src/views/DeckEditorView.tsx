@@ -643,11 +643,11 @@ export function DeckEditorView({ onBack, initialDeckId, onOpenRules }: DeckEdito
         scene="rhodes-command"
         fixed
         fade="top"
-        opacityClassName="opacity-[0.24] light:opacity-[0.12]"
+        opacityClassName="opacity-[0.52] light:opacity-[0.34]"
         baseColor="#11141a"
       />
       {/* Top Navigation & Deck Action Bar */}
-      <header className="relative z-10 flex flex-wrap items-center justify-between gap-2 px-3 sm:px-4 py-2 bg-[#161b23] border-b border-[#2a3544] light:bg-white/95 light:border-slate-200 shadow-md light:shadow-sm shrink-0 overflow-hidden">
+      <header className="relative z-10 flex flex-wrap items-center justify-between gap-2 px-3 sm:px-4 py-2 bg-[#161b23]/76 border-b border-[#2a3544] light:bg-white/78 light:border-slate-200 backdrop-blur-md shadow-md light:shadow-sm shrink-0 overflow-hidden">
         <ScenicBannerLayer
           scene="rhodes-command"
           fade="right"
@@ -831,9 +831,9 @@ export function DeckEditorView({ onBack, initialDeckId, onOpenRules }: DeckEdito
       {/* Main Content Area: Split Library & Current Deck */}
       <div className="relative z-10 flex flex-1 overflow-hidden">
         {/* Left: Card Pool & Filters */}
-        <section className={`flex-[3] flex-col border-r border-[#242d3d] bg-[#10141a]/92 light:border-slate-200 light:bg-[#f4f7fa]/92 overflow-hidden ${mobileTab !== 'catalog' ? 'hidden lg:flex' : 'flex'}`}>
+        <section className={`flex-[3] flex-col border-r border-[#242d3d] bg-[#10141a]/74 light:border-slate-200 light:bg-[#f4f7fa]/74 backdrop-blur-sm overflow-hidden ${mobileTab !== 'catalog' ? 'hidden lg:flex' : 'flex'}`}>
           {/* Filter Bar */}
-          <div className="p-2.5 sm:p-3 bg-[#151a23] border-b border-[#242d3d] light:bg-white light:border-slate-200 flex flex-col gap-2 shrink-0">
+          <div className="p-2.5 sm:p-3 bg-[#151a23]/78 border-b border-[#242d3d] light:bg-white/80 light:border-slate-200 flex flex-col gap-2 shrink-0">
             <div className="flex flex-wrap items-center gap-2">
               <div className="relative flex-1 min-w-[180px]">
                 <input
@@ -1100,9 +1100,9 @@ export function DeckEditorView({ onBack, initialDeckId, onOpenRules }: DeckEdito
         </section>
 
         {/* Right: Current Deck Structure, Analytics & Saved Decks */}
-        <section className={`flex-[2] max-w-full lg:max-w-[430px] flex-col bg-[#141822] light:bg-white overflow-hidden ${mobileTab !== 'deck' ? 'hidden lg:flex' : 'flex'}`}>
+        <section className={`flex-[2] max-w-full lg:max-w-[430px] flex-col bg-[#141822]/76 light:bg-white/78 backdrop-blur-md overflow-hidden ${mobileTab !== 'deck' ? 'hidden lg:flex' : 'flex'}`}>
           {/* Deck Analytics & Status Header */}
-          <div className="p-3 bg-[#171d27] border-b border-[#283244] light:bg-slate-50 light:border-slate-200 flex flex-col gap-2.5 shrink-0">
+          <div className="p-3 bg-[#171d27]/78 border-b border-[#283244] light:bg-slate-50/80 light:border-slate-200 flex flex-col gap-2.5 shrink-0">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <span className="w-1.5 h-3.5 bg-[#e5a52b] light:bg-amber-600" />

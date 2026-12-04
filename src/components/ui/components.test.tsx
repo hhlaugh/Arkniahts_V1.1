@@ -404,13 +404,15 @@ describe('Phase 4: 卡牌视觉系统、只读图鉴与卡组编辑深化', () =
     ).replace(/<!-- -->/g, '');
     expect(startHtml).toContain('data-testid="arknights-secretary-showcase"');
     expect(startHtml).toContain('data-testid="arknights-command-deck"');
+    expect(startHtml).toContain('data-testid="start-backdrop-picker-btn"');
+    expect(startHtml).toContain('更换背景');
     expect(startHtml).toContain('portrait.webp');
     expect(startHtml).toContain('更换看板干员');
   });
 
-  it('干员寻访音效与余额显示容器契约: 支持拉链音效、最高稀有度开包声与余额结算节点', async () => {
+  it('干员寻访音效、每卡独立汇入光路与闭环初始界面契约', async () => {
     const { playGachaSfx } = await import('../../audio/bgmPlayer');
-    const { RecruitmentView } = await import('../../views/RecruitmentView');
+    const { RecruitmentView, computeStreamBeams } = await import('../../views/RecruitmentView');
 
     expect(() => {
       playGachaSfx('packZip', 6, 0.45);
@@ -418,14 +420,77 @@ describe('Phase 4: 卡牌视觉系统、只读图鉴与卡组编辑深化', () =
       playGachaSfx('packBurst', 6);
       playGachaSfx('flip', 5);
       playGachaSfx('rarity6', 6);
+      playGachaSfx('dataStream');
+      playGachaSfx('slotTick');
       playGachaSfx('coinSettle');
     }).not.toThrow();
+
+    const beams = computeStreamBeams({
+      containerRect: { left: 100, top: 80, width: 880, height: 620 },
+      balanceRect: { left: 680, top: 96, width: 120, height: 24 },
+      slotStatuses: [
+        { isNew: true, afterCount: 1, convertedOriginite: 0 },
+        { isNew: false, afterCount: 2, convertedOriginite: 150 },
+        { isNew: false, afterCount: 2, convertedOriginite: 300 },
+        { isNew: false, afterCount: 2, convertedOriginite: 150 },
+      ],
+      slotRects: [
+        null,
+        { left: 260, top: 280, width: 120, height: 192 },
+        { left: 420, top: 280, width: 120, height: 192 },
+        { left: 580, top: 280, width: 120, height: 192 },
+      ],
+    });
+    expect(beams).toHaveLength(3);
+    expect(beams.map((b) => b.slotIndex)).toEqual([1, 2, 3]);
+    expect(new Set(beams.map((b) => b.startX)).size).toBe(3);
+    // 所有重复卡牌光路均精准指向同一个合成玉余额数值中心
+    expect(beams.every((b) => b.targetX === beams[0]!.targetX && b.targetY === beams[0]!.targetY)).toBe(true);
+    expect(beams[0]!.targetX).toBeCloseTo(666.4, 1);
+    expect(beams[0]!.targetY).toBeCloseTo(28, 1);
 
     const recruitmentHtml = renderToString(
       <RecruitmentView onBack={() => {}} onOpenDeckEditor={() => {}} />,
     ).replace(/<!-- -->/g, '');
     expect(recruitmentHtml).toContain('data-testid="gacha-balance-display"');
     expect(recruitmentHtml).toContain('合成玉 60000');
+    expect(recruitmentHtml).toContain('单抽');
+    expect(recruitmentHtml).toContain('十连');
+    expect(recruitmentHtml).toContain('返回主菜单');
+  });
+
+  it('背景场景预设契约: SettingsModal 展示全部 11 张官方背景并支持 ScenicBackdrop 实时切换', async () => {
+    const { SettingsModal } = await import('./SettingsModal');
+    const { ScenicBackdrop, SCENIC_SCENE_OPTIONS, resolveScenicSceneId } = await import('./ScenicBackdrop');
+    const { getAppSettings, resetAppSettings, updateAppSettings } = await import('../../data/app-settings');
+
+    try {
+      resetAppSettings();
+      expect(SCENIC_SCENE_OPTIONS).toHaveLength(11);
+      const settingsHtml = renderToString(
+        <SettingsModal isOpen onClose={() => {}} />,
+      ).replace(/<!-- -->/g, '');
+
+      expect(settingsHtml).toContain('data-testid="backdrop-preset-auto"');
+      expect(settingsHtml).toContain('data-testid="backdrop-preset-victoria-street"');
+      expect(settingsHtml).toContain('data-testid="backdrop-preset-laterano-cathedral"');
+      expect(settingsHtml).toContain('data-testid="backdrop-preset-yan-mountain-city"');
+      expect(settingsHtml).toContain('data-testid="backdrop-preset-rhinelab-corridor"');
+      expect(settingsHtml).toContain('data-testid="backdrop-preset-siesta-coast"');
+      expect(settingsHtml).toContain('bg_victoria_street.png');
+      expect(settingsHtml).toContain('bg_siesta_coast.png');
+
+      updateAppSettings({ backgroundPreset: 'siesta-coast' });
+      const activePreset = getAppSettings().backgroundPreset;
+      expect(resolveScenicSceneId('rhodes-bridge', activePreset)).toBe('siesta-coast');
+      const overriddenHtml = renderToString(
+        <ScenicBackdrop scene="rhodes-bridge" presetOverride={activePreset} />,
+      ).replace(/<!-- -->/g, '');
+      expect(overriddenHtml).toContain('data-scene="siesta-coast"');
+      expect(overriddenHtml).toContain('bg_siesta_coast.png');
+    } finally {
+      resetAppSettings();
+    }
   });
 });
 

@@ -44,6 +44,17 @@ describe('系统设置与音频配置存储', () => {
     expect(s.scanlineFxEnabled).toBe(true);
     expect(s.muted).toBe(false);
     expect(s.uiTheme).toBe('light');
+    expect(s.backgroundPreset).toBe('auto');
+
+    updateAppSettings({ backgroundPreset: 'victoria-street' });
+    expect(getAppSettings().backgroundPreset).toBe('victoria-street');
+
+    updateAppSettings({ backgroundPreset: 'siesta-coast' });
+    expect(getAppSettings().backgroundPreset).toBe('siesta-coast');
+
+    // 非法值应被安全忽略并保留原预设
+    updateAppSettings({ backgroundPreset: 'invalid-scene' as typeof s.backgroundPreset });
+    expect(getAppSettings().backgroundPreset).toBe('siesta-coast');
   });
 
   it('音量夹逼 0~100 并正确计算 BGM/SFX 有效输出及静音抑制', () => {

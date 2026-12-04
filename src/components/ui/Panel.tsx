@@ -35,10 +35,10 @@ export const Panel = React.forwardRef<HTMLDivElement, PanelProps>(
     ref,
   ) => {
     const variantClasses: Record<PanelVariant, string> = {
-      default: 'bg-[#20262b] border-[#4a555b]/70 text-[#e8e9e6] light:bg-white light:border-[#cbd5e1] light:text-slate-900',
-      raised: 'bg-[#293137] border-[#5a666e]/80 text-[#e8e9e6] shadow-xl light:bg-[#f8fafc] light:border-[#b8c4d4] light:text-slate-900',
-      dark: 'bg-[#171a1d] border-[#363f45] text-[#e8e9e6] light:bg-[#f1f5f9] light:border-[#cbd5e1] light:text-slate-900',
-      glass: 'bg-[#1c2227]/90 backdrop-blur-md border-[#4a555b]/60 text-[#e8e9e6] light:bg-white/90 light:border-[#cbd5e1] light:text-slate-900',
+      default: 'bg-[#20262b]/78 backdrop-blur-md border-[#4a555b]/70 text-[#e8e9e6] light:bg-white/78 light:border-[#cbd5e1] light:text-slate-900',
+      raised: 'bg-[#293137]/80 backdrop-blur-md border-[#5a666e]/80 text-[#e8e9e6] shadow-xl light:bg-[#f8fafc]/80 light:border-[#b8c4d4] light:text-slate-900',
+      dark: 'bg-[#171a1d]/74 backdrop-blur-md border-[#363f45] text-[#e8e9e6] light:bg-[#f1f5f9]/76 light:border-[#cbd5e1] light:text-slate-900',
+      glass: 'bg-[#1c2227]/68 backdrop-blur-md border-[#4a555b]/60 text-[#e8e9e6] light:bg-white/74 light:border-[#cbd5e1] light:text-slate-900',
     };
 
     let clipPathStyle: string | undefined;
@@ -109,9 +109,9 @@ export const Panel = React.forwardRef<HTMLDivElement, PanelProps>(
 
         {/* Optional Tactical Header */}
         {(title || codeName || actions) && (
-          <div className="relative z-10 flex items-center justify-between px-3.5 py-2 border-b border-[#363f45] bg-[#1a1f23]/80 light:border-[#dbe3ed] light:bg-[#f1f5f9]/95 select-none overflow-hidden">
+          <div className="relative z-10 flex items-center justify-between px-3.5 py-2 border-b border-[#363f45] bg-[#1a1f23]/72 light:border-[#dbe3ed] light:bg-[#f1f5f9]/78 select-none overflow-hidden">
             {headerScene && (
-              <ScenicBannerLayer scene={headerScene} fade="right" opacityClassName="opacity-36" />
+              <ScenicBannerLayer scene={headerScene} fade="right" opacityClassName="opacity-40" />
             )}
             <div className="relative z-10 flex items-center gap-2 overflow-hidden">
               <span className="w-1.5 h-3.5 bg-[#e5a52b] light:bg-[#d97706] rounded-none shrink-0" />

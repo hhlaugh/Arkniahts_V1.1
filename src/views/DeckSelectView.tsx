@@ -262,17 +262,17 @@ export function DeckSelectView({
       <ScenicBackdrop
         scene="rhodes-command"
         fade="diagonal-tr"
-        opacityClassName="opacity-[0.42] light:opacity-[0.2]"
+        opacityClassName="opacity-[0.54] light:opacity-[0.34]"
         tint="radial-gradient(circle at 72% 24%, rgba(56,189,248,0.14) 0%, transparent 58%)"
       />
       <Panel
         variant="raised"
         cornerCut="lg"
         scanlines
-        className="relative z-10 w-full max-w-5xl border border-[#52606d] bg-[#161b22]/92 light:border-[#c5d0dd] light:bg-white/96 backdrop-blur-sm shadow-[0_24px_64px_rgba(0,0,0,0.8)] light:shadow-[0_18px_48px_rgba(15,23,42,0.12)] flex flex-col overflow-hidden"
+        className="relative z-10 w-full max-w-5xl border border-[#52606d] bg-[#161b22]/74 light:border-[#c5d0dd] light:bg-white/78 backdrop-blur-md shadow-[0_24px_64px_rgba(0,0,0,0.8)] light:shadow-[0_18px_48px_rgba(15,23,42,0.12)] flex flex-col overflow-hidden"
       >
         {/* Terminal Header */}
-        <div className="relative flex flex-wrap items-center justify-between gap-2 px-4 sm:px-5 py-3.5 bg-[#14171a] border-b border-[#363f45] light:bg-slate-50 light:border-slate-200 overflow-hidden">
+        <div className="relative flex flex-wrap items-center justify-between gap-2 px-4 sm:px-5 py-3.5 bg-[#14171a]/78 border-b border-[#363f45] light:bg-slate-50/78 light:border-slate-200 overflow-hidden">
           <ScenicBannerLayer
             scene="rhodes-bridge"
             fade="right"
@@ -353,7 +353,7 @@ export function DeckSelectView({
         )}
 
         {/* Dual Deck Selection Columns */}
-        <div className="p-3 sm:p-5 flex flex-col md:flex-row gap-3 sm:gap-4 bg-gradient-to-b from-[#1b2025] to-[#14181c] light:from-slate-50 light:to-white">
+        <div className="p-3 sm:p-5 flex flex-col md:flex-row gap-3 sm:gap-4 bg-gradient-to-b from-[#1b2025]/68 to-[#14181c]/74 light:from-slate-50/68 light:to-white/74">
           {renderColumn('player_a')}
           {renderColumn('player_b')}
         </div>

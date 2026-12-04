@@ -9,6 +9,23 @@ const LEGACY_ANIM_SPEED_KEY = 'ark_tactical_anim_speed_v2';
 
 export type UiTheme = 'dark' | 'light';
 
+export const SCENIC_SCENE_IDS = [
+  'rhodes-exterior',
+  'rhodes-bridge',
+  'rhodes-command',
+  'terra-landscape',
+  'lungmen-night',
+  'snowfield',
+  'victoria-street',
+  'laterano-cathedral',
+  'yan-mountain-city',
+  'rhinelab-corridor',
+  'siesta-coast',
+] as const;
+
+export type ScenicSceneId = (typeof SCENIC_SCENE_IDS)[number];
+export type BackgroundPresetId = 'auto' | ScenicSceneId;
+
 export interface AppSettings {
   readonly masterVolume: number;
   readonly bgmVolume: number;
@@ -18,6 +35,7 @@ export interface AppSettings {
   readonly combatVfxEnabled: boolean;
   readonly scanlineFxEnabled: boolean;
   readonly uiTheme: UiTheme;
+  readonly backgroundPreset: BackgroundPresetId;
 }
 
 export const DEFAULT_APP_SETTINGS: AppSettings = {
@@ -29,6 +47,7 @@ export const DEFAULT_APP_SETTINGS: AppSettings = {
   combatVfxEnabled: true,
   scanlineFxEnabled: true,
   uiTheme: 'light',
+  backgroundPreset: 'auto',
 };
 
 const listeners = new Set<() => void>();
@@ -45,6 +64,13 @@ function isAnimSpeedMode(value: unknown): value is AnimationSpeedMode {
 
 function isUiTheme(value: unknown): value is UiTheme {
   return value === 'dark' || value === 'light';
+}
+
+function isBackgroundPresetId(value: unknown): value is BackgroundPresetId {
+  return (
+    value === 'auto' ||
+    (typeof value === 'string' && (SCENIC_SCENE_IDS as readonly string[]).includes(value))
+  );
 }
 
 function readLegacyAnimSpeed(): AnimationSpeedMode | null {
@@ -86,6 +112,9 @@ function loadSettingsFromStorage(): AppSettings {
           ? parsed.scanlineFxEnabled
           : DEFAULT_APP_SETTINGS.scanlineFxEnabled,
       uiTheme: isUiTheme(parsed.uiTheme) ? parsed.uiTheme : DEFAULT_APP_SETTINGS.uiTheme,
+      backgroundPreset: isBackgroundPresetId(parsed.backgroundPreset)
+        ? parsed.backgroundPreset
+        : DEFAULT_APP_SETTINGS.backgroundPreset,
     };
   } catch {
     return DEFAULT_APP_SETTINGS;
@@ -143,6 +172,9 @@ export function updateAppSettings(patch: Partial<AppSettings>): AppSettings {
         ? patch.scanlineFxEnabled
         : current.scanlineFxEnabled,
     uiTheme: isUiTheme(patch.uiTheme) ? patch.uiTheme : current.uiTheme,
+    backgroundPreset: isBackgroundPresetId(patch.backgroundPreset)
+      ? patch.backgroundPreset
+      : current.backgroundPreset,
   };
   cachedSettings = next;
   persistSettings(next);

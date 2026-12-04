@@ -25,13 +25,116 @@ interface RecruitmentViewProps {
   readonly onOpenDeckEditor?: () => void;
 }
 
-interface SlotPullStatus {
+export interface SlotPullStatus {
   readonly isNew: boolean;
   readonly afterCount: number;
   readonly convertedOriginite: number;
 }
 
+export interface StreamRect {
+  readonly left: number;
+  readonly top: number;
+  readonly width: number;
+  readonly height: number;
+}
+
+export interface StreamBeamSpec {
+  readonly slotIndex: number;
+  readonly originite: number;
+  readonly startX: number;
+  readonly startY: number;
+  readonly ctrlX: number;
+  readonly ctrlY: number;
+  readonly targetX: number;
+  readonly targetY: number;
+  readonly orbTx: number;
+  readonly orbTy: number;
+  readonly delayMs: number;
+}
+
+/**
+ * 为每张转化为合成玉的重复卡牌计算独立弧形光路，精确指向顶部「合成玉」余额数字中心。
+ */
+export function computeStreamBeams(params: {
+  readonly containerRect: StreamRect | null;
+  readonly balanceRect: StreamRect | null;
+  readonly slotStatuses: readonly SlotPullStatus[];
+  readonly slotRects: readonly (StreamRect | null)[];
+}): readonly StreamBeamSpec[] {
+  const { containerRect, balanceRect, slotStatuses, slotRects } = params;
+  const hasValidContainer = containerRect !== null && containerRect.width > 0 && containerRect.height > 0;
+  const fallbackW = 860;
+  const fallbackH = 560;
+  const stageW = hasValidContainer ? containerRect.width : fallbackW;
+
+  const targetX =
+    hasValidContainer && balanceRect && balanceRect.width > 0
+      ? balanceRect.left + balanceRect.width * 0.72 - containerRect.left
+      : stageW * 0.74;
+  const targetY =
+    hasValidContainer && balanceRect && balanceRect.height > 0
+      ? balanceRect.top + balanceRect.height * 0.5 - containerRect.top
+      : 28;
+
+  const convertedIndices: number[] = [];
+  slotStatuses.forEach((status, idx) => {
+    if (status.convertedOriginite > 0) {
+      convertedIndices.push(idx);
+    }
+  });
+  if (convertedIndices.length === 0) return [];
+
+  const totalSlots = Math.max(1, slotStatuses.length);
+  const cols = totalSlots === 1 ? 1 : 5;
+
+  return convertedIndices.map((slotIndex, rank) => {
+    const slotRect = slotRects[slotIndex] ?? null;
+    let startX: number;
+    let startY: number;
+
+    if (hasValidContainer && slotRect && slotRect.width > 0 && slotRect.height > 0) {
+      startX = slotRect.left + slotRect.width * 0.5 - containerRect.left;
+      startY = slotRect.top + slotRect.height * 0.45 - containerRect.top;
+    } else if (totalSlots === 1) {
+      startX = stageW * 0.5;
+      startY = fallbackH * 0.48;
+    } else {
+      const col = slotIndex % cols;
+      const row = Math.floor(slotIndex / cols);
+      startX = stageW * (0.14 + col * 0.18);
+      startY = 230 + row * 185;
+    }
+
+    const dx = targetX - startX;
+    const midX = (startX + targetX) * 0.5;
+    const midY = (startY + targetY) * 0.5;
+    const lateralCurve = (startX < targetX ? -26 : 26) + ((rank % 3) - 1) * 14;
+    const ctrlX = midX + lateralCurve;
+    const ctrlY = Math.max(12, midY - Math.max(24, Math.abs(dx) * 0.11));
+
+    return {
+      slotIndex,
+      originite: slotStatuses[slotIndex]!.convertedOriginite,
+      startX: Math.round(startX * 10) / 10,
+      startY: Math.round(startY * 10) / 10,
+      ctrlX: Math.round(ctrlX * 10) / 10,
+      ctrlY: Math.round(ctrlY * 10) / 10,
+      targetX: Math.round(targetX * 10) / 10,
+      targetY: Math.round(targetY * 10) / 10,
+      orbTx: Math.round(targetX - startX),
+      orbTy: Math.round(targetY - startY),
+      delayMs: Math.min(rank, 9) * 52,
+    };
+  });
+}
+
 type RecruitmentPackStage = PackOpeningPhase | 'dealing' | 'cards';
+type SettlementPhase = 'idle' | 'converting' | 'streaming' | 'rolling' | 'done';
+
+interface SlotDigitCell {
+  readonly char: string;
+  readonly locked: boolean;
+}
 
 interface PendingReveal {
   readonly outcome: PullOutcome;
@@ -45,6 +148,7 @@ interface PendingReveal {
   readonly slotStatuses: readonly SlotPullStatus[];
   readonly autoPlaying: boolean;
   readonly balanceBeforeSettlement: number;
+  readonly settlementPhase: SettlementPhase;
 }
 
 interface ConvertedSummaryItem {
@@ -65,18 +169,18 @@ interface LegendaryParticleSpec {
   readonly dur: string;
 }
 
-// 5★ 资深卡牌翻动轨迹散落的金色火花粒子（随连续 0.86s 3D 翻弧飞散，无震屏）
+// 5★ 资深卡牌翻动轨迹散落的金色火花粒子（比 6★ 更干脆，0.68s 连续 3D 翻弧，无震屏）
 const FIVE_STAR_ARC_PARTICLES: readonly LegendaryParticleSpec[] = [
-  { left: '22%', top: '36%', px: '-44px', py: '-38px', sizeCls: 'w-1.5 h-1.5', delay: '0.18s', dur: '0.84s' },
-  { left: '38%', top: '24%', px: '-16px', py: '-52px', sizeCls: 'w-2 h-2', delay: '0.24s', dur: '0.88s' },
-  { left: '52%', top: '18%', px: '12px', py: '-56px', sizeCls: 'w-2 h-2', delay: '0.32s', dur: '0.92s' },
-  { left: '68%', top: '28%', px: '44px', py: '-42px', sizeCls: 'w-1.5 h-1.5', delay: '0.4s', dur: '0.88s' },
-  { left: '80%', top: '44%', px: '56px', py: '-14px', sizeCls: 'w-2 h-2', delay: '0.48s', dur: '0.86s' },
-  { left: '16%', top: '62%', px: '-52px', py: '12px', sizeCls: 'w-1.5 h-1.5', delay: '0.28s', dur: '0.84s' },
-  { left: '78%', top: '68%', px: '52px', py: '20px', sizeCls: 'w-1.5 h-1.5', delay: '0.54s', dur: '0.84s' },
-  { left: '48%', top: '82%', px: '8px', py: '44px', sizeCls: 'w-1.5 h-1.5', delay: '0.58s', dur: '0.82s' },
-  { left: '34%', top: '76%', px: '-28px', py: '38px', sizeCls: 'w-1.5 h-1.5', delay: '0.52s', dur: '0.84s' },
-  { left: '62%', top: '54%', px: '36px', py: '-22px', sizeCls: 'w-1.5 h-1.5', delay: '0.46s', dur: '0.86s' },
+  { left: '22%', top: '36%', px: '-44px', py: '-38px', sizeCls: 'w-1.5 h-1.5', delay: '0.12s', dur: '0.68s' },
+  { left: '38%', top: '24%', px: '-16px', py: '-52px', sizeCls: 'w-2 h-2', delay: '0.18s', dur: '0.72s' },
+  { left: '52%', top: '18%', px: '12px', py: '-56px', sizeCls: 'w-2 h-2', delay: '0.24s', dur: '0.74s' },
+  { left: '68%', top: '28%', px: '44px', py: '-42px', sizeCls: 'w-1.5 h-1.5', delay: '0.3s', dur: '0.7s' },
+  { left: '80%', top: '44%', px: '56px', py: '-14px', sizeCls: 'w-2 h-2', delay: '0.36s', dur: '0.7s' },
+  { left: '16%', top: '62%', px: '-52px', py: '12px', sizeCls: 'w-1.5 h-1.5', delay: '0.2s', dur: '0.68s' },
+  { left: '78%', top: '68%', px: '52px', py: '20px', sizeCls: 'w-1.5 h-1.5', delay: '0.42s', dur: '0.68s' },
+  { left: '48%', top: '82%', px: '8px', py: '44px', sizeCls: 'w-1.5 h-1.5', delay: '0.44s', dur: '0.68s' },
+  { left: '34%', top: '76%', px: '-28px', py: '38px', sizeCls: 'w-1.5 h-1.5', delay: '0.4s', dur: '0.68s' },
+  { left: '62%', top: '54%', px: '36px', py: '-22px', sizeCls: 'w-1.5 h-1.5', delay: '0.34s', dur: '0.7s' },
 ];
 
 // 6★ 传说卡牌沿 1.22s 炉石传说式翻弧甩出与重击落盘瞬间迸发的金色微粒
@@ -108,7 +212,7 @@ const LEGENDARY_PARTICLES: readonly LegendaryParticleSpec[] = [
 /**
  * 干员寻访：
  * 合成玉单货币；先算后演——performPull 纯函数产出结果 → applyPullOutcome 落库 → 彩六 Alpha 包撕开 + 炉石传说级连续 3D 翻牌演出；
- * 背面未翻开前可通过边缘漏光窥见稀有度；全部翻开后自动结算重复转化资源汇入顶部合成玉余额。
+ * 全部翻开后需玩家点击确认，触发重复卡变合成玉 → 数据流上涌汇入余额 → 老虎机式数字滚动锁定动画。
  */
 export function RecruitmentView({ onBack, onOpenDeckEditor }: RecruitmentViewProps) {
   const { uiTheme } = useAppSettings();
@@ -118,15 +222,21 @@ export function RecruitmentView({ onBack, onOpenDeckEditor }: RecruitmentViewPro
   const [collection, setCollection] = useState(() => getActiveCollection());
   const [pending, setPending] = useState<PendingReveal | null>(null);
   const [displayBalance, setDisplayBalance] = useState(() => getActiveCollection().currency.originite);
+  const [slotRollDigits, setSlotRollDigits] = useState<readonly SlotDigitCell[] | null>(null);
+  const [streamBeams, setStreamBeams] = useState<readonly StreamBeamSpec[]>([]);
   const [settlementPulse, setSettlementPulse] = useState(false);
+  const [settledDelta, setSettledDelta] = useState(0);
   const [inspectCard, setInspectCard] = useState<UiCardDefinition | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const streamStageRef = useRef<HTMLDivElement | null>(null);
+  const balanceNumberRef = useRef<HTMLSpanElement | null>(null);
+  const slotRefs = useRef<(HTMLDivElement | null)[]>([]);
   const revealGridRef = useRef<HTMLDivElement | null>(null);
   const timersRef = useRef<number[]>([]);
   const autoTimerRef = useRef<number | null>(null);
+  const slotRafRef = useRef<number | null>(null);
   const pendingRef = useRef<PendingReveal | null>(null);
   const flippingSlotsRef = useRef<Set<number>>(new Set());
-  const settledSeedRef = useRef<number | null>(null);
 
   pendingRef.current = pending;
 
@@ -153,13 +263,21 @@ export function RecruitmentView({ onBack, onOpenDeckEditor }: RecruitmentViewPro
     }
   }, []);
 
+  const clearSlotRaf = useCallback(() => {
+    if (slotRafRef.current !== null) {
+      window.cancelAnimationFrame(slotRafRef.current);
+      slotRafRef.current = null;
+    }
+  }, []);
+
   const clearAllTimers = useCallback(() => {
     clearAutoTimer();
+    clearSlotRaf();
     for (const id of timersRef.current) {
       window.clearTimeout(id);
     }
     timersRef.current = [];
-  }, [clearAutoTimer]);
+  }, [clearAutoTimer, clearSlotRaf]);
 
   const scheduleTimer = useCallback((fn: () => void, ms: number) => {
     const id = window.setTimeout(() => {
@@ -219,7 +337,7 @@ export function RecruitmentView({ onBack, onOpenDeckEditor }: RecruitmentViewPro
         } else {
           scheduleTimer(() => {
             playGachaSfx('flip');
-          }, 160);
+          }, 130);
         }
       }
     },
@@ -259,7 +377,7 @@ export function RecruitmentView({ onBack, onOpenDeckEditor }: RecruitmentViewPro
       }
 
       const rarity = rarityOf(current.outcome.results[index]);
-      // 取消翻牌前摇晃卡顿等待：触发即刻进入连续 3D 翻弧（6★ 约 1.22s、5★ 约 0.86s、低星约 0.56s）
+      // 取消翻牌前摇晃卡顿等待：触发即刻进入连续 3D 翻弧（6★ 1.22s、5★ 0.68s 稍快、低星 0.56s）
       commitSlotReveal(index, false);
 
       if (onSettled) {
@@ -269,12 +387,12 @@ export function RecruitmentView({ onBack, onOpenDeckEditor }: RecruitmentViewPro
             ? rarity >= 6
               ? 1320
               : rarity === 5
-                ? 760
+                ? 600
                 : 300
             : rarity >= 6
               ? 1100
               : rarity === 5
-                ? 620
+                ? 500
                 : 240;
         scheduleAutoTimer(onSettled, settleAfterFlipMs);
       }
@@ -448,8 +566,11 @@ export function RecruitmentView({ onBack, onOpenDeckEditor }: RecruitmentViewPro
 
     const updated = applyPullOutcome(outcome, DEFAULT_POOL.poolId, seed, count);
     const balanceBeforeSettlement = updated.currency.originite - outcome.originiteGained;
-    settledSeedRef.current = null;
+    slotRefs.current = [];
+    setStreamBeams([]);
+    setSlotRollDigits(null);
     setSettlementPulse(false);
+    setSettledDelta(0);
     setCollection(updated);
     setDisplayBalance(balanceBeforeSettlement);
     playGachaSfx('summon');
@@ -467,6 +588,7 @@ export function RecruitmentView({ onBack, onOpenDeckEditor }: RecruitmentViewPro
       slotStatuses,
       autoPlaying: false,
       balanceBeforeSettlement,
+      settlementPhase: 'idle',
     });
     setNotice(null);
   };
@@ -509,53 +631,129 @@ export function RecruitmentView({ onBack, onOpenDeckEditor }: RecruitmentViewPro
     );
   }, [pending]);
 
-  // 全部翻开后执行重复转化资源汇入顶部余额的结算计数动画
-  useEffect(() => {
-    if (!pending) {
-      setDisplayBalance(balance);
-      setSettlementPulse(false);
-      return;
-    }
-    if (!allRevealed) return;
-    if (settledSeedRef.current === pending.seed) return;
-    settledSeedRef.current = pending.seed;
-
-    if (conversionTotal <= 0 || prefersReducedMotion) {
-      setDisplayBalance(balance);
+  // 在玩家点击确认后执行三段式结算演出：重复卡化作合成玉 → 每张卡独立弧形光路精准汇入余额数字 → 无边框老虎机数字快速滚动定格 → 回到初始抽卡界面形成闭环
+  const handleConfirmSettlement = useCallback(() => {
+    const current = pendingRef.current;
+    if (!current || current.settlementPhase !== 'idle' || !current.revealedSlots.every(Boolean)) {
       return;
     }
 
-    const from = pending.balanceBeforeSettlement;
-    const to = balance;
-    const durationMs = 760;
-    const startTs = performance.now();
-    let rafId = 0;
+    const gained = current.outcome.originiteGained;
+    const finalBalance = current.balanceBeforeSettlement + gained;
 
-    setSettlementPulse(true);
-    playGachaSfx('coinSettle');
-
-    const tick = (now: number) => {
-      const elapsed = now - startTs;
-      const t = Math.min(1, elapsed / durationMs);
-      const eased = 1 - Math.pow(1 - t, 3);
-      setDisplayBalance(Math.round(from + (to - from) * eased));
-      if (t < 1) {
-        rafId = window.requestAnimationFrame(tick);
-      } else {
-        setDisplayBalance(to);
+    if (gained <= 0 || prefersReducedMotion) {
+      playGachaSfx('coinSettle');
+      setDisplayBalance(finalBalance);
+      setSlotRollDigits(null);
+      setStreamBeams([]);
+      if (gained > 0) {
+        setSettledDelta(gained);
+        setSettlementPulse(true);
+        scheduleTimer(() => {
+          setSettlementPulse(false);
+          setSettledDelta(0);
+        }, 900);
       }
-    };
+      setPending(null);
+      return;
+    }
 
-    rafId = window.requestAnimationFrame(tick);
-    const pulseTimer = window.setTimeout(() => {
-      setSettlementPulse(false);
-    }, 1350);
+    clearSlotRaf();
+    setStreamBeams([]);
+    // 阶段 1：每张重复卡转化为合成玉光徽
+    playGachaSfx('coinSettle');
+    setPending((prev) => (prev ? { ...prev, settlementPhase: 'converting' } : prev));
 
-    return () => {
-      if (rafId) window.cancelAnimationFrame(rafId);
-      window.clearTimeout(pulseTimer);
-    };
-  }, [allRevealed, balance, conversionTotal, pending, prefersReducedMotion]);
+    // 阶段 2：为每张转化卡牌测算独立弧形光路，精准指向顶部「合成玉」数值并逐束发射
+    scheduleTimer(() => {
+      const containerRect = streamStageRef.current?.getBoundingClientRect() ?? null;
+      const balanceRect = balanceNumberRef.current?.getBoundingClientRect() ?? null;
+      const slotRects = current.slotStatuses.map(
+        (_, idx) => slotRefs.current[idx]?.getBoundingClientRect() ?? null,
+      );
+      const beams = computeStreamBeams({
+        containerRect,
+        balanceRect,
+        slotStatuses: current.slotStatuses,
+        slotRects,
+      });
+      setStreamBeams(beams);
+      playGachaSfx('dataStream');
+      setPending((prev) => (prev ? { ...prev, settlementPhase: 'streaming' } : prev));
+    }, 480);
+
+    // 阶段 3：顶部余额数值无边框如老虎机般快速滚动 1.5 秒并逐位锁定，随后回到初始抽卡界面形成闭环
+    scheduleTimer(() => {
+      setStreamBeams([]);
+      setPending((prev) => (prev ? { ...prev, settlementPhase: 'rolling' } : prev));
+      setSettledDelta(gained);
+      setSettlementPulse(true);
+
+      const targetStr = String(finalBalance);
+      const rollDurationMs = 1500;
+      const startTs = performance.now();
+      let lastRollStepTs = 0;
+      let lastTickSoundTs = 0;
+      let lastLockedCount = 0;
+
+      const stepRoll = (now: number) => {
+        const elapsed = now - startTs;
+        const progress = Math.min(1, elapsed / rollDurationMs);
+
+        if (progress >= 1) {
+          setSlotRollDigits(null);
+          setDisplayBalance(finalBalance);
+          playGachaSfx('coinSettle');
+          setPending((prev) => (prev ? { ...prev, settlementPhase: 'done' } : prev));
+          scheduleTimer(() => {
+            setPending(null);
+          }, 420);
+          scheduleTimer(() => {
+            setSettlementPulse(false);
+            setSettledDelta(0);
+          }, 1100);
+          slotRafRef.current = null;
+          return;
+        }
+
+        if (now - lastRollStepTs >= 38) {
+          lastRollStepTs = now;
+          const lockProgress = Math.max(0, (progress - 0.36) / 0.62);
+          const lockedCount = Math.min(
+            targetStr.length,
+            Math.floor(lockProgress * targetStr.length),
+          );
+
+          if (lockedCount > lastLockedCount) {
+            lastLockedCount = lockedCount;
+            playGachaSfx('slotTick', 5, 0.75 + lockedCount * 0.06);
+          } else if (now - lastTickSoundTs >= 92) {
+            lastTickSoundTs = now;
+            playGachaSfx('slotTick', 3, progress * 0.6);
+          }
+
+          const nextCells: SlotDigitCell[] = [];
+          for (let i = 0; i < targetStr.length; i += 1) {
+            if (i < lockedCount) {
+              nextCells.push({ char: targetStr[i]!, locked: true });
+            } else {
+              const seedStep = Math.floor(elapsed / 38) + i * 3;
+              const spinDigit = String((seedStep * 7 + i * 5) % 10);
+              nextCells.push({ char: spinDigit, locked: false });
+            }
+          }
+          setSlotRollDigits(nextCells);
+          setDisplayBalance(
+            Math.round(current.balanceBeforeSettlement + gained * Math.min(1, progress * 1.1)),
+          );
+        }
+
+        slotRafRef.current = window.requestAnimationFrame(stepRoll);
+      };
+
+      slotRafRef.current = window.requestAnimationFrame(stepRoll);
+    }, 1160);
+  }, [clearSlotRaf, prefersReducedMotion, scheduleTimer]);
 
   const renderFlipSlot = (cardId: CardFrameCardId, index: number, slot?: SlotPullStatus) => {
     const definition = CARD_BY_ID.get(cardId) as UiCardDefinition | undefined;
@@ -579,9 +777,15 @@ export function RecruitmentView({ onBack, onOpenDeckEditor }: RecruitmentViewPro
     const isDealing = pending?.packStage === 'dealing' && !prefersReducedMotion;
     const dealDelayMs = isSinglePull ? 0 : index * 58;
 
+    const beamSpec = streamBeams.find((b) => b.slotIndex === index);
+
     return (
       <div
         key={`${cardId}-${index}`}
+        ref={(el) => {
+          slotRefs.current[index] = el;
+        }}
+        data-testid={`gacha-card-slot-${index}`}
         className={`relative flex flex-col gap-1.5 ${isDealing ? 'gacha-card-deal' : ''}`}
         style={isDealing ? ({ '--deal-delay': `${dealDelayMs}ms` } as React.CSSProperties) : undefined}
       >
@@ -759,6 +963,37 @@ export function RecruitmentView({ onBack, onOpenDeckEditor }: RecruitmentViewPro
                       </div>
                     </>
                   )}
+                  {/* 确认结算后：重复卡转化为合成玉并化作粒子上涌汇入余额 */}
+                  {slot &&
+                    slot.convertedOriginite > 0 &&
+                    (pending?.settlementPhase === 'converting' || pending?.settlementPhase === 'streaming') && (
+                      <div
+                        data-testid={`gacha-slot-morph-${index}`}
+                        className="gacha-dup-morph pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center bg-gradient-to-t from-emerald-950/90 via-[#0d191e]/80 to-amber-950/75 light:from-emerald-100/90 light:via-white/85 light:to-amber-100/80 border border-emerald-400/80"
+                      >
+                        <div
+                          className={`flex flex-col items-center gap-1 ${
+                            pending?.settlementPhase === 'streaming' ? 'gacha-slot-orb-launch' : 'gacha-dup-orb-badge'
+                          }`}
+                          style={
+                            pending?.settlementPhase === 'streaming'
+                              ? ({
+                                  '--stream-delay': `${beamSpec?.delayMs ?? (index % 5) * 52}ms`,
+                                  '--orb-tx': `${beamSpec?.orbTx ?? 0}px`,
+                                  '--orb-ty': `${beamSpec?.orbTy ?? -210}px`,
+                                } as React.CSSProperties)
+                              : undefined
+                          }
+                        >
+                          <div className="w-10 h-10 rounded-full bg-emerald-500/20 border border-emerald-300/80 flex items-center justify-center shadow-[0_0_18px_rgba(52,211,153,0.75)]">
+                            <OrundumIcon size="md" />
+                          </div>
+                          <span className="px-1.5 py-0.5 text-[11px] font-mono font-black text-amber-200 bg-black/65 border border-amber-400/60 light:text-amber-800 light:bg-white/95 light:border-amber-500 tabular-nums">
+                            +{slot.convertedOriginite}
+                          </span>
+                        </div>
+                      </div>
+                    )}
                 </div>
               )}
             </div>
@@ -769,7 +1004,11 @@ export function RecruitmentView({ onBack, onOpenDeckEditor }: RecruitmentViewPro
         <div className="min-h-[16px] text-center text-[10px] font-mono leading-none tabular-nums">
           {isRevealed && slot ? (
             slot.convertedOriginite > 0 ? (
-              <span className="text-emerald-300 light:text-emerald-700">重复转化 +{slot.convertedOriginite} 玉</span>
+              <span className="text-emerald-300 light:text-emerald-700">
+                {pending?.settlementPhase === 'done'
+                  ? `已汇入 +${slot.convertedOriginite} 玉`
+                  : `重复转化 +${slot.convertedOriginite} 玉`}
+              </span>
             ) : slot.isNew ? (
               <span className="text-amber-300 light:text-amber-700 font-bold">新收录 · 1/2</span>
             ) : (
@@ -785,79 +1024,173 @@ export function RecruitmentView({ onBack, onOpenDeckEditor }: RecruitmentViewPro
     );
   };
 
+  const settlementPhase = pending?.settlementPhase ?? 'idle';
+  const isSettlingAnimation =
+    settlementPhase === 'converting' ||
+    settlementPhase === 'streaming' ||
+    settlementPhase === 'rolling';
+
   return (
     <div className="relative min-h-screen w-full bg-[#12161b] text-[#e8e9e6] light:bg-[#eef2f6] light:text-slate-900 flex flex-col items-center justify-center p-3 sm:p-6 select-none overflow-hidden">
       <ScenicBackdrop
         scene="terra-landscape"
         fade="diagonal-tr"
-        opacityClassName="opacity-[0.42] light:opacity-[0.2]"
+        opacityClassName="opacity-[0.58] light:opacity-[0.36]"
         tint="radial-gradient(circle at 76% 24%, rgba(229,165,43,0.16) 0%, transparent 58%)"
       />
       <Panel
         variant="raised"
         cornerCut="lg"
         scanlines
-        className="relative z-10 w-full max-w-4xl border border-[#4a555b] bg-[#161b22]/92 light:border-[#c5d0dd] light:bg-white/96 backdrop-blur-sm shadow-2xl light:shadow-[0_18px_48px_rgba(15,23,42,0.12)] flex flex-col overflow-hidden"
+        className="relative z-10 w-full max-w-4xl border border-[#4a555b]/80 bg-[#161b22]/74 light:border-[#c5d0dd]/85 light:bg-white/78 backdrop-blur-md shadow-2xl light:shadow-[0_18px_48px_rgba(15,23,42,0.12)] flex flex-col overflow-hidden"
       >
-        {/* Terminal Header */}
-        <div className="relative flex flex-wrap items-center justify-between gap-2 px-4 sm:px-5 py-3 bg-[#14171a] border-b border-[#363f45] light:bg-slate-50 light:border-slate-200 overflow-hidden">
-          <ScenicBannerLayer
-            scene="lungmen-night"
-            fade="right"
-            opacityClassName="opacity-35 light:opacity-18"
-            tint="radial-gradient(circle at 80% 45%, rgba(229,165,43,0.16) 0%, transparent 58%)"
-          />
-          <div className="relative z-10 flex items-center gap-2 sm:gap-3">
-            <Button variant="ghost" size="sm" onClick={onBack} className="text-xs px-2 sm:px-3">
-              ◀ 返回
-            </Button>
-            <span className="w-1.5 h-5 bg-[#e5a52b] light:bg-amber-600" />
-            <div>
-              <h2 className="text-sm sm:text-base font-black tracking-widest text-slate-100 light:text-slate-900 uppercase m-0 leading-tight">
-                干员寻访 · RECRUITMENT
-              </h2>
-              <span className="text-[10px] font-mono text-slate-400 light:text-slate-600 tracking-wider tabular-nums">
-                6★ 基础 2% · 51 抽起递增 · 99 抽必出
-              </span>
-            </div>
-          </div>
-          <div className="relative z-10 flex flex-wrap items-center gap-2.5 text-xs font-mono tabular-nums">
-            {isTest && (
-              <span className="text-[9px] font-black text-rose-300 bg-rose-950/70 border border-rose-500/60 light:text-rose-700 light:bg-rose-50 light:border-rose-300 px-1.5 py-0.5">
-                TEST
-              </span>
-            )}
-            <span className="text-slate-400 light:text-slate-600">
-              账户 <strong className="text-slate-200 light:text-slate-900">{accountName}</strong> · 已收录 {ownedSpeciesCount}/{DEMO_CARDS.length}
-            </span>
-            <span
-              data-testid="gacha-balance-display"
-              className={`relative inline-flex items-center gap-1.5 text-amber-300 light:text-amber-700 font-bold transition-colors ${
-                settlementPulse && !prefersReducedMotion ? 'gacha-balance-pop' : ''
-              }`}
+        <div ref={streamStageRef} className="relative flex flex-col">
+          {/* 每张转化为合成玉的卡牌各自生成一条弧形光路，精准射向顶部余额数字 */}
+          {settlementPhase === 'streaming' && !prefersReducedMotion && streamBeams.length > 0 && (
+            <svg
+              aria-hidden="true"
+              data-testid="gacha-data-stream"
+              className="pointer-events-none absolute inset-0 z-30 w-full h-full overflow-visible"
             >
-              <OrundumIcon size="sm" />
-              <span>合成玉 {displayBalance}</span>
-              {settlementPulse && conversionTotal > 0 && (
-                <span
-                  data-testid="gacha-balance-delta"
-                  className="ml-1 px-1.5 py-0.5 text-[10px] font-mono font-black bg-emerald-500/20 border border-emerald-400/70 text-emerald-200 light:bg-emerald-50 light:border-emerald-400 light:text-emerald-700 gacha-balance-delta-float"
-                >
-                  +{conversionTotal}
+              <defs>
+                <linearGradient id="gachaStreamGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+                  <stop offset="0%" stopColor="#34d399" stopOpacity="0.95" />
+                  <stop offset="52%" stopColor="#67e8f9" stopOpacity="0.98" />
+                  <stop offset="100%" stopColor="#fbbf24" stopOpacity="1" />
+                </linearGradient>
+              </defs>
+              {streamBeams.map((beam) => {
+                const pathD = `M ${beam.startX} ${beam.startY} Q ${beam.ctrlX} ${beam.ctrlY} ${beam.targetX} ${beam.targetY}`;
+                const delayStyle = { '--stream-delay': `${beam.delayMs}ms` } as React.CSSProperties;
+                return (
+                  <g
+                    key={beam.slotIndex}
+                    data-testid={`gacha-stream-path-${beam.slotIndex}`}
+                    style={delayStyle}
+                  >
+                    <path
+                      d={pathD}
+                      fill="none"
+                      stroke="url(#gachaStreamGrad)"
+                      strokeWidth="2.5"
+                      strokeOpacity="0.38"
+                      className="gacha-stream-rail-path"
+                    />
+                    <path
+                      d={pathD}
+                      pathLength={100}
+                      fill="none"
+                      stroke="url(#gachaStreamGrad)"
+                      strokeWidth="4.5"
+                      strokeLinecap="round"
+                      className="gacha-stream-pulse-path"
+                    />
+                    <path
+                      d={pathD}
+                      pathLength={100}
+                      fill="none"
+                      stroke="#fef3c7"
+                      strokeWidth="1.75"
+                      strokeLinecap="round"
+                      className="gacha-stream-core-path"
+                    />
+                    <circle
+                      cx={beam.targetX}
+                      cy={beam.targetY}
+                      r="8"
+                      fill="#fbbf24"
+                      fillOpacity="0.45"
+                      className="gacha-balance-converge-flare"
+                    />
+                  </g>
+                );
+              })}
+            </svg>
+          )}
+
+          {/* Terminal Header */}
+          <div className="relative flex flex-wrap items-center justify-between gap-2 px-4 sm:px-5 py-3 bg-[#14171a]/76 border-b border-[#363f45]/80 light:bg-slate-50/76 light:border-slate-200/80 overflow-hidden">
+            <ScenicBannerLayer
+              scene="lungmen-night"
+              fade="right"
+              opacityClassName="opacity-35 light:opacity-18"
+              tint="radial-gradient(circle at 80% 45%, rgba(229,165,43,0.16) 0%, transparent 58%)"
+            />
+            <div className="relative z-10 flex items-center gap-2 sm:gap-3">
+              <Button variant="ghost" size="sm" onClick={onBack} className="text-xs px-2 sm:px-3">
+                ◀ 返回
+              </Button>
+              <span className="w-1.5 h-5 bg-[#e5a52b] light:bg-amber-600" />
+              <div>
+                <h2 className="text-sm sm:text-base font-black tracking-widest text-slate-100 light:text-slate-900 uppercase m-0 leading-tight">
+                  干员寻访 · RECRUITMENT
+                </h2>
+                <span className="text-[10px] font-mono text-slate-400 light:text-slate-600 tracking-wider tabular-nums">
+                  6★ 基础 2% · 51 抽起递增 · 99 抽必出
+                </span>
+              </div>
+            </div>
+            <div className="relative z-10 flex flex-wrap items-center gap-2.5 text-xs font-mono tabular-nums">
+              {isTest && (
+                <span className="text-[9px] font-black text-rose-300 bg-rose-950/70 border border-rose-500/60 light:text-rose-700 light:bg-rose-50 light:border-rose-300 px-1.5 py-0.5">
+                  TEST
                 </span>
               )}
-            </span>
-            {onOpenDeckEditor && (
-              <Button variant="outline" size="sm" onClick={onOpenDeckEditor} className="text-xs">
-                编制卡组
-              </Button>
-            )}
+              <span className="text-slate-400 light:text-slate-600">
+                账户 <strong className="text-slate-200 light:text-slate-900">{accountName}</strong> · 已收录 {ownedSpeciesCount}/{DEMO_CARDS.length}
+              </span>
+              <span
+                data-testid="gacha-balance-display"
+                aria-label={`合成玉 ${displayBalance}`}
+                className={`relative inline-flex items-center gap-1.5 text-amber-300 light:text-amber-700 font-bold transition-colors ${
+                  settlementPulse && !prefersReducedMotion ? 'gacha-balance-pop' : ''
+                }`}
+              >
+                <OrundumIcon size="sm" />
+                {slotRollDigits ? (
+                  <span ref={balanceNumberRef} className="inline-flex items-baseline gap-1">
+                    <span>合成玉</span>
+                    <span
+                      data-testid="gacha-slot-digits"
+                      className="inline-flex items-baseline gap-[0.5px] font-mono font-bold tracking-tight tabular-nums"
+                    >
+                      {slotRollDigits.map((cell, idx) => (
+                        <span
+                          key={idx}
+                          className={`inline-block w-[0.62em] text-center ${
+                            cell.locked
+                              ? 'text-emerald-300 light:text-emerald-700 gacha-slot-digit-locked'
+                              : 'text-amber-200 light:text-amber-700 gacha-slot-digit-spinning'
+                          }`}
+                        >
+                          {cell.char}
+                        </span>
+                      ))}
+                    </span>
+                  </span>
+                ) : (
+                  <span ref={balanceNumberRef}>合成玉 {displayBalance}</span>
+                )}
+                {settlementPulse && settledDelta > 0 && (
+                  <span
+                    data-testid="gacha-balance-delta"
+                    className="ml-1 px-1.5 py-0.5 text-[10px] font-mono font-black bg-emerald-500/20 border border-emerald-400/70 text-emerald-200 light:bg-emerald-50 light:border-emerald-400 light:text-emerald-700 gacha-balance-delta-float"
+                  >
+                    +{settledDelta}
+                  </span>
+                )}
+              </span>
+              {onOpenDeckEditor && (
+                <Button variant="outline" size="sm" onClick={onOpenDeckEditor} className="text-xs">
+                  编制卡组
+                </Button>
+              )}
+            </div>
           </div>
-        </div>
 
-        {/* Body */}
-        <div className="p-4 sm:p-5 space-y-4 bg-gradient-to-b from-[#1b2025] to-[#14181c] light:from-slate-50 light:to-white">
-          {notice && (
+          {/* Body */}
+          <div className="relative p-4 sm:p-5 space-y-4 bg-gradient-to-b from-[#1b2025]/66 to-[#14181c]/74 light:from-slate-50/66 light:to-white/74">
+            {notice && (
             <div className="px-3 py-2 bg-rose-950/70 border border-rose-500/60 text-rose-200 light:bg-rose-50 light:border-rose-300 light:text-rose-700 text-xs flex items-center justify-between">
               <span>⚠️ {notice}</span>
               <button
@@ -896,7 +1229,7 @@ export function RecruitmentView({ onBack, onOpenDeckEditor }: RecruitmentViewPro
                 variant="secondary"
                 size="md"
                 onClick={() => pull(1)}
-                disabled={balance < singleCost}
+                disabled={balance < singleCost || isSettlingAnimation}
                 title={balance < singleCost ? `还差 ${singleCost - balance} 合成玉` : undefined}
               >
                 <span className="inline-flex items-center gap-1.5">
@@ -910,7 +1243,7 @@ export function RecruitmentView({ onBack, onOpenDeckEditor }: RecruitmentViewPro
                 size="md"
                 cornerCut
                 onClick={() => pull(10)}
-                disabled={balance < tenCost}
+                disabled={balance < tenCost || isSettlingAnimation}
                 className="font-bold px-5"
                 title={balance < tenCost ? `还差 ${tenCost - balance} 合成玉` : undefined}
               >
@@ -974,8 +1307,8 @@ export function RecruitmentView({ onBack, onOpenDeckEditor }: RecruitmentViewPro
                   data-testid="gacha-reveal-stage"
                   className={
                     isPackPhase || isSinglePull
-                      ? 'relative py-6 px-4 border border-[#2d3845] bg-[#0f141b]/75 light:border-slate-300 light:bg-slate-200/70 flex flex-col items-center justify-center'
-                      : 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3 sm:gap-4 p-3 sm:p-4 border border-[#2d3845] bg-[#0f141b]/70 light:border-slate-300 light:bg-slate-200/65'
+                      ? 'relative py-6 px-4 border border-[#2d3845] bg-[#0f141b]/64 light:border-slate-300 light:bg-slate-200/58 backdrop-blur-sm flex flex-col items-center justify-center'
+                      : 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3 sm:gap-4 p-3 sm:p-4 border border-[#2d3845] bg-[#0f141b]/60 light:border-slate-300 light:bg-slate-200/54 backdrop-blur-sm'
                   }
                 >
                   {isPackPhase ? (
@@ -1000,16 +1333,26 @@ export function RecruitmentView({ onBack, onOpenDeckEditor }: RecruitmentViewPro
                 {allRevealed && conversionTotal > 0 && (
                   <div
                     data-testid="gacha-conversion-settlement"
-                    className="gacha-settle-panel relative overflow-hidden px-3 py-2.5 border border-emerald-500/45 bg-gradient-to-r from-emerald-950/65 via-[#131c22] to-amber-950/55 light:border-emerald-300 light:from-emerald-50 light:via-white light:to-amber-50 space-y-2"
+                    className="gacha-settle-panel relative overflow-hidden px-3 py-2.5 border border-emerald-500/45 bg-gradient-to-r from-emerald-950/60 via-[#131c22]/78 to-amber-950/50 light:border-emerald-300 light:from-emerald-50/85 light:via-white/85 light:to-amber-50/85 space-y-2"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono tabular-nums">
                       <span className="inline-flex items-center gap-1.5 font-bold text-emerald-300 light:text-emerald-700">
                         <OrundumIcon size="xs" />
-                        <span>重复转化为资源汇入余额</span>
+                        <span>
+                          {settlementPhase === 'idle'
+                            ? '重复干员可转化为合成玉（确认后汇入余额）'
+                            : settlementPhase === 'converting'
+                              ? '正在将重复干员转化为合成玉…'
+                              : settlementPhase === 'streaming'
+                                ? '数据流正汇入顶部合成玉余额…'
+                                : settlementPhase === 'rolling'
+                                  ? '余额数值高速结算中…'
+                                  : '合成玉已全部汇入余额'}
+                        </span>
                       </span>
                       <span className="inline-flex items-center gap-1.5 font-black text-amber-300 light:text-amber-700">
                         <span>+{conversionTotal} 合成玉</span>
-                        {!prefersReducedMotion && (
+                        {settlementPhase === 'streaming' && !prefersReducedMotion && (
                           <span aria-hidden="true" className="inline-flex items-center text-emerald-300 light:text-emerald-600 gacha-settle-stream">
                             ▲
                           </span>
@@ -1021,7 +1364,11 @@ export function RecruitmentView({ onBack, onOpenDeckEditor }: RecruitmentViewPro
                         <span
                           key={item.cardId}
                           style={{ '--settle-delay': `${idx * 55}ms` } as React.CSSProperties}
-                          className="gacha-settle-chip inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-mono border border-slate-600/60 bg-slate-900/75 text-slate-200 light:border-slate-300 light:bg-white light:text-slate-800 tabular-nums"
+                          className={`gacha-settle-chip inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-mono border tabular-nums transition-colors ${
+                            settlementPhase === 'converting' || settlementPhase === 'streaming'
+                              ? 'border-emerald-400/80 bg-emerald-950/75 text-emerald-100 light:border-emerald-500 light:bg-emerald-50 light:text-emerald-900'
+                              : 'border-slate-600/60 bg-slate-900/75 text-slate-200 light:border-slate-300 light:bg-white light:text-slate-800'
+                          }`}
                         >
                           <span className={item.rarity >= 6 ? 'text-amber-300 light:text-amber-700 font-bold' : item.rarity === 5 ? 'text-amber-200 light:text-amber-700' : 'text-purple-300 light:text-purple-700'}>
                             {item.name}
@@ -1038,12 +1385,51 @@ export function RecruitmentView({ onBack, onOpenDeckEditor }: RecruitmentViewPro
                   </div>
                 )}
 
+                {allRevealed && (
+                  <div className="flex flex-wrap items-center justify-end gap-2 pt-0.5">
+                    {settlementPhase === 'idle' ? (
+                      <Button
+                        variant="primary"
+                        size="md"
+                        cornerCut
+                        data-testid="gacha-confirm-settlement-btn"
+                        onClick={handleConfirmSettlement}
+                        className="font-black px-6 tracking-wider shadow-[0_0_20px_rgba(229,165,43,0.3)]"
+                      >
+                        {conversionTotal > 0 ? (
+                          <span className="inline-flex items-center gap-1.5">
+                            <OrundumIcon size="xs" />
+                            <span>确认结算 · 收下 +{conversionTotal} 合成玉</span>
+                          </span>
+                        ) : (
+                          '确认完成本轮寻访'
+                        )}
+                      </Button>
+                    ) : settlementPhase === 'done' ? (
+                      <span
+                        data-testid="gacha-settlement-done-badge"
+                        className="px-3 py-1 text-[11px] font-mono font-bold border border-emerald-500/50 bg-emerald-950/55 text-emerald-200 light:border-emerald-300 light:bg-emerald-50 light:text-emerald-700 tabular-nums"
+                      >
+                        ✓ 已确认入库 · 当前合成玉 {displayBalance}
+                      </span>
+                    ) : (
+                      <span className="px-3 py-1 text-[11px] font-mono font-bold border border-amber-400/50 bg-amber-950/55 text-amber-200 light:border-amber-300 light:bg-amber-50 light:text-amber-800">
+                        {settlementPhase === 'converting'
+                          ? '正在转化合成玉…'
+                          : settlementPhase === 'streaming'
+                            ? '数据流汇入余额中…'
+                            : '余额滚动结算中…'}
+                      </span>
+                    )}
+                  </div>
+                )}
+
                 {allRevealed && maxResultRarity >= 5 && (
                   <div
                     className={`animate-fade-in px-3 py-1.5 border text-center font-black tracking-widest text-sm ${
                       maxResultRarity >= 6
-                        ? 'bg-gradient-to-r from-amber-950/80 via-amber-500/25 to-amber-950/80 border-amber-400 text-amber-300 light:from-amber-50 light:via-amber-100 light:to-amber-50 light:border-amber-500 light:text-amber-800 shadow-[0_0_14px_rgba(245,185,66,0.4)]'
-                        : 'bg-gradient-to-r from-fuchsia-950/70 via-fuchsia-500/20 to-fuchsia-950/70 border-fuchsia-400/80 text-fuchsia-200 light:from-fuchsia-50 light:via-fuchsia-100 light:to-fuchsia-50 light:border-fuchsia-400 light:text-fuchsia-800'
+                        ? 'bg-gradient-to-r from-amber-950/80 via-amber-500/25 to-amber-950/80 border-amber-400 text-amber-300 light:from-amber-50/90 light:via-amber-100/90 light:to-amber-50/90 light:border-amber-500 light:text-amber-800 shadow-[0_0_14px_rgba(245,185,66,0.4)]'
+                        : 'bg-gradient-to-r from-fuchsia-950/70 via-fuchsia-500/20 to-fuchsia-950/70 border-fuchsia-400/80 text-fuchsia-200 light:from-fuchsia-50/90 light:via-fuchsia-100/90 light:to-fuchsia-50/90 light:border-fuchsia-400 light:text-fuchsia-800'
                     }`}
                   >
                     {maxResultRarity >= 6 ? '★★★★★★ 六星干员，加入作战！' : '★★★★★ 五星干员，加入作战！'}
@@ -1107,7 +1493,7 @@ export function RecruitmentView({ onBack, onOpenDeckEditor }: RecruitmentViewPro
         </div>
 
         {/* History Footer */}
-        <div className="px-4 sm:px-5 py-3 bg-[#121518] border-t border-[#313b43] light:bg-slate-50 light:border-slate-200 text-[10px] font-mono text-slate-400 light:text-slate-600 space-y-1">
+        <div className="px-4 sm:px-5 py-3 bg-[#121518]/78 border-t border-[#313b43]/80 light:bg-slate-50/78 light:border-slate-200/80 text-[10px] font-mono text-slate-400 light:text-slate-600 space-y-1">
           <div className="flex items-center justify-between">
             <span className="tracking-wider tabular-nums">最近寻访记录（{collection.pullHistory.length}/200）</span>
             <Button variant="ghost" size="sm" onClick={onBack}>
@@ -1136,6 +1522,7 @@ export function RecruitmentView({ onBack, onOpenDeckEditor }: RecruitmentViewPro
               );
             })
           )}
+          </div>
         </div>
       </Panel>
 

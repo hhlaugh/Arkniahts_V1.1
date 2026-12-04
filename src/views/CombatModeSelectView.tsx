@@ -80,7 +80,7 @@ export function CombatModeSelectView({
         scene="rhodes-bridge"
         fixed
         fade="diagonal-tr"
-        opacityClassName="opacity-[0.44] light:opacity-[0.22]"
+        opacityClassName="opacity-[0.58] light:opacity-[0.36]"
         baseColor="#0d1217"
         tint={
           isLight
@@ -107,7 +107,7 @@ export function CombatModeSelectView({
       />
 
       {/* 顶部终端栏 */}
-      <header className="relative z-20 w-full bg-[#0f151c]/90 light:bg-white/95 backdrop-blur-md">
+      <header className="relative z-20 w-full bg-[#0f151c]/74 light:bg-white/76 backdrop-blur-md">
         <div className="w-full max-w-[1180px] mx-auto px-4 sm:px-6 py-2.5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2">
           <div className="flex items-center gap-3 min-w-0">
             <Button
@@ -197,7 +197,7 @@ export function CombatModeSelectView({
       <main className="relative z-10 flex-1 w-full max-w-[1180px] mx-auto px-4 sm:px-6 py-4 sm:py-6 flex flex-col justify-center">
         <section
           aria-label="作战模式选择面板"
-          className="holo-panel prts-panel-enter prts-grad-frame prts-grad-cyan relative bg-[#0c131a]/90 light:bg-white/95 backdrop-blur-md overflow-hidden"
+          className="holo-panel prts-panel-enter prts-grad-frame prts-grad-cyan relative bg-[#0c131a]/74 light:bg-white/78 backdrop-blur-md overflow-hidden"
         >
           <TacticalCornerBrackets tone="cyan" size="lg" />
           <div
@@ -271,7 +271,7 @@ export function CombatModeSelectView({
 
               <div className="prts-grad-divider mx-4 sm:mx-6" aria-hidden="true" />
 
-              <div className="p-4 sm:px-6 sm:py-4 bg-[#090f15]/82 light:bg-slate-50/95 space-y-1.5">
+              <div className="p-4 sm:px-6 sm:py-4 bg-[#090f15]/68 light:bg-slate-50/76 space-y-1.5">
                 <div className="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-sky-400/15 light:border-slate-200">
                   <span className="text-[11px] font-mono tracking-[0.16em] text-sky-300 light:text-sky-700">
                     BRIEFING · 模式简报
@@ -295,7 +295,7 @@ export function CombatModeSelectView({
             </div>
 
             {/* 右侧：作战模式选项卡栈 */}
-            <div className="lg:col-span-6 flex flex-col border-t lg:border-t-0 lg:border-l border-sky-400/20 light:border-slate-200 bg-[#0a1017]/82 light:bg-slate-50/75 p-4 sm:p-5 gap-3">
+            <div className="lg:col-span-6 flex flex-col border-t lg:border-t-0 lg:border-l border-sky-400/20 light:border-slate-200 bg-[#0a1017]/68 light:bg-slate-50/64 p-4 sm:p-5 gap-3">
               <div className="flex items-center justify-between gap-2 pb-2 border-b border-sky-400/20 light:border-slate-200">
                 <span className="text-[11px] font-mono tracking-[0.16em] text-sky-300 light:text-sky-700">
                   COMBAT MODES · 作战模式
@@ -476,7 +476,7 @@ export function CombatModeSelectView({
         </section>
       </main>
 
-      <footer className="relative z-20 w-full bg-[#0d1217]/92 light:bg-white/95">
+      <footer className="relative z-20 w-full bg-[#0d1217]/74 light:bg-white/76 backdrop-blur-md">
         <div className="prts-grad-divider w-full" aria-hidden="true" />
         <div className="w-full max-w-[1180px] mx-auto px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-slate-400 light:text-slate-600">
           <span>舟塔自走牌 v1.1</span>

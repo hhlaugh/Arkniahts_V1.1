@@ -108,7 +108,7 @@ export function AuthView({ onAuthenticated, onOpenSettings }: AuthViewProps) {
         <ScenicBackdrop
           scene="rhodes-exterior"
           fade="diagonal-tr"
-          opacityClassName="opacity-[0.44] light:opacity-[0.22]"
+          opacityClassName="opacity-[0.58] light:opacity-[0.36]"
           tint={
             isLight
               ? 'radial-gradient(circle at 75% 24%, rgba(217,119,6,0.12) 0%, transparent 56%)'
@@ -208,7 +208,7 @@ export function AuthView({ onAuthenticated, onOpenSettings }: AuthViewProps) {
           cornerCut="lg"
           scanlines
           grid
-          className="border-[#546372] bg-[#141920]/90 light:border-[#c5d0dd] light:bg-white/96 backdrop-blur-sm shadow-[0_24px_64px_rgba(0,0,0,0.8)] light:shadow-[0_18px_48px_rgba(15,23,42,0.12)]"
+          className="border-[#546372] bg-[#141920]/74 light:border-[#c5d0dd] light:bg-white/78 backdrop-blur-md shadow-[0_24px_64px_rgba(0,0,0,0.8)] light:shadow-[0_18px_48px_rgba(15,23,42,0.12)]"
         >
           {/* 标题与模式切换栏 */}
           <div className="relative px-5 pt-5 pb-4 border-b border-[#2e3842] light:border-slate-200 space-y-3 overflow-hidden">

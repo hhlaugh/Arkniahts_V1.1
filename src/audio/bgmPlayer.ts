@@ -298,7 +298,9 @@ export function playGachaSfx(
     | 'packTear'
     | 'packBurst'
     | 'packDeal'
-    | 'coinSettle',
+    | 'coinSettle'
+    | 'dataStream'
+    | 'slotTick',
   rarity = 3,
   progress = 0,
 ): void {
@@ -461,8 +463,17 @@ export function playGachaSfx(
       playTone(1046.5, 1046.5, 0.31, 0.84, 'sine', 0.18, bus);
       playTone(1174.66, 1174.66, 0.35, 0.76, 'sine', 0.12, bus);
       playTone(1567.98, 1567.98, 0.4, 0.7, 'sine', 0.11, bus);
+    } else if (kind === 'dataStream') {
+      // 重复干员转化为合成玉数据流上涌至余额的科技脉冲音效
+      playWhoosh(0, 0.36, 700, 3200, 1.4, 0.14);
+      playTone(587.33, 1174.66, 0.02, 0.24, 'sine', 0.1);
+      playTone(880.0, 1760.0, 0.1, 0.28, 'triangle', 0.1);
+    } else if (kind === 'slotTick') {
+      // 老虎机滚轮逐位跳字微机械声
+      const baseFreq = 920 + clampedProgress * 460;
+      playTone(baseFreq, baseFreq * 0.85, 0, 0.024, 'triangle', 0.07);
     } else if (kind === 'coinSettle') {
-      // 重复干员转化合成玉汇入余额的清脆晶矿汇集音效
+      // 重复干员转化合成玉汇入余额与老虎机定格的清脆晶矿汇集音效
       playTone(880.0, 880.0, 0, 0.14, 'sine', 0.11);
       playTone(1174.66, 1174.66, 0.06, 0.16, 'triangle', 0.11);
       playTone(1567.98, 1567.98, 0.12, 0.26, 'sine', 0.13);

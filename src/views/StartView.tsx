@@ -4,7 +4,12 @@ import { Button } from '../components/ui/Button';
 import { Badge } from '../components/ui/Badge';
 import { OrundumIcon } from '../components/ui/OrundumIcon';
 import { RhodesWatermarkBackdrop } from '../components/ui/RhodesWatermark';
-import { ScenicBackdrop, ScenicBannerLayer } from '../components/ui/ScenicBackdrop';
+import {
+  SCENIC_SCENE_OPTIONS,
+  SCENIC_SCENES,
+  ScenicBackdrop,
+  ScenicBannerLayer,
+} from '../components/ui/ScenicBackdrop';
 import { TacticalCornerBrackets, TacticalCornerSlashes } from '../components/ui/TacticalCornerBrackets';
 import { CORNER_CUTS } from '../components/ui/tokens';
 import { PixelAvatar } from '../components/avatar/PixelAvatar';
@@ -102,11 +107,16 @@ export function StartView({
   const [notice, setNotice] = useState<string | null>(null);
   const [showAvatarPicker, setShowAvatarPicker] = useState(false);
   const [showSecretaryPicker, setShowSecretaryPicker] = useState(false);
+  const [showBackdropPicker, setShowBackdropPicker] = useState(false);
   const [secretarySearch, setSecretarySearch] = useState('');
   const [secretaryCardId, setSecretaryCardId] = useState<CardId>(() => loadSavedSecretaryId());
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const { uiTheme } = useAppSettings();
+  const { uiTheme, backgroundPreset } = useAppSettings();
   const isLight = uiTheme === 'light';
+  const activeBackdropLabel =
+    backgroundPreset === 'auto'
+      ? '默认舰桥'
+      : SCENIC_SCENES[backgroundPreset]?.label ?? '默认舰桥';
 
   const activeIsTest = isTestVersion ?? (isTestAccountName(activeName) || isTestAccount(activeName));
   const showHotseatNotice = activeIsTest && Boolean(onHotseat);
@@ -221,7 +231,7 @@ export function StartView({
         scene="rhodes-bridge"
         fixed
         fade="diagonal-tr"
-        opacityClassName="opacity-[0.52]"
+        opacityClassName="opacity-[0.64]"
         baseColor="#0d1217"
         tint="radial-gradient(circle at 30% 42%, rgba(56,189,248,0.16) 0%, rgba(229,165,43,0.08) 48%, transparent 76%)"
       />
@@ -248,7 +258,7 @@ export function StartView({
       />
 
       {/* 顶部 PRTS 状态栏 */}
-      <header className="relative z-20 w-full bg-[#0f151c]/90 light:bg-white/92 backdrop-blur-md">
+      <header className="relative z-20 w-full bg-[#0f151c]/74 light:bg-white/76 backdrop-blur-md">
         <div className="w-full max-w-[1320px] mx-auto px-4 sm:px-6 py-2.5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2">
           <div className="flex items-center gap-3 min-w-0">
             <div
@@ -369,7 +379,7 @@ export function StartView({
           <section
             data-testid="arknights-secretary-showcase"
             aria-label="罗德岛舰桥看板干员与指挥简报"
-            className="order-2 lg:order-1 prts-panel-enter prts-enter-delay-1 relative min-h-[500px] lg:min-h-[600px] border border-[#2a3644] light:border-slate-300/90 bg-[#0d141c]/82 light:bg-white/86 backdrop-blur-md overflow-hidden flex flex-col justify-between shadow-[0_24px_64px_rgba(0,0,0,0.62)] light:shadow-[0_20px_50px_rgba(15,23,42,0.12)]"
+            className="order-2 lg:order-1 prts-panel-enter prts-enter-delay-1 relative min-h-[500px] lg:min-h-[600px] border border-[#2a3644] light:border-slate-300/90 bg-[#0d141c]/66 light:bg-white/70 backdrop-blur-md overflow-hidden flex flex-col justify-between shadow-[0_24px_64px_rgba(0,0,0,0.62)] light:shadow-[0_20px_50px_rgba(15,23,42,0.12)]"
             style={{ clipPath: CORNER_CUTS.lg }}
           >
             <TacticalCornerBrackets tone="cyan" size="lg" />
@@ -380,8 +390,8 @@ export function StartView({
               className="pointer-events-none absolute inset-0 z-0"
               style={{
                 background: isLight
-                  ? 'linear-gradient(155deg, rgba(248,250,252,0.92) 0%, rgba(226,232,240,0.68) 46%, rgba(241,245,249,0.94) 100%)'
-                  : 'linear-gradient(155deg, rgba(16,24,34,0.88) 0%, rgba(11,17,24,0.52) 48%, rgba(8,12,18,0.94) 100%)',
+                  ? 'linear-gradient(155deg, rgba(248,250,252,0.72) 0%, rgba(226,232,240,0.44) 46%, rgba(241,245,249,0.78) 100%)'
+                  : 'linear-gradient(155deg, rgba(16,24,34,0.7) 0%, rgba(11,17,24,0.34) 48%, rgba(8,12,18,0.78) 100%)',
               }}
             />
             <img
@@ -454,7 +464,7 @@ export function StartView({
 
             {/* 左下角：明日方舟式指挥简报坞（无气泡、高对比、带真实数据） */}
             <div className="relative z-20 p-4 sm:p-5 space-y-3">
-              <div className="bg-[#0e151d]/92 light:bg-white/95 backdrop-blur-md border border-[#2c3846] light:border-slate-300 p-3.5 sm:p-4 shadow-lg">
+              <div className="bg-[#0e151d]/76 light:bg-white/80 backdrop-blur-md border border-[#2c3846] light:border-slate-300 p-3.5 sm:p-4 shadow-lg">
                 <div className="flex items-center gap-3">
                   <div
                     className="w-11 h-11 shrink-0 border border-sky-400/55 bg-[#0b111a] light:border-amber-500/60 light:bg-slate-900 overflow-hidden shadow-[0_0_14px_rgba(56,189,248,0.2)]"
@@ -501,7 +511,7 @@ export function StartView({
             <section
               data-testid="arknights-command-deck"
               aria-label="罗德岛战术作战中枢"
-              className="holo-panel prts-panel-enter prts-grad-frame prts-grad-cyan relative bg-[#0f161f]/95 light:bg-white/98 backdrop-blur-md overflow-hidden p-4 sm:p-5 flex flex-col gap-3.5 shadow-[0_24px_64px_rgba(0,0,0,0.68)] light:shadow-[0_20px_50px_rgba(15,23,42,0.14)]"
+              className="holo-panel prts-panel-enter prts-grad-frame prts-grad-cyan relative bg-[#0f161f]/74 light:bg-white/78 backdrop-blur-md overflow-hidden p-4 sm:p-5 flex flex-col gap-3.5 shadow-[0_24px_64px_rgba(0,0,0,0.68)] light:shadow-[0_20px_50px_rgba(15,23,42,0.14)]"
               style={{ clipPath: CORNER_CUTS.lg }}
             >
               <TacticalCornerBrackets tone="cyan" size="lg" />
@@ -690,12 +700,23 @@ export function StartView({
                 </button>
               </nav>
 
-              {/* 视觉风格快切栏 */}
+              {/* 视觉风格与背景快切栏 */}
               <div className="relative z-10 pt-2.5 border-t border-[#25313e] light:border-slate-200 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono">
                 <span className="text-slate-400 light:text-slate-500">
-                  界面风格 · {isLight ? '白昼工业 Ceramic' : '暗夜终端 PRTS'}
+                  界面风格 · {isLight ? '白昼工业 Ceramic' : '暗夜终端 PRTS'} · 背景:{activeBackdropLabel}
                 </span>
-                <div className="flex items-center gap-1.5">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    data-testid="start-backdrop-picker-btn"
+                    onClick={() => {
+                      playTacticalSfx('click');
+                      setShowBackdropPicker(true);
+                    }}
+                    className="px-2.5 py-1 border border-sky-400/55 bg-[#131c26]/90 text-sky-200 hover:border-[#e5a52b] hover:text-white light:border-sky-500/60 light:bg-sky-50/90 light:text-sky-800 light:hover:border-[#d97706] text-[11px] font-mono font-bold transition-colors whitespace-nowrap cursor-pointer"
+                  >
+                    更换背景
+                  </button>
                   <button
                     type="button"
                     data-testid="start-theme-dark"
@@ -730,7 +751,7 @@ export function StartView({
             <Panel
               variant="dark"
               cornerCut="md"
-              className="prts-panel-enter prts-enter-delay-2 prts-grad-frame prts-grad-slate bg-[#10161d]/92 light:bg-white/95"
+              className="prts-panel-enter prts-enter-delay-2 prts-grad-frame prts-grad-slate bg-[#10161d]/74 light:bg-white/78 backdrop-blur-md"
             >
               <TacticalCornerBrackets tone="slate" size="sm" />
               <div className="p-4 flex flex-col gap-3">
@@ -843,7 +864,7 @@ export function StartView({
       </main>
 
       {/* 底部版本标识栏 */}
-      <footer className="relative z-20 w-full bg-[#0d1217]/92 light:bg-white/90">
+      <footer className="relative z-20 w-full bg-[#0d1217]/74 light:bg-white/76 backdrop-blur-md">
         <div className="prts-grad-divider w-full" aria-hidden="true" />
         <div className="w-full max-w-[1320px] mx-auto px-4 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-slate-400 light:text-slate-600">
           <span>舟塔自走牌 v1.1</span>
@@ -934,6 +955,112 @@ export function StartView({
                   </button>
                 );
               })}
+            </div>
+          </div>
+        </div>
+      )}
+      {/* 官方背景场景选择浮窗 */}
+      {showBackdropPicker && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="选择终端背景场景"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm"
+          onClick={() => setShowBackdropPicker(false)}
+        >
+          <div
+            className="w-full max-w-[780px] max-h-[84vh] flex flex-col border border-sky-400/50 bg-[#0e151d]/90 light:border-slate-300 light:bg-white/92 backdrop-blur-md shadow-2xl overflow-hidden"
+            style={{ clipPath: CORNER_CUTS.lg }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-4 py-3 border-b border-[#25313e] light:border-slate-200 flex items-center justify-between gap-3">
+              <div>
+                <div className="text-[10px] font-mono text-sky-300 light:text-sky-700 tracking-wider font-bold">
+                  SCENIC ARCHIVE · {SCENIC_SCENE_OPTIONS.length} BACKDROPS
+                </div>
+                <h3 className="text-base font-black text-white light:text-slate-900 m-0">
+                  选择官方风景背景
+                </h3>
+              </div>
+              <Button variant="ghost" size="sm" onClick={() => setShowBackdropPicker(false)}>
+                关闭
+              </Button>
+            </div>
+
+            <div className="p-4 overflow-y-auto space-y-3">
+              <button
+                type="button"
+                data-testid="start-backdrop-option-auto"
+                onClick={() => {
+                  updateAppSettings({ backgroundPreset: 'auto' });
+                  playTacticalSfx('click');
+                  setShowBackdropPicker(false);
+                  setNotice('已切换为各界面默认官方背景');
+                }}
+                className={`w-full px-3 py-2.5 border text-left flex items-center justify-between gap-2 cursor-pointer transition-colors ${
+                  backgroundPreset === 'auto'
+                    ? 'bg-sky-500/20 border-sky-400 text-sky-100 light:bg-sky-50 light:border-sky-600 light:text-sky-900'
+                    : 'bg-[#121a24] border-[#293441] text-slate-300 hover:border-sky-400/60 light:bg-slate-50 light:border-slate-200 light:text-slate-800'
+                }`}
+              >
+                <div>
+                  <div className="text-xs font-bold">跟随界面默认风景（自动）</div>
+                  <div className="text-[10px] text-slate-400 light:text-slate-500">
+                    随当前所在模块自动切换罗德岛、龙门、雪原等官方场景
+                  </div>
+                </div>
+                {backgroundPreset === 'auto' && (
+                  <span className="text-[10px] font-mono font-bold text-sky-300 light:text-sky-700 shrink-0">
+                    使用中
+                  </span>
+                )}
+              </button>
+
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                {SCENIC_SCENE_OPTIONS.map((opt) => {
+                  const active = backgroundPreset === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      data-testid={`start-backdrop-option-${opt.id}`}
+                      onClick={() => {
+                        updateAppSettings({ backgroundPreset: opt.id });
+                        playTacticalSfx('click');
+                        setShowBackdropPicker(false);
+                        setNotice(`背景场景已切换为【${opt.label}】`);
+                      }}
+                      className={`group relative overflow-hidden border text-left transition-all cursor-pointer ${
+                        active
+                          ? 'border-[#e5a52b] ring-1 ring-[#e5a52b]/60 light:border-[#d97706]'
+                          : 'border-[#293441] hover:border-sky-400/70 light:border-slate-200 light:hover:border-sky-500'
+                      }`}
+                      style={{ clipPath: CORNER_CUTS.sm }}
+                    >
+                      <div className="relative h-24 w-full overflow-hidden bg-[#0b1016]">
+                        <img
+                          src={opt.src}
+                          alt={opt.label}
+                          referrerPolicy="no-referrer"
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-transparent" />
+                        <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 text-[9px] font-mono bg-black/65 text-slate-200 border border-white/15">
+                          {opt.region}
+                        </span>
+                        {active && (
+                          <span className="absolute top-1.5 right-1.5 px-1.5 py-0.5 text-[9px] font-mono font-bold bg-[#e5a52b] text-[#111418]">
+                            ✓ 当前
+                          </span>
+                        )}
+                      </div>
+                      <div className="px-2.5 py-1.5 bg-[#121a24] light:bg-white text-xs font-bold text-white light:text-slate-900 truncate">
+                        {opt.label}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           </div>
         </div>

@@ -49,7 +49,7 @@ export function Modal({
 
       {/* Modal Dialog Window */}
       <div
-        className={`relative w-full ${sizeClasses} max-h-[calc(100dvh-1.25rem)] sm:max-h-[90dvh] bg-[#1e2329] border border-[#4a555e] text-[#e8e9e6] shadow-[0_20px_50px_rgba(0,0,0,0.8)] light:bg-white light:border-[#cbd5e1] light:text-slate-900 light:shadow-[0_22px_50px_rgba(15,23,42,0.18)] z-10 flex flex-col overflow-hidden`}
+        className={`relative w-full ${sizeClasses} max-h-[calc(100dvh-1.25rem)] sm:max-h-[90dvh] bg-[#1e2329]/88 backdrop-blur-md border border-[#4a555e] text-[#e8e9e6] shadow-[0_20px_50px_rgba(0,0,0,0.8)] light:bg-white/88 light:border-[#cbd5e1] light:text-slate-900 light:shadow-[0_22px_50px_rgba(15,23,42,0.18)] z-10 flex flex-col overflow-hidden`}
         style={{ clipPath: CORNER_CUTS.md }}
         role="dialog"
         aria-modal="true"
@@ -64,8 +64,8 @@ export function Modal({
         />
 
         {/* Modal Header */}
-        <div className="relative z-10 flex items-center justify-between px-3.5 sm:px-4 py-2.5 sm:py-3 bg-[#171a1d] border-b border-[#363f45] light:bg-[#f8fafc] light:border-[#dbe3ed] shrink-0 overflow-hidden">
-          <ScenicBannerLayer scene={headerScene} fade="right" opacityClassName="opacity-35" />
+        <div className="relative z-10 flex items-center justify-between px-3.5 sm:px-4 py-2.5 sm:py-3 bg-[#171a1d]/82 border-b border-[#363f45] light:bg-[#f8fafc]/85 light:border-[#dbe3ed] shrink-0 overflow-hidden">
+          <ScenicBannerLayer scene={headerScene} fade="right" opacityClassName="opacity-38" />
           <div className="relative z-10 flex items-center gap-2 min-w-0">
             <span className="w-1.5 h-4 bg-[#e5a52b] light:bg-[#d97706] shrink-0" />
             <h3 className="font-bold text-sm tracking-wider text-slate-100 light:text-slate-900 uppercase truncate">{title}</h3>
@@ -93,7 +93,7 @@ export function Modal({
 
         {/* Optional Footer */}
         {footer && (
-          <div className="relative z-10 flex flex-wrap items-center justify-end gap-2 px-3.5 sm:px-4 py-2.5 sm:py-3 bg-[#171a1d]/90 border-t border-[#363f45] light:bg-[#f8fafc] light:border-[#dbe3ed] shrink-0">
+          <div className="relative z-10 flex flex-wrap items-center justify-end gap-2 px-3.5 sm:px-4 py-2.5 sm:py-3 bg-[#171a1d]/80 border-t border-[#363f45] light:bg-[#f8fafc]/84 light:border-[#dbe3ed] shrink-0">
             {footer}
           </div>
         )}

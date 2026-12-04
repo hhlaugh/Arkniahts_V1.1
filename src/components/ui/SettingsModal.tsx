@@ -12,6 +12,7 @@ import {
   useBgmStatus,
 } from '../../audio/bgmPlayer';
 import type { AnimationSpeedMode } from '../battle/combatPresentation';
+import { SCENIC_SCENE_OPTIONS, SCENIC_SCENES } from './ScenicBackdrop';
 
 interface SettingsModalProps {
   readonly isOpen: boolean;
@@ -71,7 +72,7 @@ export function SettingsModal({
     >
       <div className="space-y-5 text-xs">
         {/* 0. 视觉风格主题切换 */}
-        <section className="space-y-3 border border-[#323d48] bg-[#161b20] light:border-[#cbd5e1] light:bg-[#f8fafc] p-3.5">
+        <section className="space-y-3 border border-[#323d48] bg-[#161b20]/76 light:border-[#cbd5e1] light:bg-[#f8fafc]/78 p-3.5">
           <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#2a333d] light:border-[#e2e8f0]">
             <div className="flex items-center gap-2">
               <span className="w-1.5 h-3.5 bg-[#e5a52b] light:bg-[#d97706]" />
@@ -95,8 +96,8 @@ export function SettingsModal({
               }}
               className={`text-left p-2.5 border transition-colors cursor-pointer ${
                 settings.uiTheme === 'dark'
-                  ? 'bg-[#1a222d] border-[#e5a52b] ring-1 ring-[#e5a52b]/45 light:bg-slate-900 light:border-[#d97706] light:text-white'
-                  : 'bg-[#111519] border-[#2c3642] hover:border-slate-500 light:bg-white light:border-slate-300 light:hover:border-slate-400'
+                  ? 'bg-[#1a222d]/90 border-[#e5a52b] ring-1 ring-[#e5a52b]/45 light:bg-slate-900 light:border-[#d97706] light:text-white'
+                  : 'bg-[#111519]/80 border-[#2c3642] hover:border-slate-500 light:bg-white/85 light:border-slate-300 light:hover:border-slate-400'
               }`}
             >
               <div className="flex items-center justify-between gap-2">
@@ -127,8 +128,8 @@ export function SettingsModal({
               }}
               className={`text-left p-2.5 border transition-colors cursor-pointer ${
                 settings.uiTheme === 'light'
-                  ? 'bg-white border-[#d97706] ring-1 ring-[#d97706]/45 shadow-sm'
-                  : 'bg-[#111519] border-[#2c3642] hover:border-sky-400/70 light:bg-white light:border-slate-300'
+                  ? 'bg-white/90 border-[#d97706] ring-1 ring-[#d97706]/45 shadow-sm'
+                  : 'bg-[#111519]/80 border-[#2c3642] hover:border-sky-400/70 light:bg-white/85 light:border-slate-300'
               }`}
             >
               <div className="flex items-center justify-between gap-2">
@@ -151,8 +152,96 @@ export function SettingsModal({
           </div>
         </section>
 
+        {/* 0.5 官方背景场景预设切换 */}
+        <section className="space-y-3 border border-[#323d48] bg-[#161b20]/76 light:border-[#cbd5e1] light:bg-[#f8fafc]/78 p-3.5">
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#2a333d] light:border-[#e2e8f0]">
+            <div className="flex items-center gap-2">
+              <span className="w-1.5 h-3.5 bg-sky-400 light:bg-sky-600" />
+              <h4 className="font-bold text-slate-100 light:text-slate-900 tracking-wider uppercase m-0">
+                背景场景预设 (BACKDROP)
+              </h4>
+            </div>
+            <span className="text-[10px] font-mono text-slate-400 light:text-slate-600">
+              {settings.backgroundPreset === 'auto'
+                ? '当前：跟随界面默认'
+                : `当前：${SCENIC_SCENES[settings.backgroundPreset]?.label ?? settings.backgroundPreset}`}
+            </span>
+          </div>
+
+          <button
+            type="button"
+            data-testid="backdrop-preset-auto"
+            aria-pressed={settings.backgroundPreset === 'auto'}
+            onClick={() => {
+              updateAppSettings({ backgroundPreset: 'auto' });
+              playTacticalSfx('click');
+            }}
+            className={`w-full text-left px-3 py-2 border transition-colors cursor-pointer flex items-center justify-between gap-2 ${
+              settings.backgroundPreset === 'auto'
+                ? 'bg-sky-500/20 border-sky-400 text-sky-100 ring-1 ring-sky-400/45 light:bg-sky-50 light:border-sky-600 light:text-sky-900'
+                : 'bg-[#111519]/80 border-[#2c3642] text-slate-300 hover:border-slate-500 light:bg-white/85 light:border-slate-300 light:text-slate-700'
+            }`}
+          >
+            <div className="min-w-0">
+              <div className="font-bold text-xs">跟随各界面默认风景（自动）</div>
+              <div className="text-[10px] text-slate-400 light:text-slate-500">
+                主页、编队、图鉴与寻访各使用专属官方原画
+              </div>
+            </div>
+            {settings.backgroundPreset === 'auto' && (
+              <span className="text-[10px] font-mono font-bold text-sky-300 light:text-sky-700 shrink-0">
+                使用中
+              </span>
+            )}
+          </button>
+
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+            {SCENIC_SCENE_OPTIONS.map((opt) => {
+              const active = settings.backgroundPreset === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  data-testid={`backdrop-preset-${opt.id}`}
+                  aria-pressed={active}
+                  onClick={() => {
+                    updateAppSettings({ backgroundPreset: opt.id });
+                    playTacticalSfx('click');
+                  }}
+                  className={`group relative overflow-hidden border text-left transition-all cursor-pointer ${
+                    active
+                      ? 'border-[#e5a52b] ring-1 ring-[#e5a52b]/60 light:border-[#d97706]'
+                      : 'border-[#2c3642] hover:border-sky-400/70 light:border-slate-300 light:hover:border-sky-500'
+                  }`}
+                >
+                  <div className="relative h-14 w-full overflow-hidden bg-[#0c1015]">
+                    <img
+                      src={opt.src}
+                      alt={opt.label}
+                      referrerPolicy="no-referrer"
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent" />
+                    <span className="absolute top-1 left-1 px-1 py-0.5 text-[9px] font-mono bg-black/65 text-slate-200 border border-white/15">
+                      {opt.region}
+                    </span>
+                    {active && (
+                      <span className="absolute top-1 right-1 px-1 py-0.5 text-[9px] font-mono font-bold bg-[#e5a52b] text-[#111418]">
+                        ✓
+                      </span>
+                    )}
+                  </div>
+                  <div className="px-2 py-1 bg-[#111519]/90 light:bg-white/90 text-[10px] font-bold text-slate-200 light:text-slate-800 truncate">
+                    {opt.label}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+
         {/* 1. 音频与背景音乐 */}
-        <section className="space-y-3 border border-[#323d48] bg-[#161b20] light:border-[#cbd5e1] light:bg-[#f8fafc] p-3.5">
+        <section className="space-y-3 border border-[#323d48] bg-[#161b20]/76 light:border-[#cbd5e1] light:bg-[#f8fafc]/78 p-3.5">
           <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#2a333d] light:border-[#e2e8f0]">
             <div className="flex items-center gap-2">
               <span className="w-1.5 h-3.5 bg-[#e5a52b] light:bg-[#d97706]" />
@@ -281,7 +370,7 @@ export function SettingsModal({
         </section>
 
         {/* 2. 战斗演出与视觉特效 */}
-        <section className="space-y-3 border border-[#323d48] bg-[#161b20] light:border-[#cbd5e1] light:bg-[#f8fafc] p-3.5">
+        <section className="space-y-3 border border-[#323d48] bg-[#161b20]/76 light:border-[#cbd5e1] light:bg-[#f8fafc]/78 p-3.5">
           <div className="flex items-center gap-2 pb-2 border-b border-[#2a333d] light:border-[#e2e8f0]">
             <span className="w-1.5 h-3.5 bg-sky-400 light:bg-sky-600" />
             <h4 className="font-bold text-slate-100 light:text-slate-900 tracking-wider uppercase m-0">
@@ -380,7 +469,7 @@ export function SettingsModal({
 
         {/* 3. 当前登录账户操作 */}
         {activeUsername && onLogout && (
-          <section className="flex items-center justify-between gap-3 border border-[#323d48] bg-[#161b20] light:border-[#cbd5e1] light:bg-[#f8fafc] p-3.5">
+          <section className="flex items-center justify-between gap-3 border border-[#323d48] bg-[#161b20]/76 light:border-[#cbd5e1] light:bg-[#f8fafc]/78 p-3.5">
             <div>
               <div className="text-[10px] font-mono text-slate-400 light:text-slate-500">当前接入博士</div>
               <div className="text-xs font-bold text-white light:text-slate-900">{activeUsername}</div>
