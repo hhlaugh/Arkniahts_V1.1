@@ -288,8 +288,19 @@ export function playTacticalSfx(kind: 'click' | 'confirm' | 'alert' = 'click'): 
  * 3★/4★/5★ 统一使用清脆顺滑的实体翻牌音效，仅 6★ 具备专属预兆升格与传说级震撼金光和弦。
  */
 export function playGachaSfx(
-  kind: 'summon' | 'flip' | 'upgrade' | 'rarity5' | 'rarity6' | 'packTear' | 'packBurst' | 'packDeal',
+  kind:
+    | 'summon'
+    | 'flip'
+    | 'upgrade'
+    | 'rarity5'
+    | 'rarity6'
+    | 'packZip'
+    | 'packTear'
+    | 'packBurst'
+    | 'packDeal'
+    | 'coinSettle',
   rarity = 3,
+  progress = 0,
 ): void {
   const vol = computeEffectiveSfxVolume();
   if (vol <= 0) return;
@@ -317,7 +328,7 @@ export function playGachaSfx(
         osc.frequency.exponentialRampToValueAtTime(freqEnd, now + startOffset + duration);
       }
       gain.gain.setValueAtTime(0.0001, now + startOffset);
-      gain.gain.linearRampToValueAtTime(vol * peakGain, now + startOffset + 0.014);
+      gain.gain.linearRampToValueAtTime(vol * peakGain, now + startOffset + 0.012);
       gain.gain.exponentialRampToValueAtTime(0.0001, now + startOffset + duration);
       osc.connect(gain);
       gain.connect(dest ?? ctx.destination);
@@ -367,35 +378,47 @@ export function playGachaSfx(
 
     const playUnifiedFlip = () => {
       // 实体卡片翻动气流感 + 轻脆机械落位微响（3★/4★/5★ 统一）
-      playWhoosh(0, 0.095, 950, 2600, 1.3, 0.16);
-      playTone(460, 720, 0.015, 0.065, 'triangle', 0.13);
-      playTone(720, 720, 0.045, 0.11, 'sine', 0.085);
+      playWhoosh(0, 0.11, 920, 2500, 1.3, 0.16);
+      playTone(460, 720, 0.02, 0.07, 'triangle', 0.13);
+      playTone(720, 720, 0.055, 0.12, 'sine', 0.085);
     };
+
+    const clampedProgress = Math.max(0, Math.min(1, progress));
 
     if (kind === 'summon') {
       playWhoosh(0, 0.22, 420, 1400, 1.1, 0.14);
       playTone(220, 440, 0, 0.24, 'triangle', 0.18);
       playTone(330, 660, 0.05, 0.24, 'sine', 0.14);
+    } else if (kind === 'packZip') {
+      // 拖拽拉链齿牙逐格咬合音：随进度音高微升，营造真实物理撕拉反馈
+      const toothFreq = 1900 + clampedProgress * 2200;
+      playWhoosh(0, 0.032, toothFreq, toothFreq * 1.28, 3.2, 0.13);
+      playTone(980 + clampedProgress * 640, 720 + clampedProgress * 420, 0, 0.026, 'triangle', 0.075);
     } else if (kind === 'packTear') {
-      // 彩六 Alpha 包式战术铝箔撕拉质感：高频撕裂嘶鸣 + 封口弹开微震
-      playWhoosh(0, 0.26, 1600, 4400, 1.55, 0.22);
-      playWhoosh(0.1, 0.16, 700, 1900, 1.1, 0.14);
-      playTone(260, 640, 0.18, 0.12, 'triangle', 0.14);
+      // 拉链高速拉开收尾 + 铝箔撕裂嘶鸣 + 封口弹开微震
+      for (let t = 0; t < 6; t += 1) {
+        const offset = t * 0.024;
+        const toothFreq = 2000 + t * 440;
+        playWhoosh(offset, 0.03, toothFreq, toothFreq * 1.25, 3.0, 0.12);
+        playTone(1100 + t * 180, 820 + t * 140, offset, 0.024, 'triangle', 0.07);
+      }
+      playWhoosh(0.04, 0.24, 1700, 4600, 1.45, 0.2);
+      playTone(280, 680, 0.17, 0.12, 'triangle', 0.14);
     } else if (kind === 'packBurst') {
       // 撕开卡包瞬间依据整包最高稀有度释放的光芒音效
       if (rarity >= 6) {
-        playTone(130.81, 65.41, 0, 0.34, 'triangle', 0.28);
-        playWhoosh(0, 0.32, 900, 3800, 1.0, 0.22);
-        playTone(392.0, 783.99, 0.04, 0.45, 'triangle', 0.18);
-        playTone(523.25, 1046.5, 0.08, 0.52, 'sine', 0.18);
-        playTone(659.25, 1318.5, 0.12, 0.5, 'sine', 0.14);
+        playTone(130.81, 65.41, 0, 0.34, 'triangle', 0.26);
+        playWhoosh(0, 0.32, 900, 3800, 1.0, 0.2);
+        playTone(392.0, 783.99, 0.04, 0.45, 'triangle', 0.16);
+        playTone(523.25, 1046.5, 0.08, 0.52, 'sine', 0.16);
+        playTone(659.25, 1318.5, 0.12, 0.5, 'sine', 0.13);
       } else if (rarity === 5) {
         playWhoosh(0, 0.24, 800, 3000, 1.2, 0.18);
-        playTone(440, 659.25, 0.02, 0.32, 'triangle', 0.16);
-        playTone(659.25, 880, 0.06, 0.36, 'sine', 0.14);
+        playTone(440, 659.25, 0.02, 0.32, 'triangle', 0.15);
+        playTone(659.25, 880, 0.06, 0.36, 'sine', 0.13);
       } else if (rarity === 4) {
         playWhoosh(0, 0.18, 900, 2500, 1.35, 0.15);
-        playTone(392, 587.33, 0.02, 0.26, 'sine', 0.14);
+        playTone(392, 587.33, 0.02, 0.26, 'sine', 0.13);
       } else {
         playWhoosh(0, 0.15, 700, 2000, 1.3, 0.13);
         playTone(330, 440, 0.02, 0.2, 'sine', 0.11);
@@ -407,18 +430,17 @@ export function playGachaSfx(
     } else if (kind === 'flip' || kind === 'rarity5') {
       playUnifiedFlip();
     } else if (kind === 'upgrade') {
-      // 仅 6★ 触发的翻牌前金光蓄力预兆
-      playWhoosh(0, 0.2, 600, 2200, 1.4, 0.18);
-      playTone(392.0, 587.33, 0, 0.19, 'sine', 0.16);
-      playTone(587.33, 880.0, 0.04, 0.2, 'triangle', 0.14);
+      // 仅 6★ 翻卡扬起时的柔和上升气息预兆（流畅衔接重击和弦，无顿挫）
+      playWhoosh(0, 0.42, 480, 1800, 1.2, 0.13);
+      playTone(329.63, 523.25, 0.02, 0.36, 'sine', 0.11);
     } else if (kind === 'rarity6') {
-      // 6★ 专属传说降临：翻牌气流 → 重击低频冲击 → 温润金色号角和弦 → 高音星芒余韵（匹配慢 25% 的翻牌中线）
-      playWhoosh(0, 0.2, 800, 3200, 1.2, 0.2);
+      // 6★ 专属传说降临：翻牌气流 → 重击低频冲击 → 温润金色号角和弦 → 高音星芒余韵
+      playWhoosh(0, 0.22, 820, 3200, 1.15, 0.18);
 
       // 落地重击低音与爆裂气流
-      playTone(146.83, 55.0, 0.18, 0.38, 'triangle', 0.32);
-      playTone(110.0, 48.0, 0.18, 0.34, 'sine', 0.26);
-      playWhoosh(0.19, 0.32, 1400, 4600, 0.95, 0.22);
+      playTone(146.83, 55.0, 0.16, 0.38, 'triangle', 0.32);
+      playTone(110.0, 48.0, 0.16, 0.34, 'sine', 0.26);
+      playWhoosh(0.17, 0.34, 1400, 4600, 0.95, 0.22);
 
       // 温润低通滤波和弦总线，避免高频刺耳
       const bus =
@@ -426,19 +448,24 @@ export function playGachaSfx(
       if (bus !== ctx.destination) {
         const lpf = bus as BiquadFilterNode;
         lpf.type = 'lowpass';
-        lpf.frequency.setValueAtTime(3200, now + 0.19);
+        lpf.frequency.setValueAtTime(3200, now + 0.17);
         lpf.connect(ctx.destination);
       }
 
       // 传说金色宏大和弦（C大调九和弦层次绽放）
-      playTone(261.63, 261.63, 0.2, 0.78, 'triangle', 0.22, bus);
-      playTone(392.0, 392.0, 0.21, 0.78, 'triangle', 0.18, bus);
-      playTone(523.25, 523.25, 0.23, 0.8, 'triangle', 0.22, bus);
-      playTone(659.25, 659.25, 0.26, 0.8, 'sine', 0.19, bus);
-      playTone(783.99, 783.99, 0.29, 0.82, 'triangle', 0.19, bus);
-      playTone(1046.5, 1046.5, 0.33, 0.84, 'sine', 0.18, bus);
-      playTone(1174.66, 1174.66, 0.37, 0.76, 'sine', 0.12, bus);
-      playTone(1567.98, 1567.98, 0.42, 0.7, 'sine', 0.11, bus);
+      playTone(261.63, 261.63, 0.18, 0.78, 'triangle', 0.22, bus);
+      playTone(392.0, 392.0, 0.19, 0.78, 'triangle', 0.18, bus);
+      playTone(523.25, 523.25, 0.21, 0.8, 'triangle', 0.22, bus);
+      playTone(659.25, 659.25, 0.24, 0.8, 'sine', 0.19, bus);
+      playTone(783.99, 783.99, 0.27, 0.82, 'triangle', 0.19, bus);
+      playTone(1046.5, 1046.5, 0.31, 0.84, 'sine', 0.18, bus);
+      playTone(1174.66, 1174.66, 0.35, 0.76, 'sine', 0.12, bus);
+      playTone(1567.98, 1567.98, 0.4, 0.7, 'sine', 0.11, bus);
+    } else if (kind === 'coinSettle') {
+      // 重复干员转化合成玉汇入余额的清脆晶矿汇集音效
+      playTone(880.0, 880.0, 0, 0.14, 'sine', 0.11);
+      playTone(1174.66, 1174.66, 0.06, 0.16, 'triangle', 0.11);
+      playTone(1567.98, 1567.98, 0.12, 0.26, 'sine', 0.13);
     }
   } catch {
     // 忽略浏览器音频上下文限制异常

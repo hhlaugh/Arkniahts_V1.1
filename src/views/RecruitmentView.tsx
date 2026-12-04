@@ -44,6 +44,15 @@ interface PendingReveal {
   readonly instantReveal: boolean;
   readonly slotStatuses: readonly SlotPullStatus[];
   readonly autoPlaying: boolean;
+  readonly balanceBeforeSettlement: number;
+}
+
+interface ConvertedSummaryItem {
+  readonly cardId: CardFrameCardId;
+  readonly name: string;
+  readonly rarity: number;
+  readonly count: number;
+  readonly totalOriginite: number;
 }
 
 interface LegendaryParticleSpec {
@@ -56,50 +65,50 @@ interface LegendaryParticleSpec {
   readonly dur: string;
 }
 
-// 5★ 资深卡牌翻动轨迹散落的金色火花粒子（随 3D 翻弧自左向右飞散，不触发震屏）
+// 5★ 资深卡牌翻动轨迹散落的金色火花粒子（随连续 0.86s 3D 翻弧飞散，无震屏）
 const FIVE_STAR_ARC_PARTICLES: readonly LegendaryParticleSpec[] = [
-  { left: '22%', top: '36%', px: '-44px', py: '-38px', sizeCls: 'w-1.5 h-1.5', delay: '0.08s', dur: '0.88s' },
-  { left: '38%', top: '24%', px: '-16px', py: '-52px', sizeCls: 'w-2 h-2', delay: '0.12s', dur: '0.94s' },
-  { left: '52%', top: '18%', px: '12px', py: '-56px', sizeCls: 'w-2 h-2', delay: '0.18s', dur: '0.96s' },
-  { left: '68%', top: '28%', px: '44px', py: '-42px', sizeCls: 'w-1.5 h-1.5', delay: '0.22s', dur: '0.9s' },
-  { left: '80%', top: '44%', px: '56px', py: '-14px', sizeCls: 'w-2 h-2', delay: '0.26s', dur: '0.92s' },
-  { left: '16%', top: '62%', px: '-52px', py: '12px', sizeCls: 'w-1.5 h-1.5', delay: '0.14s', dur: '0.86s' },
-  { left: '78%', top: '68%', px: '52px', py: '20px', sizeCls: 'w-1.5 h-1.5', delay: '0.3s', dur: '0.88s' },
-  { left: '48%', top: '82%', px: '8px', py: '44px', sizeCls: 'w-1.5 h-1.5', delay: '0.32s', dur: '0.84s' },
-  { left: '34%', top: '76%', px: '-28px', py: '38px', sizeCls: 'w-1.5 h-1.5', delay: '0.28s', dur: '0.86s' },
-  { left: '62%', top: '54%', px: '36px', py: '-22px', sizeCls: 'w-1.5 h-1.5', delay: '0.24s', dur: '0.9s' },
+  { left: '22%', top: '36%', px: '-44px', py: '-38px', sizeCls: 'w-1.5 h-1.5', delay: '0.18s', dur: '0.84s' },
+  { left: '38%', top: '24%', px: '-16px', py: '-52px', sizeCls: 'w-2 h-2', delay: '0.24s', dur: '0.88s' },
+  { left: '52%', top: '18%', px: '12px', py: '-56px', sizeCls: 'w-2 h-2', delay: '0.32s', dur: '0.92s' },
+  { left: '68%', top: '28%', px: '44px', py: '-42px', sizeCls: 'w-1.5 h-1.5', delay: '0.4s', dur: '0.88s' },
+  { left: '80%', top: '44%', px: '56px', py: '-14px', sizeCls: 'w-2 h-2', delay: '0.48s', dur: '0.86s' },
+  { left: '16%', top: '62%', px: '-52px', py: '12px', sizeCls: 'w-1.5 h-1.5', delay: '0.28s', dur: '0.84s' },
+  { left: '78%', top: '68%', px: '52px', py: '20px', sizeCls: 'w-1.5 h-1.5', delay: '0.54s', dur: '0.84s' },
+  { left: '48%', top: '82%', px: '8px', py: '44px', sizeCls: 'w-1.5 h-1.5', delay: '0.58s', dur: '0.82s' },
+  { left: '34%', top: '76%', px: '-28px', py: '38px', sizeCls: 'w-1.5 h-1.5', delay: '0.52s', dur: '0.84s' },
+  { left: '62%', top: '54%', px: '36px', py: '-22px', sizeCls: 'w-1.5 h-1.5', delay: '0.46s', dur: '0.86s' },
 ];
 
-// 6★ 传说卡牌沿 3D 翻弧轨迹甩出与撞击瞬间迸发的金色火星微粒（同步慢约 25% 的 6★ 翻牌节奏）
+// 6★ 传说卡牌沿 1.22s 炉石传说式翻弧甩出与重击落盘瞬间迸发的金色微粒
 const LEGENDARY_PARTICLES: readonly LegendaryParticleSpec[] = [
-  { left: '18%', top: '34%', px: '-54px', py: '-48px', sizeCls: 'w-2 h-2', delay: '0.08s', dur: '1.15s' },
-  { left: '32%', top: '20%', px: '-24px', py: '-66px', sizeCls: 'w-2.5 h-2.5', delay: '0.14s', dur: '1.22s' },
-  { left: '50%', top: '14%', px: '6px', py: '-82px', sizeCls: 'w-2.5 h-2.5', delay: '0.2s', dur: '1.34s' },
-  { left: '68%', top: '22%', px: '38px', py: '-64px', sizeCls: 'w-2 h-2', delay: '0.24s', dur: '1.26s' },
-  { left: '84%', top: '38%', px: '64px', py: '-28px', sizeCls: 'w-2 h-2', delay: '0.28s', dur: '1.22s' },
-  { left: '12%', top: '52%', px: '-66px', py: '-24px', sizeCls: 'w-1.5 h-1.5', delay: '0.16s', dur: '1.24s' },
-  { left: '88%', top: '52%', px: '68px', py: '-18px', sizeCls: 'w-2 h-2', delay: '0.32s', dur: '1.24s' },
-  { left: '18%', top: '80%', px: '-56px', py: '26px', sizeCls: 'w-1.5 h-1.5', delay: '0.36s', dur: '1.16s' },
-  { left: '82%', top: '78%', px: '60px', py: '28px', sizeCls: 'w-1.5 h-1.5', delay: '0.38s', dur: '1.18s' },
-  { left: '34%', top: '10%', px: '-30px', py: '-78px', sizeCls: 'w-2.5 h-2.5', delay: '0.34s', dur: '1.32s' },
-  { left: '66%', top: '12%', px: '32px', py: '-76px', sizeCls: 'w-2 h-2', delay: '0.36s', dur: '1.28s' },
-  { left: '50%', top: '8%', px: '4px', py: '-90px', sizeCls: 'w-2.5 h-2.5', delay: '0.38s', dur: '1.38s' },
-  { left: '28%', top: '90%', px: '-34px', py: '48px', sizeCls: 'w-1.5 h-1.5', delay: '0.4s', dur: '1.12s' },
-  { left: '72%', top: '88%', px: '36px', py: '46px', sizeCls: 'w-1.5 h-1.5', delay: '0.42s', dur: '1.14s' },
-  { left: '8%', top: '36%', px: '-70px', py: '-8px', sizeCls: 'w-1.5 h-1.5', delay: '0.26s', dur: '1.28s' },
-  { left: '92%', top: '34%', px: '72px', py: '-10px', sizeCls: 'w-2 h-2', delay: '0.34s', dur: '1.3s' },
-  { left: '26%', top: '32%', px: '-24px', py: '-54px', sizeCls: 'w-1.5 h-1.5', delay: '0.44s', dur: '1.1s' },
-  { left: '74%', top: '30%', px: '26px', py: '-52px', sizeCls: 'w-1.5 h-1.5', delay: '0.45s', dur: '1.08s' },
-  { left: '20%', top: '66%', px: '-46px', py: '-40px', sizeCls: 'w-1.5 h-1.5', delay: '0.4s', dur: '1.2s' },
-  { left: '80%', top: '64%', px: '48px', py: '-38px', sizeCls: 'w-1.5 h-1.5', delay: '0.42s', dur: '1.18s' },
-  { left: '44%', top: '92%', px: '-12px', py: '54px', sizeCls: 'w-1.5 h-1.5', delay: '0.42s', dur: '1.14s' },
-  { left: '58%', top: '90%', px: '16px', py: '52px', sizeCls: 'w-1.5 h-1.5', delay: '0.44s', dur: '1.12s' },
+  { left: '18%', top: '34%', px: '-54px', py: '-48px', sizeCls: 'w-2 h-2', delay: '0.24s', dur: '1.08s' },
+  { left: '32%', top: '20%', px: '-24px', py: '-66px', sizeCls: 'w-2.5 h-2.5', delay: '0.34s', dur: '1.14s' },
+  { left: '50%', top: '14%', px: '6px', py: '-82px', sizeCls: 'w-2.5 h-2.5', delay: '0.46s', dur: '1.2s' },
+  { left: '68%', top: '22%', px: '38px', py: '-64px', sizeCls: 'w-2 h-2', delay: '0.56s', dur: '1.16s' },
+  { left: '84%', top: '38%', px: '64px', py: '-28px', sizeCls: 'w-2 h-2', delay: '0.68s', dur: '1.12s' },
+  { left: '12%', top: '52%', px: '-66px', py: '-24px', sizeCls: 'w-1.5 h-1.5', delay: '0.38s', dur: '1.14s' },
+  { left: '88%', top: '52%', px: '68px', py: '-18px', sizeCls: 'w-2 h-2', delay: '0.74s', dur: '1.14s' },
+  { left: '18%', top: '80%', px: '-56px', py: '26px', sizeCls: 'w-1.5 h-1.5', delay: '0.82s', dur: '1.08s' },
+  { left: '82%', top: '78%', px: '60px', py: '28px', sizeCls: 'w-1.5 h-1.5', delay: '0.86s', dur: '1.1s' },
+  { left: '34%', top: '10%', px: '-30px', py: '-78px', sizeCls: 'w-2.5 h-2.5', delay: '0.78s', dur: '1.22s' },
+  { left: '66%', top: '12%', px: '32px', py: '-76px', sizeCls: 'w-2 h-2', delay: '0.82s', dur: '1.18s' },
+  { left: '50%', top: '8%', px: '4px', py: '-90px', sizeCls: 'w-2.5 h-2.5', delay: '0.88s', dur: '1.26s' },
+  { left: '28%', top: '90%', px: '-34px', py: '48px', sizeCls: 'w-1.5 h-1.5', delay: '0.9s', dur: '1.06s' },
+  { left: '72%', top: '88%', px: '36px', py: '46px', sizeCls: 'w-1.5 h-1.5', delay: '0.92s', dur: '1.08s' },
+  { left: '8%', top: '36%', px: '-70px', py: '-8px', sizeCls: 'w-1.5 h-1.5', delay: '0.58s', dur: '1.16s' },
+  { left: '92%', top: '34%', px: '72px', py: '-10px', sizeCls: 'w-2 h-2', delay: '0.76s', dur: '1.18s' },
+  { left: '26%', top: '32%', px: '-24px', py: '-54px', sizeCls: 'w-1.5 h-1.5', delay: '0.92s', dur: '1.04s' },
+  { left: '74%', top: '30%', px: '26px', py: '-52px', sizeCls: 'w-1.5 h-1.5', delay: '0.94s', dur: '1.04s' },
+  { left: '20%', top: '66%', px: '-46px', py: '-40px', sizeCls: 'w-1.5 h-1.5', delay: '0.88s', dur: '1.12s' },
+  { left: '80%', top: '64%', px: '48px', py: '-38px', sizeCls: 'w-1.5 h-1.5', delay: '0.9s', dur: '1.1s' },
+  { left: '44%', top: '92%', px: '-12px', py: '54px', sizeCls: 'w-1.5 h-1.5', delay: '0.92s', dur: '1.06s' },
+  { left: '58%', top: '90%', px: '16px', py: '52px', sizeCls: 'w-1.5 h-1.5', delay: '0.95s', dur: '1.06s' },
 ];
 
 /**
  * 干员寻访：
- * 合成玉单货币；先算后演——performPull 纯函数产出结果 → applyPullOutcome 落库 → 3D 卡背手动翻牌演出；
- * 背面未翻开前可通过边缘漏光窥见稀有度；5★ 继承原 6★ 爆发特效，6★ 具备炉石传说级震动、强金光、粒子与翻动金光拖影。
+ * 合成玉单货币；先算后演——performPull 纯函数产出结果 → applyPullOutcome 落库 → 彩六 Alpha 包撕开 + 炉石传说级连续 3D 翻牌演出；
+ * 背面未翻开前可通过边缘漏光窥见稀有度；全部翻开后自动结算重复转化资源汇入顶部合成玉余额。
  */
 export function RecruitmentView({ onBack, onOpenDeckEditor }: RecruitmentViewProps) {
   const { uiTheme } = useAppSettings();
@@ -108,12 +117,16 @@ export function RecruitmentView({ onBack, onOpenDeckEditor }: RecruitmentViewPro
   const [isTest] = useState(() => isTestAccount());
   const [collection, setCollection] = useState(() => getActiveCollection());
   const [pending, setPending] = useState<PendingReveal | null>(null);
+  const [displayBalance, setDisplayBalance] = useState(() => getActiveCollection().currency.originite);
+  const [settlementPulse, setSettlementPulse] = useState(false);
   const [inspectCard, setInspectCard] = useState<UiCardDefinition | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const revealGridRef = useRef<HTMLDivElement | null>(null);
   const timersRef = useRef<number[]>([]);
+  const autoTimerRef = useRef<number | null>(null);
   const pendingRef = useRef<PendingReveal | null>(null);
   const flippingSlotsRef = useRef<Set<number>>(new Set());
+  const settledSeedRef = useRef<number | null>(null);
 
   pendingRef.current = pending;
 
@@ -133,12 +146,20 @@ export function RecruitmentView({ onBack, onOpenDeckEditor }: RecruitmentViewPro
     [collection.owned],
   );
 
+  const clearAutoTimer = useCallback(() => {
+    if (autoTimerRef.current !== null) {
+      window.clearTimeout(autoTimerRef.current);
+      autoTimerRef.current = null;
+    }
+  }, []);
+
   const clearAllTimers = useCallback(() => {
+    clearAutoTimer();
     for (const id of timersRef.current) {
       window.clearTimeout(id);
     }
     timersRef.current = [];
-  }, []);
+  }, [clearAutoTimer]);
 
   const scheduleTimer = useCallback((fn: () => void, ms: number) => {
     const id = window.setTimeout(() => {
@@ -149,6 +170,17 @@ export function RecruitmentView({ onBack, onOpenDeckEditor }: RecruitmentViewPro
     return id;
   }, []);
 
+  const scheduleAutoTimer = useCallback(
+    (fn: () => void, ms: number) => {
+      clearAutoTimer();
+      autoTimerRef.current = window.setTimeout(() => {
+        autoTimerRef.current = null;
+        fn();
+      }, ms);
+    },
+    [clearAutoTimer],
+  );
+
   useEffect(() => {
     return () => {
       clearAllTimers();
@@ -156,41 +188,52 @@ export function RecruitmentView({ onBack, onOpenDeckEditor }: RecruitmentViewPro
   }, [clearAllTimers]);
 
   const triggerRarityFeedback = useCallback(
-    (rarity: number) => {
+    (rarity: number, immediate = false) => {
       if (rarity >= 6) {
-        playGachaSfx('rarity6');
-        if (!prefersReducedMotion) {
-          // 6★ 炉石传说级翻开撞击震动：跟随 3D 翻弧过中线落盘瞬间触发强力多轴震撼
+        if (immediate || prefersReducedMotion) {
+          playGachaSfx('rarity6');
+          return;
+        }
+        // 起手轻扬预兆音 → 连续翻弧落地瞬间触发传说重击和弦与震撼震屏，全程零停顿
+        playGachaSfx('upgrade');
+        scheduleTimer(() => {
+          playGachaSfx('rarity6');
+        }, 720);
+        scheduleTimer(() => {
           revealGridRef.current?.animate?.(
             [
               { transform: 'translate(0, 0) rotate(0deg)' },
-              { transform: 'translate(0, 0) rotate(0deg)', offset: 0.34 },
-              { transform: 'translate(-3px, 2px) rotate(-0.25deg)', offset: 0.44 },
-              { transform: 'translate(10px, -8px) rotate(0.8deg)', offset: 0.56 },
-              { transform: 'translate(-9px, 7px) rotate(-0.7deg)', offset: 0.68 },
-              { transform: 'translate(6px, -4px) rotate(0.45deg)', offset: 0.8 },
-              { transform: 'translate(-4px, 2px) rotate(-0.25deg)', offset: 0.9 },
+              { transform: 'translate(10px, -8px) rotate(0.75deg)', offset: 0.16 },
+              { transform: 'translate(-9px, 7px) rotate(-0.65deg)', offset: 0.34 },
+              { transform: 'translate(6px, -4px) rotate(0.4deg)', offset: 0.54 },
+              { transform: 'translate(-3px, 2px) rotate(-0.2deg)', offset: 0.76 },
               { transform: 'translate(0, 0) rotate(0deg)' },
             ],
-            { duration: 960, easing: 'ease-out' },
+            { duration: 520, easing: 'ease-out' },
           );
-        }
+        }, 880);
       } else {
         // 5★ 及以下统一使用翻牌音效且不触发震屏，震动与专属音效仅保留给 6★
-        playGachaSfx('flip');
+        if (immediate || prefersReducedMotion || rarity < 5) {
+          playGachaSfx('flip');
+        } else {
+          scheduleTimer(() => {
+            playGachaSfx('flip');
+          }, 160);
+        }
       }
     },
-    [prefersReducedMotion],
+    [prefersReducedMotion, scheduleTimer],
   );
 
   const commitSlotReveal = useCallback(
-    (index: number) => {
+    (index: number, instant = false) => {
       const current = pendingRef.current;
       if (!current || current.revealedSlots[index]) return;
       const cardId = current.outcome.results[index];
       const rarity = rarityOf(cardId);
       flippingSlotsRef.current.delete(index);
-      triggerRarityFeedback(rarity);
+      triggerRarityFeedback(rarity, instant);
 
       setPending((prev) => {
         if (!prev) return prev;
@@ -215,99 +258,28 @@ export function RecruitmentView({ onBack, onOpenDeckEditor }: RecruitmentViewPro
         return;
       }
 
-      flippingSlotsRef.current.add(index);
       const rarity = rarityOf(current.outcome.results[index]);
-      const isSingle = current.outcome.results.length === 1;
+      // 取消翻牌前摇晃卡顿等待：触发即刻进入连续 3D 翻弧（6★ 约 1.22s、5★ 约 0.86s、低星约 0.56s）
+      commitSlotReveal(index, false);
 
-      if (prefersReducedMotion) {
-        commitSlotReveal(index);
-        if (onSettled) {
-          scheduleTimer(onSettled, 70);
-        }
-        return;
-      }
-
-      // 玩家手动点击翻牌时响应迅速；6★ 整体翻开节奏比其他稀有度慢约 25% 以强化史诗厚重感
-      const preChargeMs =
-        rarity >= 6
-          ? mode === 'manual'
-            ? 115
-            : isSingle
-              ? 275
-              : 200
-          : mode === 'manual'
-            ? rarity === 5
-              ? 90
-              : 20
-            : isSingle
-              ? 220
-              : 160;
-      const upgradeMs =
-        rarity >= 6
-          ? mode === 'manual'
-            ? 300
-            : 600
-          : rarity === 5
-            ? mode === 'manual'
-              ? 160
-              : 300
-            : 0;
-      const settleAfterFlipMs = rarity >= 6 ? 950 : rarity === 5 ? 440 : 180;
-
-      if (preChargeMs <= 30 && upgradeMs === 0) {
-        commitSlotReveal(index);
-        if (onSettled) {
-          scheduleTimer(onSettled, settleAfterFlipMs);
-        }
-        return;
-      }
-
-      setPending((prev) =>
-        prev
-          ? {
-              ...prev,
-              chargingSlot: index,
-              upgradeSlot: null,
-              upgradeTier: null,
-            }
-          : prev,
-      );
-
-      if (upgradeMs > 0) {
-        scheduleTimer(() => {
-          const latest = pendingRef.current;
-          if (!latest || latest.revealedSlots[index]) return;
-          if (rarity >= 6) {
-            playGachaSfx('upgrade');
-          }
-          setPending((prev) =>
-            prev
-              ? {
-                  ...prev,
-                  chargingSlot: index,
-                  upgradeSlot: index,
-                  upgradeTier: rarity >= 6 ? 'rainbow' : 'gold',
-                }
-              : prev,
-          );
-
-          scheduleTimer(() => {
-            commitSlotReveal(index);
-            if (onSettled) {
-              scheduleTimer(onSettled, settleAfterFlipMs);
-            }
-          }, upgradeMs);
-        }, preChargeMs);
-      } else {
-        scheduleTimer(() => {
-          commitSlotReveal(index);
-          if (onSettled) {
-            scheduleTimer(onSettled, settleAfterFlipMs);
-          }
-        }, preChargeMs);
+      if (onSettled) {
+        const settleAfterFlipMs = prefersReducedMotion
+          ? 70
+          : mode === 'auto'
+            ? rarity >= 6
+              ? 1320
+              : rarity === 5
+                ? 760
+                : 300
+            : rarity >= 6
+              ? 1100
+              : rarity === 5
+                ? 620
+                : 240;
+        scheduleAutoTimer(onSettled, settleAfterFlipMs);
       }
     },
-    [commitSlotReveal, prefersReducedMotion, scheduleTimer],
+    [commitSlotReveal, prefersReducedMotion, scheduleAutoTimer],
   );
 
   const stepAutoSequence = useCallback(() => {
@@ -329,7 +301,7 @@ export function RecruitmentView({ onBack, onOpenDeckEditor }: RecruitmentViewPro
   const handleManualFlipSlot = (index: number) => {
     const current = pendingRef.current;
     if (!current || current.revealedSlots[index] || flippingSlotsRef.current.has(index)) return;
-    clearAllTimers();
+    clearAutoTimer();
     runSlotFlipSequence(index, 'manual', () => {
       if (pendingRef.current?.autoPlaying) {
         stepAutoSequence();
@@ -344,11 +316,11 @@ export function RecruitmentView({ onBack, onOpenDeckEditor }: RecruitmentViewPro
     if (isComplete) return;
     playTacticalSfx('click');
     if (current.autoPlaying) {
-      clearAllTimers();
+      clearAutoTimer();
       setPending((prev) => (prev ? { ...prev, autoPlaying: false } : prev));
     } else {
       setPending((prev) => (prev ? { ...prev, autoPlaying: true } : prev));
-      scheduleTimer(() => {
+      scheduleAutoTimer(() => {
         stepAutoSequence();
       }, 60);
     }
@@ -363,6 +335,7 @@ export function RecruitmentView({ onBack, onOpenDeckEditor }: RecruitmentViewPro
 
     if (prefersReducedMotion) {
       playGachaSfx('packBurst', maxRarity);
+      playGachaSfx(maxRarity >= 6 ? 'rarity6' : 'flip', maxRarity);
       setPending((prev) => (prev ? { ...prev, packStage: 'cards' } : prev));
       return;
     }
@@ -371,12 +344,13 @@ export function RecruitmentView({ onBack, onOpenDeckEditor }: RecruitmentViewPro
     playGachaSfx('packTear', maxRarity);
     setPending((prev) => (prev ? { ...prev, packStage: 'tearing' } : prev));
 
-    // 撕拉封条后约 220ms 爆出整包最高稀有度光芒（6★ 光芒驻留略长），再顺次展开卡片进入翻牌
+    // 撕拉封条后约 220ms 爆出整包最高稀有度光芒，同时依据最高稀有度先播放一次翻卡音效增强获得感
     scheduleTimer(() => {
       playGachaSfx('packBurst', maxRarity);
+      playGachaSfx(maxRarity >= 6 ? 'rarity6' : 'flip', maxRarity);
       setPending((prev) => (prev ? { ...prev, packStage: 'bursting' } : prev));
 
-      const burstHoldMs = maxRarity >= 6 ? 860 : maxRarity === 5 ? 680 : 540;
+      const burstHoldMs = maxRarity >= 6 ? 920 : maxRarity === 5 ? 700 : 540;
       scheduleTimer(() => {
         setPending((prev) => (prev ? { ...prev, packStage: 'dealing' } : prev));
 
@@ -408,7 +382,7 @@ export function RecruitmentView({ onBack, onOpenDeckEditor }: RecruitmentViewPro
       }
     });
     if (highestUnrevealedRarity > 0) {
-      triggerRarityFeedback(highestUnrevealedRarity);
+      triggerRarityFeedback(highestUnrevealedRarity, true);
     }
 
     setPending((prev) =>
@@ -473,7 +447,11 @@ export function RecruitmentView({ onBack, onOpenDeckEditor }: RecruitmentViewPro
     });
 
     const updated = applyPullOutcome(outcome, DEFAULT_POOL.poolId, seed, count);
+    const balanceBeforeSettlement = updated.currency.originite - outcome.originiteGained;
+    settledSeedRef.current = null;
+    setSettlementPulse(false);
     setCollection(updated);
+    setDisplayBalance(balanceBeforeSettlement);
     playGachaSfx('summon');
 
     // 先进入 Alpha 包风格封包待撕开阶段 → 撕开亮出最高稀有度光芒 → 顺次展卡进入手动翻卡
@@ -488,6 +466,7 @@ export function RecruitmentView({ onBack, onOpenDeckEditor }: RecruitmentViewPro
       instantReveal: false,
       slotStatuses,
       autoPlaying: false,
+      balanceBeforeSettlement,
     });
     setNotice(null);
   };
@@ -502,6 +481,81 @@ export function RecruitmentView({ onBack, onOpenDeckEditor }: RecruitmentViewPro
   const conversionTotal = pending?.outcome.originiteGained ?? 0;
   const maxResultRarity = pending ? Math.max(...pending.outcome.results.map((id) => rarityOf(id))) : 0;
   const isSinglePull = pending?.outcome.results.length === 1;
+
+  const convertedSummaries = useMemo<readonly ConvertedSummaryItem[]>(() => {
+    if (!pending || pending.outcome.conversions.length === 0) return [];
+    const grouped = new Map<string, ConvertedSummaryItem>();
+    for (const conv of pending.outcome.conversions) {
+      const def = CARD_BY_ID.get(conv.cardId);
+      const existing = grouped.get(conv.cardId);
+      if (existing) {
+        grouped.set(conv.cardId, {
+          ...existing,
+          count: existing.count + 1,
+          totalOriginite: existing.totalOriginite + conv.originite,
+        });
+      } else {
+        grouped.set(conv.cardId, {
+          cardId: conv.cardId as CardFrameCardId,
+          name: def?.card_name_zh ?? conv.cardId,
+          rarity: def?.rarity ?? 4,
+          count: 1,
+          totalOriginite: conv.originite,
+        });
+      }
+    }
+    return Array.from(grouped.values()).sort(
+      (a, b) => b.totalOriginite - a.totalOriginite || b.rarity - a.rarity,
+    );
+  }, [pending]);
+
+  // 全部翻开后执行重复转化资源汇入顶部余额的结算计数动画
+  useEffect(() => {
+    if (!pending) {
+      setDisplayBalance(balance);
+      setSettlementPulse(false);
+      return;
+    }
+    if (!allRevealed) return;
+    if (settledSeedRef.current === pending.seed) return;
+    settledSeedRef.current = pending.seed;
+
+    if (conversionTotal <= 0 || prefersReducedMotion) {
+      setDisplayBalance(balance);
+      return;
+    }
+
+    const from = pending.balanceBeforeSettlement;
+    const to = balance;
+    const durationMs = 760;
+    const startTs = performance.now();
+    let rafId = 0;
+
+    setSettlementPulse(true);
+    playGachaSfx('coinSettle');
+
+    const tick = (now: number) => {
+      const elapsed = now - startTs;
+      const t = Math.min(1, elapsed / durationMs);
+      const eased = 1 - Math.pow(1 - t, 3);
+      setDisplayBalance(Math.round(from + (to - from) * eased));
+      if (t < 1) {
+        rafId = window.requestAnimationFrame(tick);
+      } else {
+        setDisplayBalance(to);
+      }
+    };
+
+    rafId = window.requestAnimationFrame(tick);
+    const pulseTimer = window.setTimeout(() => {
+      setSettlementPulse(false);
+    }, 1350);
+
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+      window.clearTimeout(pulseTimer);
+    };
+  }, [allRevealed, balance, conversionTotal, pending, prefersReducedMotion]);
 
   const renderFlipSlot = (cardId: CardFrameCardId, index: number, slot?: SlotPullStatus) => {
     const definition = CARD_BY_ID.get(cardId) as UiCardDefinition | undefined;
@@ -654,7 +708,7 @@ export function RecruitmentView({ onBack, onOpenDeckEditor }: RecruitmentViewPro
             <div className="gacha-flip-face gacha-flip-back">
               {isRevealed && (
                 <div
-                  className={`relative w-full h-full ${showSixStarVfx ? 'gacha-legend-slam' : ''}`}
+                  className="relative w-full h-full"
                   data-testid={`gacha-revealed-card-${index}`}
                 >
                   {/* 翻开后常驻未裁切边缘光芒（强度按星级递增：3★ < 4★ < 5★ < 6★） */}
@@ -700,7 +754,7 @@ export function RecruitmentView({ onBack, onOpenDeckEditor }: RecruitmentViewPro
                       <div className="absolute inset-0 z-10 pointer-events-none gacha-burst-6 bg-[radial-gradient(circle_at_50%_40%,rgba(255,250,210,0.95),rgba(251,191,36,0.6)_46%,transparent_74%)]" />
                       <div className="absolute inset-x-1 inset-y-0 z-10 pointer-events-none gacha-beam-6 bg-gradient-to-b from-amber-100/95 via-amber-400/45 to-transparent" />
                       <div className="absolute inset-0 overflow-hidden pointer-events-none z-10">
-                        <div className="absolute inset-y-0 w-1/3 bg-gradient-to-r from-transparent via-amber-100/75 to-transparent gacha-sweep" />
+                        <div className="absolute inset-y-0 w-1/3 bg-gradient-to-r from-transparent via-amber-100/75 to-transparent gacha-sweep-6" />
                         <div className="absolute inset-y-0 w-1/4 bg-gradient-to-r from-transparent via-white/65 to-transparent gacha-sweep-echo" />
                       </div>
                     </>
@@ -776,9 +830,22 @@ export function RecruitmentView({ onBack, onOpenDeckEditor }: RecruitmentViewPro
             <span className="text-slate-400 light:text-slate-600">
               账户 <strong className="text-slate-200 light:text-slate-900">{accountName}</strong> · 已收录 {ownedSpeciesCount}/{DEMO_CARDS.length}
             </span>
-            <span className="inline-flex items-center gap-1.5 text-amber-300 light:text-amber-700 font-bold">
+            <span
+              data-testid="gacha-balance-display"
+              className={`relative inline-flex items-center gap-1.5 text-amber-300 light:text-amber-700 font-bold transition-colors ${
+                settlementPulse && !prefersReducedMotion ? 'gacha-balance-pop' : ''
+              }`}
+            >
               <OrundumIcon size="sm" />
-              <span>合成玉 {balance}</span>
+              <span>合成玉 {displayBalance}</span>
+              {settlementPulse && conversionTotal > 0 && (
+                <span
+                  data-testid="gacha-balance-delta"
+                  className="ml-1 px-1.5 py-0.5 text-[10px] font-mono font-black bg-emerald-500/20 border border-emerald-400/70 text-emerald-200 light:bg-emerald-50 light:border-emerald-400 light:text-emerald-700 gacha-balance-delta-float"
+                >
+                  +{conversionTotal}
+                </span>
+              )}
             </span>
             {onOpenDeckEditor && (
               <Button variant="outline" size="sm" onClick={onOpenDeckEditor} className="text-xs">
@@ -929,6 +996,47 @@ export function RecruitmentView({ onBack, onOpenDeckEditor }: RecruitmentViewPro
                     )
                   )}
                 </div>
+
+                {allRevealed && conversionTotal > 0 && (
+                  <div
+                    data-testid="gacha-conversion-settlement"
+                    className="gacha-settle-panel relative overflow-hidden px-3 py-2.5 border border-emerald-500/45 bg-gradient-to-r from-emerald-950/65 via-[#131c22] to-amber-950/55 light:border-emerald-300 light:from-emerald-50 light:via-white light:to-amber-50 space-y-2"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono tabular-nums">
+                      <span className="inline-flex items-center gap-1.5 font-bold text-emerald-300 light:text-emerald-700">
+                        <OrundumIcon size="xs" />
+                        <span>重复转化为资源汇入余额</span>
+                      </span>
+                      <span className="inline-flex items-center gap-1.5 font-black text-amber-300 light:text-amber-700">
+                        <span>+{conversionTotal} 合成玉</span>
+                        {!prefersReducedMotion && (
+                          <span aria-hidden="true" className="inline-flex items-center text-emerald-300 light:text-emerald-600 gacha-settle-stream">
+                            ▲
+                          </span>
+                        )}
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {convertedSummaries.map((item, idx) => (
+                        <span
+                          key={item.cardId}
+                          style={{ '--settle-delay': `${idx * 55}ms` } as React.CSSProperties}
+                          className="gacha-settle-chip inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-mono border border-slate-600/60 bg-slate-900/75 text-slate-200 light:border-slate-300 light:bg-white light:text-slate-800 tabular-nums"
+                        >
+                          <span className={item.rarity >= 6 ? 'text-amber-300 light:text-amber-700 font-bold' : item.rarity === 5 ? 'text-amber-200 light:text-amber-700' : 'text-purple-300 light:text-purple-700'}>
+                            {item.name}
+                          </span>
+                          {item.count > 1 && (
+                            <span className="text-slate-400 light:text-slate-500">×{item.count}</span>
+                          )}
+                          <span className="text-emerald-300 light:text-emerald-700 font-bold">
+                            +{item.totalOriginite}
+                          </span>
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
 
                 {allRevealed && maxResultRarity >= 5 && (
                   <div

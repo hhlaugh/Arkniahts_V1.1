@@ -407,5 +407,25 @@ describe('Phase 4: 卡牌视觉系统、只读图鉴与卡组编辑深化', () =
     expect(startHtml).toContain('portrait.webp');
     expect(startHtml).toContain('更换看板干员');
   });
+
+  it('干员寻访音效与余额显示容器契约: 支持拉链音效、最高稀有度开包声与余额结算节点', async () => {
+    const { playGachaSfx } = await import('../../audio/bgmPlayer');
+    const { RecruitmentView } = await import('../../views/RecruitmentView');
+
+    expect(() => {
+      playGachaSfx('packZip', 6, 0.45);
+      playGachaSfx('packTear', 6);
+      playGachaSfx('packBurst', 6);
+      playGachaSfx('flip', 5);
+      playGachaSfx('rarity6', 6);
+      playGachaSfx('coinSettle');
+    }).not.toThrow();
+
+    const recruitmentHtml = renderToString(
+      <RecruitmentView onBack={() => {}} onOpenDeckEditor={() => {}} />,
+    ).replace(/<!-- -->/g, '');
+    expect(recruitmentHtml).toContain('data-testid="gacha-balance-display"');
+    expect(recruitmentHtml).toContain('合成玉 60000');
+  });
 });
 

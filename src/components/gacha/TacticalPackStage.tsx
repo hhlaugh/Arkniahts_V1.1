@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import rhodesTacticalPackArt from '../../assets/images/rhodes_tactical_pack_1796340031161.jpg';
+import { playGachaSfx } from '../../audio/bgmPlayer';
 
 export type PackOpeningPhase = 'sealed' | 'tearing' | 'bursting';
 
@@ -89,6 +90,7 @@ export function TacticalPackStage({
   const packRef = useRef<HTMLDivElement | null>(null);
   const dragStartRef = useRef<{ x: number; moved: boolean } | null>(null);
   const nudgeTimerRef = useRef<number | null>(null);
+  const lastZipBucketRef = useRef<number>(-1);
 
   const normalizedRarity = normalizePackRarity(maxRarity);
   const rarityMeta = PACK_RARITY_META[normalizedRarity];
@@ -121,15 +123,29 @@ export function TacticalPackStage({
 
   const commitTear = () => {
     if (phase !== 'sealed') return;
+    lastZipBucketRef.current = -1;
     setDragProgress(1);
     setIsDragging(false);
     dragStartRef.current = null;
     onTearPack();
   };
 
+  const emitZipperTickIfNeeded = (nextProgress: number) => {
+    if (nextProgress <= 0.03) {
+      lastZipBucketRef.current = -1;
+      return;
+    }
+    const bucket = Math.floor(nextProgress / 0.075);
+    if (bucket !== lastZipBucketRef.current) {
+      lastZipBucketRef.current = bucket;
+      playGachaSfx('packZip', normalizedRarity, nextProgress);
+    }
+  };
+
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (phase !== 'sealed') return;
     dragStartRef.current = { x: e.clientX, moved: false };
+    lastZipBucketRef.current = -1;
     setIsDragging(true);
     try {
       e.currentTarget.setPointerCapture(e.pointerId);
@@ -149,7 +165,9 @@ export function TacticalPackStage({
     setDragProgress(nextProgress);
     if (nextProgress >= TEAR_COMPLETE_THRESHOLD) {
       commitTear();
+      return;
     }
+    emitZipperTickIfNeeded(nextProgress);
   };
 
   const handlePointerUp = () => {
@@ -157,6 +175,7 @@ export function TacticalPackStage({
     const start = dragStartRef.current;
     setIsDragging(false);
     dragStartRef.current = null;
+    lastZipBucketRef.current = -1;
 
     if (dragProgress >= TEAR_COMPLETE_THRESHOLD) {
       commitTear();
@@ -174,6 +193,7 @@ export function TacticalPackStage({
   const handlePointerCancel = () => {
     setIsDragging(false);
     dragStartRef.current = null;
+    lastZipBucketRef.current = -1;
     if (phase === 'sealed') {
       setDragProgress(0);
     }
@@ -187,6 +207,8 @@ export function TacticalPackStage({
       setDragProgress(next);
       if (next >= TEAR_COMPLETE_THRESHOLD) {
         commitTear();
+      } else {
+        playGachaSfx('packZip', normalizedRarity, next);
       }
     } else if (e.key === 'ArrowLeft' || e.key === 'Left') {
       e.preventDefault();
