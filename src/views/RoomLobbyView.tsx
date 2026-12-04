@@ -2,9 +2,8 @@ import React, { useEffect, useState } from 'react';
 import type { OnlineMatchController, OnlineMatchSnapshot } from '../client/onlineMatchController';
 import { getAllAvailableDecks, getPresetDeckMetadata } from '../client/gameData';
 import { PresetDeckSummary } from '../components/deck/PresetDeckSummary';
-import { CLASSIC_BOARD_PROFILE, CUSTOM_5_LANE_EXAMPLE, createCustomBoardProfile } from '../game/board';
+import { GLOBAL_BOARD_PRESETS, formatBoardProfileLabel } from '../data/board-preferences';
 import { getActiveAccountName, getActiveAvatarId, getDeckMode } from '../data/player-collection';
-import type { BoardProfile } from '../game/types';
 import { Panel } from '../components/ui/Panel';
 import { Button } from '../components/ui/Button';
 import { Badge } from '../components/ui/Badge';
@@ -12,28 +11,7 @@ import { LatencyIndicator } from '../components/online/LatencyIndicator';
 import { PixelAvatar } from '../components/avatar/PixelAvatar';
 import { ScenicBackdrop, ScenicBannerLayer } from '../components/ui/ScenicBackdrop';
 
-const ONLINE_BOARD_PRESETS: readonly { readonly id: string; readonly label: string; readonly profile: BoardProfile }[] = [
-  { id: 'classic-21-32-21', label: '经典三路 (21/32/21)', profile: CLASSIC_BOARD_PROFILE },
-  {
-    id: 'custom-1-lane',
-    label: '单路 1×2',
-    profile: createCustomBoardProfile([{ frontSlots: 1, rearSlots: 1 }], 'custom-1-lane'),
-  },
-  {
-    id: 'custom-4-lane',
-    label: '4路双前锋',
-    profile: createCustomBoardProfile(
-      [
-        { frontSlots: 2, rearSlots: 1 },
-        { frontSlots: 2, rearSlots: 1 },
-        { frontSlots: 2, rearSlots: 1 },
-        { frontSlots: 2, rearSlots: 1 },
-      ],
-      'custom-4-lane',
-    ),
-  },
-  { id: 'custom-5-example', label: '5路非对称', profile: CUSTOM_5_LANE_EXAMPLE },
-];
+const ONLINE_BOARD_PRESETS = GLOBAL_BOARD_PRESETS;
 
 interface RoomLobbyViewProps {
   readonly controller: OnlineMatchController;
@@ -112,22 +90,24 @@ export function RoomLobbyView({ controller, snapshot, onBackToTitle }: RoomLobby
       <div className="relative min-h-screen w-full bg-[#12161b] text-[#e8e9e6] light:bg-[#eef2f6] light:text-slate-900 flex flex-col items-center justify-center p-3 sm:p-6 select-none overflow-hidden">
         <ScenicBackdrop
           scene="lungmen-night"
-          fade="diagonal-tr"
-          opacityClassName="opacity-[0.44] light:opacity-[0.2]"
+          fixed
+          fullBleed
+          opacityClassName="opacity-[0.82]"
           tint="radial-gradient(circle at 78% 22%, rgba(56,189,248,0.16) 0%, transparent 58%)"
         />
         <Panel
           variant="raised"
           cornerCut="lg"
           scanlines
-          className="relative z-10 w-full max-w-4xl border border-[#52606d] bg-[#161b22]/92 light:border-[#c5d0dd] light:bg-white/96 backdrop-blur-sm shadow-[0_24px_64px_rgba(0,0,0,0.8)] light:shadow-[0_18px_48px_rgba(15,23,42,0.12)] flex flex-col overflow-hidden"
+          className="relative z-10 w-full max-w-4xl !border-sky-400/40 !bg-[#0a121b]/38 light:!border-[#c5d0dd]/85 light:!bg-white/40 backdrop-blur-[12px] shadow-[0_24px_64px_rgba(0,0,0,0.62)] light:shadow-[0_18px_48px_rgba(15,23,42,0.12)] flex flex-col overflow-hidden"
         >
           {/* Terminal Header */}
-          <div className="relative flex flex-wrap items-center justify-between gap-2 px-4 sm:px-5 py-3.5 bg-[#14171a] border-b border-[#363f45] light:bg-slate-50 light:border-slate-200 overflow-hidden">
+          <div className="relative flex flex-wrap items-center justify-between gap-2 px-4 sm:px-5 py-3.5 bg-[#0c141d]/44 border-b border-sky-400/25 light:bg-white/48 light:border-slate-300/75 overflow-hidden">
             <ScenicBannerLayer
               scene="lungmen-night"
               fade="right"
-              opacityClassName="opacity-42 light:opacity-18"
+              translucent
+              opacityClassName="opacity-24 light:opacity-14"
               tint="radial-gradient(circle at 80% 45%, rgba(56,189,248,0.16) 0%, transparent 58%)"
             />
             <div className="relative z-10 flex items-center gap-3">
@@ -136,7 +116,7 @@ export function RoomLobbyView({ controller, snapshot, onBackToTitle }: RoomLobby
                 <h1 className="text-base font-black tracking-widest text-slate-100 light:text-slate-900 uppercase m-0 leading-tight">
                   好友联机对战 · P2P RTC
                 </h1>
-                <span className="text-[10px] font-mono text-slate-400 light:text-slate-500 tracking-wider">
+                <span className="text-[10px] font-mono text-slate-300 light:text-slate-600 tracking-wider">
                   WEBRTC P2P · 房主裁决
                 </span>
               </div>
@@ -149,7 +129,7 @@ export function RoomLobbyView({ controller, snapshot, onBackToTitle }: RoomLobby
           </div>
 
           {snapshot.closedReason && (
-            <div className="mx-4 sm:mx-5 mt-3 px-3 py-2 bg-amber-950/70 border border-amber-500/60 text-amber-200 light:bg-amber-50 light:border-amber-300 light:text-amber-800 text-xs">
+            <div className="mx-4 sm:mx-5 mt-3 px-3 py-2 bg-amber-950/70 border border-amber-500/60 text-amber-200 light:bg-amber-50/90 light:border-amber-300 light:text-amber-800 text-xs">
               <strong>前次房间已关闭：</strong>
               {snapshot.closedReason === 'HOST_LEFT'
                 ? '房主已主动解散房间。'
@@ -162,7 +142,7 @@ export function RoomLobbyView({ controller, snapshot, onBackToTitle }: RoomLobby
           )}
 
           {snapshot.errorMessage && (
-            <div className="mx-4 sm:mx-5 mt-3 px-3 py-2 bg-rose-950/80 border border-rose-500 text-rose-200 light:bg-rose-50 light:border-rose-300 light:text-rose-700 text-xs flex items-center justify-between gap-2">
+            <div className="mx-4 sm:mx-5 mt-3 px-3 py-2 bg-rose-950/80 border border-rose-500 text-rose-200 light:bg-rose-50/90 light:border-rose-300 light:text-rose-700 text-xs flex items-center justify-between gap-2">
               <span>⚠️ {snapshot.errorMessage}</span>
               <Button variant="ghost" size="sm" onClick={() => controller.clearError()}>
                 知道了
@@ -170,18 +150,19 @@ export function RoomLobbyView({ controller, snapshot, onBackToTitle }: RoomLobby
             </div>
           )}
 
-          <div className="p-4 sm:p-6 grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] gap-4 sm:gap-6 items-stretch bg-gradient-to-b from-[#1b2025] to-[#14181c] light:from-slate-50 light:to-white">
-            <div className="relative overflow-hidden p-4 sm:p-5 bg-[#181d22] border border-[#323d46] light:bg-white light:border-slate-200 flex flex-col justify-between gap-4">
+          <div className="p-4 sm:p-6 grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] gap-4 sm:gap-6 items-stretch bg-transparent">
+            <div className="relative overflow-hidden p-4 sm:p-5 bg-[#0d1620]/48 border border-sky-400/25 light:bg-white/52 light:border-slate-300/80 backdrop-blur-md flex flex-col justify-between gap-4">
               <ScenicBannerLayer
                 scene="rhodes-exterior"
                 fade="right"
-                opacityClassName="opacity-36 light:opacity-18"
+                translucent
+                opacityClassName="opacity-22 light:opacity-14"
                 tint="radial-gradient(circle at 78% 42%, rgba(229,165,43,0.14) 0%, transparent 60%)"
               />
               <div className="relative z-10 space-y-1.5">
                 <span className="text-[10px] font-mono text-[#e5a52b] light:text-amber-700 font-bold">ACTION · HOST</span>
                 <h2 className="text-base font-bold text-white light:text-slate-900 m-0">创建新房间</h2>
-                <p className="text-xs text-slate-300 light:text-slate-600 leading-relaxed m-0">
+                <p className="text-xs text-slate-200 light:text-slate-700 leading-relaxed m-0">
                   生成 8 位房间码，邀请好友加入。
                 </p>
               </div>
@@ -197,21 +178,22 @@ export function RoomLobbyView({ controller, snapshot, onBackToTitle }: RoomLobby
               </Button>
             </div>
 
-            <div className="flex items-center justify-center text-xs font-mono font-bold text-slate-500 uppercase">
+            <div className="flex items-center justify-center text-xs font-mono font-bold text-slate-400 light:text-slate-600 uppercase">
               OR
             </div>
 
-            <div className="relative overflow-hidden p-4 sm:p-5 bg-[#181d22] border border-[#323d46] light:bg-white light:border-slate-200 flex flex-col justify-between gap-4">
+            <div className="relative overflow-hidden p-4 sm:p-5 bg-[#0d1620]/48 border border-sky-400/25 light:bg-white/52 light:border-slate-300/80 backdrop-blur-md flex flex-col justify-between gap-4">
               <ScenicBannerLayer
                 scene="lungmen-night"
                 fade="right"
-                opacityClassName="opacity-36 light:opacity-18"
+                translucent
+                opacityClassName="opacity-22 light:opacity-14"
                 tint="radial-gradient(circle at 78% 42%, rgba(56,189,248,0.16) 0%, transparent 60%)"
               />
               <div className="relative z-10 space-y-1.5">
                 <span className="text-[10px] font-mono text-sky-400 light:text-sky-700 font-bold">ACTION · GUEST</span>
                 <h2 className="text-base font-bold text-white light:text-slate-900 m-0">输入房间码加入</h2>
-                <p className="text-xs text-slate-300 light:text-slate-600 leading-relaxed m-0">
+                <p className="text-xs text-slate-200 light:text-slate-700 leading-relaxed m-0">
                   输入 8 位房间码直连对战。
                 </p>
               </div>
@@ -227,7 +209,7 @@ export function RoomLobbyView({ controller, snapshot, onBackToTitle }: RoomLobby
                       handleJoin();
                     }
                   }}
-                  className="flex-1 min-w-0 bg-[#111519]/90 border border-[#3e4a54] px-3 py-2 text-sm font-mono font-bold tracking-widest text-center text-white uppercase focus:border-amber-400 light:bg-slate-50 light:border-slate-300 light:text-slate-900 light:focus:border-amber-600 focus:outline-none"
+                  className="flex-1 min-w-0 bg-[#0b121a]/62 border border-sky-400/35 px-3 py-2 text-sm font-mono font-bold tracking-widest text-center text-white uppercase focus:border-amber-400 light:bg-white/75 light:border-slate-300 light:text-slate-900 light:focus:border-amber-600 focus:outline-none"
                 />
                 <Button
                   variant="primary"
@@ -243,11 +225,11 @@ export function RoomLobbyView({ controller, snapshot, onBackToTitle }: RoomLobby
             </div>
           </div>
 
-          <div className="px-4 sm:px-5 py-3.5 bg-[#121518] border-t border-[#313b43] light:bg-slate-50 light:border-slate-200 flex items-center justify-between">
+          <div className="px-4 sm:px-5 py-3.5 bg-[#0a121a]/46 border-t border-sky-400/25 light:bg-white/48 light:border-slate-300/75 flex items-center justify-between">
             <Button variant="ghost" size="md" onClick={onBackToTitle}>
               ◀ 返回标题页
             </Button>
-            <span className="text-[10px] font-mono text-slate-500 light:text-slate-600">WEBRTC · P2P_DATA_CHANNEL</span>
+            <span className="text-[10px] font-mono text-slate-400 light:text-slate-600">WEBRTC · P2P_DATA_CHANNEL</span>
           </div>
         </Panel>
       </div>
@@ -263,21 +245,23 @@ export function RoomLobbyView({ controller, snapshot, onBackToTitle }: RoomLobby
     <div className="relative min-h-screen w-full bg-[#12161b] text-[#e8e9e6] light:bg-[#eef2f6] light:text-slate-900 flex flex-col items-center justify-center p-3 sm:p-6 select-none overflow-hidden">
       <ScenicBackdrop
         scene="lungmen-night"
-        fade="diagonal-tr"
-        opacityClassName="opacity-[0.44] light:opacity-[0.2]"
+        fixed
+        fullBleed
+        opacityClassName="opacity-[0.82]"
         tint="radial-gradient(circle at 78% 22%, rgba(56,189,248,0.16) 0%, transparent 58%)"
       />
       <Panel
         variant="raised"
         cornerCut="lg"
         scanlines
-        className="relative z-10 w-full max-w-4xl border border-[#52606d] bg-[#161b22]/92 light:border-[#c5d0dd] light:bg-white/96 backdrop-blur-sm shadow-[0_24px_64px_rgba(0,0,0,0.8)] light:shadow-[0_18px_48px_rgba(15,23,42,0.12)] flex flex-col overflow-hidden"
+        className="relative z-10 w-full max-w-4xl !border-sky-400/40 !bg-[#0a121b]/38 light:!border-[#c5d0dd]/85 light:!bg-white/40 backdrop-blur-[12px] shadow-[0_24px_64px_rgba(0,0,0,0.62)] light:shadow-[0_18px_48px_rgba(15,23,42,0.12)] flex flex-col overflow-hidden"
       >
-        <div className="relative flex flex-wrap items-center justify-between gap-2 px-4 sm:px-5 py-3.5 bg-[#14171a] border-b border-[#363f45] light:bg-slate-50 light:border-slate-200 overflow-hidden">
+        <div className="relative flex flex-wrap items-center justify-between gap-2 px-4 sm:px-5 py-3.5 bg-[#0c141d]/44 border-b border-sky-400/25 light:bg-white/48 light:border-slate-300/75 overflow-hidden">
           <ScenicBannerLayer
             scene="lungmen-night"
             fade="right"
-            opacityClassName="opacity-42 light:opacity-18"
+            translucent
+            opacityClassName="opacity-24 light:opacity-14"
             tint="radial-gradient(circle at 80% 45%, rgba(56,189,248,0.16) 0%, transparent 58%)"
           />
           <div className="relative z-10 flex items-center gap-3">
@@ -297,7 +281,7 @@ export function RoomLobbyView({ controller, snapshot, onBackToTitle }: RoomLobby
         </div>
 
         {snapshot.errorMessage && (
-          <div className="mx-4 sm:mx-5 mt-3 px-3 py-2 bg-rose-950/80 border border-rose-500 text-rose-200 light:bg-rose-50 light:border-rose-300 light:text-rose-700 text-xs flex items-center justify-between gap-2">
+          <div className="mx-4 sm:mx-5 mt-3 px-3 py-2 bg-rose-950/80 border border-rose-500 text-rose-200 light:bg-rose-50/90 light:border-rose-300 light:text-rose-700 text-xs flex items-center justify-between gap-2">
             <span>⚠️ {snapshot.errorMessage}</span>
             <Button variant="ghost" size="sm" onClick={() => controller.clearError()}>
               知道了
@@ -306,24 +290,24 @@ export function RoomLobbyView({ controller, snapshot, onBackToTitle }: RoomLobby
         )}
 
         {/* 房间码与复制区 */}
-        <div className="relative overflow-hidden px-4 sm:px-5 py-3 bg-[#1a2026] border-b border-[#2e3740] light:bg-sky-50/75 light:border-slate-200 flex flex-wrap items-center justify-between gap-3">
-          <ScenicBannerLayer scene="rhodes-bridge" fade="right" opacityClassName="opacity-30 light:opacity-16" />
+        <div className="relative overflow-hidden px-4 sm:px-5 py-3 bg-[#0d1620]/44 border-b border-sky-400/20 light:bg-white/46 light:border-slate-300/75 flex flex-wrap items-center justify-between gap-3">
+          <ScenicBannerLayer scene="rhodes-bridge" fade="right" translucent opacityClassName="opacity-18 light:opacity-12" />
           <div className="relative z-10 flex flex-wrap items-center gap-2.5">
-            <span className="text-xs font-mono text-slate-300 light:text-slate-600">房间码:</span>
-            <span className="text-xl sm:text-2xl font-mono font-black tracking-[0.2em] text-sky-300 bg-[#111519]/90 px-3 py-1 border border-sky-500/40 light:text-sky-700 light:bg-white light:border-sky-300">
+            <span className="text-xs font-mono text-slate-200 light:text-slate-600">房间码:</span>
+            <span className="text-xl sm:text-2xl font-mono font-black tracking-[0.2em] text-sky-300 bg-[#0b121a]/65 px-3 py-1 border border-sky-400/45 light:text-sky-700 light:bg-white/80 light:border-sky-300">
               {snapshot.roomCode}
             </span>
             <Button variant="secondary" size="sm" onClick={copyCode}>
               {copied ? '✅ 已复制' : '📋 复制房间码'}
             </Button>
           </div>
-          <span className="relative z-10 text-[11px] text-slate-300 light:text-slate-600">分享房间码即可加入</span>
+          <span className="relative z-10 text-[11px] text-slate-200 light:text-slate-600">分享房间码即可加入</span>
         </div>
 
         {/* 房主棋盘地形设置（访客只读同步） */}
-        <div className="px-4 sm:px-5 py-2.5 bg-[#151a20] border-b border-[#2b343e] light:bg-slate-50 light:border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div className="px-4 sm:px-5 py-2.5 bg-[#0c141d]/42 border-b border-sky-400/20 light:bg-white/44 light:border-slate-300/75 flex flex-wrap items-center justify-between gap-2 text-xs">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-[11px] font-mono text-slate-400 light:text-slate-600">战场地形:</span>
+            <span className="text-[11px] font-mono text-slate-300 light:text-slate-600">战场地形:</span>
             {isHost ? (
               ONLINE_BOARD_PRESETS.map((preset) => {
                 const active = snapshot.boardProfile.profileId === preset.profile.profileId;
@@ -335,8 +319,8 @@ export function RoomLobbyView({ controller, snapshot, onBackToTitle }: RoomLobby
                     onClick={() => controller.setBoardProfile(preset.profile)}
                     className={`px-2 py-0.5 text-[10px] font-mono border cursor-pointer disabled:opacity-55 ${
                       active
-                        ? 'bg-[#e5a52b]/20 border-[#e5a52b] text-[#e5a52b] light:bg-amber-50 light:border-amber-600 light:text-amber-700 font-bold'
-                        : 'bg-[#101419] border-[#2e3844] text-slate-300 hover:border-slate-500 light:bg-white light:border-slate-300 light:text-slate-700 light:hover:border-slate-400'
+                        ? 'bg-[#e5a52b]/25 border-[#e5a52b] text-[#e5a52b] light:bg-amber-50 light:border-amber-600 light:text-amber-700 font-bold'
+                        : 'bg-[#0d141d]/55 border-sky-400/25 text-slate-200 hover:border-slate-400 light:bg-white/65 light:border-slate-300 light:text-slate-700 light:hover:border-slate-400'
                     }`}
                   >
                     {preset.label}
@@ -345,21 +329,21 @@ export function RoomLobbyView({ controller, snapshot, onBackToTitle }: RoomLobby
               })
             ) : (
               <span className="text-xs font-mono text-amber-300 light:text-amber-700 font-bold">
-                {snapshot.boardProfile.profileId}
+                {formatBoardProfileLabel(snapshot.boardProfile)}
               </span>
             )}
           </div>
-          <span className="text-[10px] font-mono text-slate-400 light:text-slate-600">
+          <span className="text-[10px] font-mono text-slate-300 light:text-slate-600">
             {snapshot.boardProfile.laneCount} 路 ({snapshot.boardProfile.lanes.map((l) => `${l.laneId}:F${l.frontSlots}/R${l.rearSlots}`).join(' · ')})
             {snapshot.boardProfile.mode !== 'classic' && ' · ⚠️ 自定义模式尚未单独平衡'}
           </span>
         </div>
 
         {/* 双方玩家座位卡片 */}
-        <div className="p-4 sm:p-5 grid grid-cols-1 md:grid-cols-2 gap-4 bg-gradient-to-b from-[#1b2025] to-[#14181c] light:from-slate-50 light:to-white">
+        <div className="p-4 sm:p-5 grid grid-cols-1 md:grid-cols-2 gap-4 bg-transparent">
           {/* 房主座位 */}
-          <div className={`relative overflow-hidden p-4 bg-[#181d22] light:bg-white border space-y-3 ${isHost ? 'border-sky-400/80 ring-1 ring-sky-400/30 light:border-sky-500 light:ring-sky-500/20' : 'border-rose-500/50 light:border-rose-300'}`}>
-            <ScenicBannerLayer scene="rhodes-command" fade="right" opacityClassName="opacity-34 light:opacity-16" />
+          <div className={`relative overflow-hidden p-4 bg-[#0d1620]/48 light:bg-white/52 backdrop-blur-md border space-y-3 ${isHost ? 'border-sky-400/80 ring-1 ring-sky-400/30 light:border-sky-500 light:ring-sky-500/20' : 'border-rose-500/50 light:border-rose-300'}`}>
+            <ScenicBannerLayer scene="rhodes-command" fade="right" translucent opacityClassName="opacity-20 light:opacity-12" />
             <div className="relative z-10 flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0">
                 <PixelAvatar
@@ -415,8 +399,8 @@ export function RoomLobbyView({ controller, snapshot, onBackToTitle }: RoomLobby
           </div>
 
           {/* 访客座位 */}
-          <div className={`relative overflow-hidden p-4 bg-[#181d22] light:bg-white border space-y-3 ${isGuest ? 'border-sky-400/80 ring-1 ring-sky-400/30 light:border-sky-500 light:ring-sky-500/20' : 'border-rose-500/50 light:border-rose-300'}`}>
-            <ScenicBannerLayer scene="lungmen-night" fade="right" opacityClassName="opacity-34 light:opacity-16" />
+          <div className={`relative overflow-hidden p-4 bg-[#0d1620]/48 light:bg-white/52 backdrop-blur-md border space-y-3 ${isGuest ? 'border-sky-400/80 ring-1 ring-sky-400/30 light:border-sky-500 light:ring-sky-500/20' : 'border-rose-500/50 light:border-rose-300'}`}>
+            <ScenicBannerLayer scene="lungmen-night" fade="right" translucent opacityClassName="opacity-20 light:opacity-12" />
             <div className="relative z-10 flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0">
                 {guestJoined && (
@@ -488,8 +472,8 @@ export function RoomLobbyView({ controller, snapshot, onBackToTitle }: RoomLobby
         </div>
 
         {/* 控制操作栏 */}
-        <div className="px-4 sm:px-5 py-3.5 bg-[#121518] border-t border-[#313b43] light:bg-slate-50 light:border-slate-200 flex flex-wrap items-center justify-between gap-3">
-          <div className="text-[11px] text-slate-400 light:text-slate-600">
+        <div className="px-4 sm:px-5 py-3.5 bg-[#0a121a]/46 border-t border-sky-400/25 light:bg-white/48 light:border-slate-300/75 flex flex-wrap items-center justify-between gap-3">
+          <div className="text-[11px] text-slate-300 light:text-slate-600">
             {!guestJoined
               ? '等待访客加入'
               : !allReady

@@ -87,11 +87,12 @@ export function MulliganView({
       <div className="relative min-h-screen w-full bg-[#12161b] text-[#e8e9e6] light:bg-[#eef2f6] light:text-slate-900 flex flex-col items-center justify-center p-4 select-none overflow-hidden">
         <ScenicBackdrop
           scene="snowfield"
-          fade="top"
-          opacityClassName="opacity-[0.38] light:opacity-[0.2]"
+          fixed
+          fullBleed
+          opacityClassName="opacity-[0.82]"
           tint="radial-gradient(circle at 60% 18%, rgba(125,211,252,0.14) 0%, transparent 56%)"
         />
-        <Panel variant="raised" cornerCut="lg" scanlines className="relative z-10 max-w-md p-6 text-center space-y-3 border-[#52606d] bg-[#161b22]/92 light:border-[#c5d0dd] light:bg-white/96">
+        <Panel variant="raised" cornerCut="lg" scanlines className="relative z-10 max-w-md p-6 text-center space-y-3 !border-[#4f6478]/75 !bg-[#0a121b]/42 light:!border-[#c5d0dd]/85 light:!bg-white/46 backdrop-blur-[12px]">
           <div className="w-12 h-12 mx-auto rounded-full border-2 border-amber-400 light:border-amber-600 border-t-transparent animate-spin" />
           <h2 className="text-base font-bold text-white light:text-slate-900 uppercase tracking-wider">
             起手调度已锁定 · {isHotseat ? PLAYER_LABEL[playerId] : <span className="text-sky-300 light:text-sky-700">己方编队</span>}
@@ -116,22 +117,23 @@ export function MulliganView({
       <ScenicBackdrop
         scene="snowfield"
         fixed
-        fade="top"
-        opacityClassName="opacity-[0.38] light:opacity-[0.2]"
+        fullBleed
+        opacityClassName="opacity-[0.82]"
         tint="radial-gradient(circle at 60% 18%, rgba(125,211,252,0.14) 0%, transparent 56%)"
       />
       <Panel
         variant="raised"
         cornerCut="lg"
         scanlines
-        className="relative z-10 w-full max-w-5xl border border-[#52606d] bg-[#161b22]/92 light:border-[#c5d0dd] light:bg-white/96 backdrop-blur-sm shadow-[0_24px_64px_rgba(0,0,0,0.8)] light:shadow-[0_18px_48px_rgba(15,23,42,0.12)] flex flex-col my-auto overflow-hidden"
+        className="relative z-10 w-full max-w-5xl border !border-[#4f6478]/75 !bg-[#0a121b]/38 light:!border-[#c5d0dd]/85 light:!bg-white/40 backdrop-blur-[12px] shadow-[0_24px_64px_rgba(0,0,0,0.7)] light:shadow-[0_18px_48px_rgba(15,23,42,0.12)] flex flex-col my-auto overflow-hidden"
       >
         {/* Terminal Header */}
-        <div className="relative flex flex-wrap items-center justify-between gap-2 px-3 sm:px-5 py-2.5 sm:py-3.5 bg-[#14171a] border-b border-[#363f45] light:bg-slate-50 light:border-slate-200 overflow-hidden">
+        <div className="relative flex flex-wrap items-center justify-between gap-2 px-3 sm:px-5 py-2.5 sm:py-3.5 bg-[#0c141e]/44 border-b border-[#36475c]/75 light:bg-white/48 light:border-slate-200/80 overflow-hidden">
           <ScenicBannerLayer
             scene="snowfield"
             fade="right"
-            opacityClassName="opacity-42 light:opacity-18"
+            translucent
+            opacityClassName="opacity-24 light:opacity-14"
             tint="radial-gradient(circle at 80% 45%, rgba(125,211,252,0.14) 0%, transparent 58%)"
           />
           <div className="relative z-10 flex items-center gap-2.5 sm:gap-3">
@@ -145,20 +147,20 @@ export function MulliganView({
               </span>
             </div>
           </div>
-          <span className="relative z-10 text-[11px] sm:text-xs font-mono text-amber-300 bg-amber-950/60 px-2 sm:px-2.5 py-0.5 sm:py-1 border border-amber-500/40 light:text-amber-800 light:bg-amber-50 light:border-amber-300">
+          <span className="relative z-10 text-[11px] sm:text-xs font-mono text-amber-300 bg-amber-950/55 px-2 sm:px-2.5 py-0.5 sm:py-1 border border-amber-500/45 light:text-amber-800 light:bg-amber-50/75 light:border-amber-300">
             已选择换出: {selected.size} / {hand.length} 张
           </span>
         </div>
 
         {/* Instructions banner */}
-        <div className="px-3 sm:px-5 py-2 bg-[#1a2026] border-b border-[#2e3740] text-[11px] sm:text-xs text-slate-300 light:bg-sky-50/70 light:border-slate-200 light:text-slate-700 flex flex-wrap items-center justify-between gap-2">
+        <div className="px-3 sm:px-5 py-2 bg-[#0e1622]/42 border-b border-[#2e3b4a]/75 text-[11px] sm:text-xs text-slate-300 light:bg-sky-50/48 light:border-slate-200/80 light:text-slate-700 flex flex-wrap items-center justify-between gap-2">
           <span>
             勾选需替换手牌（可全不选），{isMobile ? '长按' : '悬停'}看详情。
           </span>
         </div>
 
         {/* Hand Cards Selection Grid */}
-        <div className="p-3 sm:p-6 bg-gradient-to-b from-[#1b2025] to-[#14181c] light:from-slate-50 light:to-white flex items-center justify-center">
+        <div className="p-3 sm:p-6 bg-transparent flex items-center justify-center">
           <div className="flex flex-wrap gap-2.5 sm:gap-4 justify-center items-center max-w-4xl">
             {hand.map((id) => (
               <CardView
@@ -215,7 +217,7 @@ export function MulliganView({
         )}
 
         {/* Bottom Actions */}
-        <div className="px-3 sm:px-5 py-2.5 sm:py-3.5 bg-[#121518] border-t border-[#313b43] light:bg-slate-50 light:border-slate-200 flex flex-wrap items-center justify-between gap-2.5">
+        <div className="px-3 sm:px-5 py-2.5 sm:py-3.5 bg-[#0a121a]/46 border-t border-[#313f4d]/75 light:bg-white/48 light:border-slate-200/80 flex flex-wrap items-center justify-between gap-2.5">
           <div className="text-[11px] text-slate-400 light:text-slate-600 font-mono">
             {selected.size === 0 ? '保留当前手牌' : `替换 ${selected.size} 张`}
           </div>

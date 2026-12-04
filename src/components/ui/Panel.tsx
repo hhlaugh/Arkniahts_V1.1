@@ -35,10 +35,10 @@ export const Panel = React.forwardRef<HTMLDivElement, PanelProps>(
     ref,
   ) => {
     const variantClasses: Record<PanelVariant, string> = {
-      default: 'bg-[#20262b]/78 backdrop-blur-md border-[#4a555b]/70 text-[#e8e9e6] light:bg-white/78 light:border-[#cbd5e1] light:text-slate-900',
-      raised: 'bg-[#293137]/80 backdrop-blur-md border-[#5a666e]/80 text-[#e8e9e6] shadow-xl light:bg-[#f8fafc]/80 light:border-[#b8c4d4] light:text-slate-900',
-      dark: 'bg-[#171a1d]/74 backdrop-blur-md border-[#363f45] text-[#e8e9e6] light:bg-[#f1f5f9]/76 light:border-[#cbd5e1] light:text-slate-900',
-      glass: 'bg-[#1c2227]/68 backdrop-blur-md border-[#4a555b]/60 text-[#e8e9e6] light:bg-white/74 light:border-[#cbd5e1] light:text-slate-900',
+      default: 'bg-[#0d1620]/46 backdrop-blur-[12px] border-[#4a555b]/65 text-[#e8e9e6] light:bg-white/46 light:border-[#cbd5e1]/85 light:text-slate-900',
+      raised: 'bg-[#0e1722]/48 backdrop-blur-[12px] border-[#5a666e]/75 text-[#e8e9e6] shadow-xl light:bg-white/48 light:border-[#b8c4d4]/85 light:text-slate-900',
+      dark: 'bg-[#0a1118]/44 backdrop-blur-[12px] border-[#363f45]/75 text-[#e8e9e6] light:bg-[#f1f5f9]/48 light:border-[#cbd5e1]/85 light:text-slate-900',
+      glass: 'bg-[#0a121b]/34 backdrop-blur-[12px] border-sky-400/35 text-[#e8e9e6] light:bg-white/36 light:border-[#cbd5e1]/80 light:text-slate-900',
     };
 
     let clipPathStyle: string | undefined;
@@ -80,7 +80,7 @@ export const Panel = React.forwardRef<HTMLDivElement, PanelProps>(
           alt=""
           aria-hidden="true"
           referrerPolicy="no-referrer"
-          className="pointer-events-none select-none absolute inset-0 w-full h-full object-cover opacity-[0.12] light:opacity-[0.04] light:invert z-0"
+          className="pointer-events-none select-none absolute inset-0 w-full h-full object-cover opacity-[0.06] light:opacity-[0.03] light:invert z-0"
         />
 
         {/* Subtle Scanlines Texture */}
@@ -109,9 +109,9 @@ export const Panel = React.forwardRef<HTMLDivElement, PanelProps>(
 
         {/* Optional Tactical Header */}
         {(title || codeName || actions) && (
-          <div className="relative z-10 flex items-center justify-between px-3.5 py-2 border-b border-[#363f45] bg-[#1a1f23]/72 light:border-[#dbe3ed] light:bg-[#f1f5f9]/78 select-none overflow-hidden">
+          <div className="relative z-10 flex items-center justify-between px-3.5 py-2 border-b border-[#363f45]/75 bg-[#0d141d]/42 light:border-[#dbe3ed]/85 light:bg-white/46 select-none overflow-hidden">
             {headerScene && (
-              <ScenicBannerLayer scene={headerScene} fade="right" opacityClassName="opacity-40" />
+              <ScenicBannerLayer scene={headerScene} fade="right" translucent opacityClassName="opacity-26" />
             )}
             <div className="relative z-10 flex items-center gap-2 overflow-hidden">
               <span className="w-1.5 h-3.5 bg-[#e5a52b] light:bg-[#d97706] rounded-none shrink-0" />

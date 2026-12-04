@@ -14,11 +14,14 @@ import type { DeckMode } from '../data/player-collection';
 import type { LocalGameSetup } from '../client/localGameController';
 import { BOT_DIFFICULTY_META, type BotDifficulty } from '../ai/botPlayer';
 import {
-  CLASSIC_BOARD_PROFILE,
-  CUSTOM_5_LANE_EXAMPLE,
   createCustomBoardProfile,
   validateBoardProfile,
 } from '../game/board';
+import {
+  GLOBAL_BOARD_PRESETS,
+  getGlobalBoardProfile,
+  setGlobalBoardProfile,
+} from '../data/board-preferences';
 import type { BoardProfile, DeckDefinition, PlayerId } from '../game/types';
 import { Panel } from '../components/ui/Panel';
 import { Button } from '../components/ui/Button';
@@ -27,28 +30,7 @@ import { Modal } from '../components/ui/Modal';
 import { PresetDeckSummary } from '../components/deck/PresetDeckSummary';
 import { ScenicBackdrop, ScenicBannerLayer } from '../components/ui/ScenicBackdrop';
 
-const BOARD_PRESETS: readonly { readonly id: string; readonly label: string; readonly profile: BoardProfile }[] = [
-  { id: 'classic-21-32-21', label: '经典三路 (21/32/21)', profile: CLASSIC_BOARD_PROFILE },
-  {
-    id: 'custom-1-lane',
-    label: '单路狭道 1×2',
-    profile: createCustomBoardProfile([{ frontSlots: 1, rearSlots: 1 }], 'custom-1-lane'),
-  },
-  {
-    id: 'custom-4-lane',
-    label: '4路双前锋 (F2/R1)',
-    profile: createCustomBoardProfile(
-      [
-        { frontSlots: 2, rearSlots: 1 },
-        { frontSlots: 2, rearSlots: 1 },
-        { frontSlots: 2, rearSlots: 1 },
-        { frontSlots: 2, rearSlots: 1 },
-      ],
-      'custom-4-lane',
-    ),
-  },
-  { id: 'custom-5-example', label: '5路非对称 (示例)', profile: CUSTOM_5_LANE_EXAMPLE },
-];
+const BOARD_PRESETS = GLOBAL_BOARD_PRESETS;
 
 interface DeckSelectViewProps {
   readonly mode: 'hotseat' | 'vs-bot';
@@ -72,7 +54,7 @@ export function DeckSelectView({
   onCancel,
   onOpenDeckEditor,
   initialDeckMode,
-  initialBoardProfile = CLASSIC_BOARD_PROFILE,
+  initialBoardProfile,
   initialBotDifficulty = 'normal',
 }: DeckSelectViewProps) {
   const [accountName] = useState(() => getActiveAccountName());
@@ -101,11 +83,19 @@ export function DeckSelectView({
   });
   const [seedText, setSeedText] = useState('');
   const [botDifficulty, setBotDifficulty] = useState<BotDifficulty>(initialBotDifficulty);
-  const [boardProfile, setBoardProfile] = useState<BoardProfile>(initialBoardProfile);
-  const [showCustomBoard, setShowCustomBoard] = useState(false);
+  const [boardProfile, setBoardProfileState] = useState<BoardProfile>(() => initialBoardProfile ?? getGlobalBoardProfile());
+  const [showCustomBoard, setShowCustomBoard] = useState(() => {
+    const startProfile = initialBoardProfile ?? getGlobalBoardProfile();
+    return startProfile.mode !== 'classic' && !GLOBAL_BOARD_PRESETS.some((p) => p.profile.profileId === startProfile.profileId);
+  });
   const [expandedPresetKeys, setExpandedPresetKeys] = useState<Record<string, boolean>>({});
   const [showPresetGuideModal, setShowPresetGuideModal] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  const setBoardProfile = (next: BoardProfile) => {
+    setBoardProfileState(next);
+    setGlobalBoardProfile(next);
+  };
 
   const toggleExpanded = (key: string) => {
     setExpandedPresetKeys((prev) => ({ ...prev, [key]: !prev[key] }));
@@ -196,7 +186,7 @@ export function DeckSelectView({
         className="flex-1 flex flex-col min-w-0"
       >
         <div className="relative overflow-hidden">
-          <ScenicBannerLayer scene={columnScene} fade="right" opacityClassName="opacity-18" />
+          <ScenicBannerLayer scene={columnScene} fade="right" translucent opacityClassName="opacity-16" />
           <div className="relative z-10 p-3 space-y-2 max-h-[55vh] overflow-y-auto tactical-scrollbar">
             {availableDecks.map((deck) => {
               const isSelected = deckIds[playerId] === deck.deck_id;
@@ -208,10 +198,10 @@ export function DeckSelectView({
                 <div
                   key={deck.deck_id}
                   onClick={() => setDeckIds((prev) => ({ ...prev, [playerId]: deck.deck_id }))}
-                  className={`p-3 border transition-all cursor-pointer select-none space-y-2 ${
+                  className={`p-3 border transition-all cursor-pointer select-none space-y-2 backdrop-blur-sm ${
                     isSelected
-                      ? 'bg-[#29323d]/95 border-[#e5a52b] ring-1 ring-[#e5a52b]/40 shadow-md light:bg-amber-50/75 light:border-amber-600 light:ring-amber-500/25'
-                      : 'bg-[#181d22]/90 border-[#313b43] hover:border-[#4b5a66] hover:bg-[#1d232a]/95 light:bg-white light:border-slate-200 light:hover:border-slate-400 light:hover:bg-slate-50'
+                      ? 'bg-[#1a2533]/68 border-[#e5a52b] ring-1 ring-[#e5a52b]/40 shadow-md light:bg-amber-50/75 light:border-amber-600 light:ring-amber-500/25'
+                      : 'bg-[#0d1520]/48 border-sky-400/20 hover:border-sky-400/50 hover:bg-[#132030]/60 light:bg-white/56 light:border-slate-300/80 light:hover:border-slate-400 light:hover:bg-white/75'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
@@ -261,22 +251,24 @@ export function DeckSelectView({
     <div className="relative min-h-screen w-full bg-[#12161b] text-[#e8e9e6] light:bg-[#eef2f6] light:text-slate-900 flex flex-col items-center justify-center p-4 sm:p-6 select-none overflow-hidden">
       <ScenicBackdrop
         scene="rhodes-command"
-        fade="diagonal-tr"
-        opacityClassName="opacity-[0.54] light:opacity-[0.34]"
+        fixed
+        fullBleed
+        opacityClassName="opacity-[0.82]"
         tint="radial-gradient(circle at 72% 24%, rgba(56,189,248,0.14) 0%, transparent 58%)"
       />
       <Panel
         variant="raised"
         cornerCut="lg"
         scanlines
-        className="relative z-10 w-full max-w-5xl border border-[#52606d] bg-[#161b22]/74 light:border-[#c5d0dd] light:bg-white/78 backdrop-blur-md shadow-[0_24px_64px_rgba(0,0,0,0.8)] light:shadow-[0_18px_48px_rgba(15,23,42,0.12)] flex flex-col overflow-hidden"
+        className="relative z-10 w-full max-w-5xl !border-sky-400/40 !bg-[#0a121b]/38 light:!border-[#c5d0dd]/85 light:!bg-white/40 backdrop-blur-[12px] shadow-[0_24px_64px_rgba(0,0,0,0.62)] light:shadow-[0_18px_48px_rgba(15,23,42,0.12)] flex flex-col overflow-hidden"
       >
         {/* Terminal Header */}
-        <div className="relative flex flex-wrap items-center justify-between gap-2 px-4 sm:px-5 py-3.5 bg-[#14171a]/78 border-b border-[#363f45] light:bg-slate-50/78 light:border-slate-200 overflow-hidden">
+        <div className="relative flex flex-wrap items-center justify-between gap-2 px-4 sm:px-5 py-3.5 bg-[#0c141d]/44 border-b border-sky-400/25 light:bg-white/48 light:border-slate-300/75 overflow-hidden">
           <ScenicBannerLayer
             scene="rhodes-bridge"
             fade="right"
-            opacityClassName="opacity-38 light:opacity-18"
+            translucent
+            opacityClassName="opacity-24 light:opacity-14"
             tint="radial-gradient(circle at 78% 50%, rgba(229,165,43,0.14) 0%, transparent 58%)"
           />
           <div className="relative z-10 flex items-center gap-3">
@@ -320,15 +312,15 @@ export function DeckSelectView({
 
         {/* Incomplete Custom Deck, Collection Mode & Error Notice */}
         {(incompleteCustomDecks.length > 0 || errorMessage || deckMode === 'collection') && (
-          <div className="px-5 pt-3 space-y-2 bg-[#1b2025] light:bg-slate-50">
+          <div className="px-5 pt-3 space-y-2 bg-transparent">
             {errorMessage && (
-              <div className="px-3 py-2 bg-rose-950/70 border border-rose-500/60 text-rose-200 light:bg-rose-50 light:border-rose-300 light:text-rose-700 text-xs flex items-center justify-between">
+              <div className="px-3 py-2 bg-rose-950/70 border border-rose-500/60 text-rose-200 light:bg-rose-50/90 light:border-rose-300 light:text-rose-700 text-xs flex items-center justify-between">
                 <span>⚠️ {errorMessage}</span>
                 <button onClick={() => setErrorMessage(null)} className="text-rose-400 hover:text-white light:text-rose-600 light:hover:text-rose-900 ml-2">✕</button>
               </div>
             )}
             {deckMode === 'collection' && (
-              <div className="px-3 py-2 bg-sky-950/50 border border-sky-500/40 text-sky-200 light:bg-sky-50 light:border-sky-300 light:text-sky-800 text-xs flex flex-wrap items-center justify-between gap-2">
+              <div className="px-3 py-2 bg-sky-950/48 border border-sky-500/40 text-sky-200 light:bg-sky-50/80 light:border-sky-300 light:text-sky-800 backdrop-blur-sm text-xs flex flex-wrap items-center justify-between gap-2">
                 <span>
                   收录模式：仅可用已持有干员卡组；切换自由构筑可用全部 8 套预设。
                 </span>
@@ -338,7 +330,7 @@ export function DeckSelectView({
               </div>
             )}
             {incompleteCustomDecks.length > 0 && (
-              <div className="px-3 py-2 bg-amber-950/50 border border-amber-500/40 text-amber-200 light:bg-amber-50 light:border-amber-300 light:text-amber-800 text-xs flex flex-wrap items-center justify-between gap-2">
+              <div className="px-3 py-2 bg-amber-950/48 border border-amber-500/40 text-amber-200 light:bg-amber-50/80 light:border-amber-300 light:text-amber-800 backdrop-blur-sm text-xs flex flex-wrap items-center justify-between gap-2">
                 <span>
                   {incompleteCustomDecks.length} 套自定义卡组未满 20 张，请在构筑器中补全。
                 </span>
@@ -353,16 +345,16 @@ export function DeckSelectView({
         )}
 
         {/* Dual Deck Selection Columns */}
-        <div className="p-3 sm:p-5 flex flex-col md:flex-row gap-3 sm:gap-4 bg-gradient-to-b from-[#1b2025]/68 to-[#14181c]/74 light:from-slate-50/68 light:to-white/74">
+        <div className="p-3 sm:p-5 flex flex-col md:flex-row gap-3 sm:gap-4 bg-transparent">
           {renderColumn('player_a')}
           {renderColumn('player_b')}
         </div>
 
         {/* AI Difficulty Selector (vs-bot mode only) */}
         {mode === 'vs-bot' && (
-          <div className="px-3 sm:px-5 py-2.5 bg-[#12171d] border-t border-[#2b343e] light:bg-slate-100/80 light:border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div className="px-3 sm:px-5 py-2.5 bg-[#0c141d]/42 border-t border-sky-400/20 light:bg-white/46 light:border-slate-300/75 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
             <div className="flex items-center gap-2 shrink-0">
-              <span className="text-[11px] font-mono text-slate-400 light:text-slate-600">教官 AI 难度:</span>
+              <span className="text-[11px] font-mono text-slate-300 light:text-slate-600">教官 AI 难度:</span>
               <div className="flex items-center gap-1.5" role="group" aria-label="AI 难度选择">
                 {(['easy', 'normal'] as const).map((diff) => {
                   const active = botDifficulty === diff;
@@ -376,9 +368,9 @@ export function DeckSelectView({
                       className={`px-3 py-1 text-[11px] font-mono border cursor-pointer transition flex items-center gap-1.5 ${
                         active
                           ? diff === 'normal'
-                            ? 'bg-sky-500/20 text-sky-200 border-sky-400 light:bg-sky-50 light:text-sky-800 light:border-sky-600 font-bold'
-                            : 'bg-[#e5a52b]/20 text-[#e5a52b] border-[#e5a52b] light:bg-amber-50 light:text-amber-800 light:border-amber-600 font-bold'
-                          : 'bg-[#0f1419] text-slate-300 border-[#2f3943] hover:border-slate-500 light:bg-white light:text-slate-700 light:border-slate-300 light:hover:border-slate-400'
+                            ? 'bg-sky-500/25 text-sky-200 border-sky-400 light:bg-sky-50 light:text-sky-800 light:border-sky-600 font-bold'
+                            : 'bg-[#e5a52b]/25 text-[#e5a52b] border-[#e5a52b] light:bg-amber-50 light:text-amber-800 light:border-amber-600 font-bold'
+                          : 'bg-[#0d141d]/55 text-slate-300 border-sky-400/25 hover:border-slate-400 light:bg-white/65 light:text-slate-700 light:border-slate-300 light:hover:border-slate-400'
                       }`}
                     >
                       <span>{meta.labelZh}</span>
@@ -388,14 +380,14 @@ export function DeckSelectView({
                 })}
               </div>
             </div>
-            <p className="text-[11px] text-slate-400 light:text-slate-600 m-0 leading-snug">
+            <p className="text-[11px] text-slate-300 light:text-slate-600 m-0 leading-snug">
               {BOT_DIFFICULTY_META[botDifficulty].descriptionZh}
             </p>
           </div>
         )}
 
         {/* V1.1 Board Profile Selector & Customizer */}
-        <div className="px-3 sm:px-5 py-2.5 bg-[#151a20] border-t border-[#2b343e] light:bg-slate-50 light:border-slate-200 space-y-2">
+        <div className="px-3 sm:px-5 py-2.5 bg-[#0b121b]/44 border-t border-sky-400/20 light:bg-white/46 light:border-slate-300/75 space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-1.5">
               <span className="text-[11px] font-mono text-slate-400 light:text-slate-600 mr-1">地形预设:</span>
@@ -505,15 +497,15 @@ export function DeckSelectView({
         </div>
 
         {/* Action Controls & Seed Input */}
-        <div className="px-3 sm:px-5 py-3 bg-[#121518] border-t border-[#313b43] light:bg-slate-50 light:border-slate-200 flex flex-wrap items-center justify-between gap-2.5">
+        <div className="px-3 sm:px-5 py-3 bg-[#0a121a]/48 border-t border-sky-400/25 light:bg-white/48 light:border-slate-300/75 flex flex-wrap items-center justify-between gap-2.5">
           <div className="flex items-center gap-2">
-            <span className="text-xs text-slate-400 light:text-slate-600 font-mono">随机种子:</span>
+            <span className="text-xs text-slate-300 light:text-slate-600 font-mono">随机种子:</span>
             <input
               type="number"
               value={seedText}
               placeholder="留空 = 随机真随机数"
               onChange={(e) => setSeedText(e.target.value)}
-              className="bg-[#1b2127] border border-[#3c4750] px-2.5 py-1 text-xs text-amber-300 font-mono focus:border-amber-400 light:bg-white light:border-slate-300 light:text-amber-700 light:focus:border-amber-600 focus:outline-none w-44"
+              className="bg-[#0c141d]/55 border border-sky-400/30 px-2.5 py-1 text-xs text-amber-300 font-mono focus:border-amber-400 light:bg-white/65 light:border-slate-300 light:text-amber-700 light:focus:border-amber-600 focus:outline-none w-44"
             />
           </div>
 

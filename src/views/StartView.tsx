@@ -9,7 +9,7 @@ import {
   ScenicBackdrop,
   ScenicBannerLayer,
 } from '../components/ui/ScenicBackdrop';
-import { TacticalCornerBrackets, TacticalCornerSlashes } from '../components/ui/TacticalCornerBrackets';
+import { TacticalCornerBrackets } from '../components/ui/TacticalCornerBrackets';
 import { CORNER_CUTS } from '../components/ui/tokens';
 import { PixelAvatar } from '../components/avatar/PixelAvatar';
 import { AvatarPickerModal } from '../components/avatar/AvatarPickerModal';
@@ -527,7 +527,7 @@ export function StartView({
               <div className="relative z-10 flex items-center justify-between gap-2 pb-2 border-b border-sky-400/25 light:border-slate-300/70">
                 <div className="flex items-center gap-2 text-[11px] font-mono tracking-[0.14em] text-sky-300 light:text-sky-700 font-bold">
                   <span className="prts-status-breath inline-block w-2 h-2 bg-[#e5a52b] light:bg-[#d97706]" aria-hidden="true" />
-                  <span>OPERATIONS · 作战中枢</span>
+                  <span>MOD-01 · OPERATIONS · 作战中枢</span>
                 </div>
                 <span className="text-[11px] font-mono text-slate-200 light:text-slate-700 tabular-nums">
                   72 干员 · {DEMO_CARDS.length} 卡牌
@@ -554,13 +554,6 @@ export function StartView({
                   className="pointer-events-none select-none absolute -right-4 top-1/2 -translate-y-1/2 w-28 h-28 object-contain opacity-[0.14] light:opacity-[0.07] z-0"
                 />
 
-                <div className="relative z-10 flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 text-[11px] font-mono text-amber-300 light:text-amber-800 font-bold">
-                    <TacticalCornerSlashes tone="amber" />
-                    <span>20 张编队 · 三路攻防</span>
-                  </div>
-                </div>
-
                 <Button
                   variant="primary"
                   size="lg"
@@ -568,7 +561,7 @@ export function StartView({
                   onClick={handleEnterCombat}
                   className="relative z-10 w-full min-h-[54px] text-base font-black tracking-[0.14em] whitespace-nowrap shadow-[0_0_26px_rgba(229,165,43,0.28)] light:shadow-[0_6px_18px_rgba(217,119,6,0.26)]"
                 >
-                  开始演习 · 进入作战
+                  开始演习
                 </Button>
               </div>
 
@@ -636,7 +629,7 @@ export function StartView({
                       />
                       <div className="relative z-10 min-w-0 space-y-0.5">
                         <div className="flex items-center justify-between gap-2 text-[10px] font-mono">
-                          <span className="text-slate-200 light:text-slate-700 font-semibold tracking-wider">MOD-04 · ARCHIVE</span>
+                          <span className="text-slate-200 light:text-slate-700 font-semibold tracking-wider">MOD-03 · ARCHIVE</span>
                           <span className="text-slate-200 light:text-slate-700 tabular-nums">{DEMO_CARDS.length} 张档案</span>
                         </div>
                         <h3 className="text-[16px] font-extrabold text-white group-hover:text-slate-100 light:text-slate-900 transition-colors m-0">
@@ -681,7 +674,7 @@ export function StartView({
                   />
                   <div className="relative z-10 min-w-0 space-y-0.5">
                     <div className="flex items-center gap-2 text-[10px] font-mono">
-                      <span className="text-[#e5a52b] light:text-[#b45309] font-semibold tracking-wider">MOD-03 · HEADHUNTING</span>
+                      <span className="text-[#e5a52b] light:text-[#b45309] font-semibold tracking-wider">MOD-04 · HEADHUNTING</span>
                       <span className="inline-flex items-center gap-1 text-amber-300 light:text-amber-700 font-bold tabular-nums">
                         <OrundumIcon size="xs" />
                         <span>{collection.currency.originite}</span>

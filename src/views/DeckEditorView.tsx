@@ -642,16 +642,17 @@ export function DeckEditorView({ onBack, initialDeckId, onOpenRules }: DeckEdito
       <ScenicBackdrop
         scene="rhodes-command"
         fixed
-        fade="top"
-        opacityClassName="opacity-[0.52] light:opacity-[0.34]"
+        fullBleed
+        opacityClassName="opacity-[0.82]"
         baseColor="#11141a"
       />
       {/* Top Navigation & Deck Action Bar */}
-      <header className="relative z-10 flex flex-wrap items-center justify-between gap-2 px-3 sm:px-4 py-2 bg-[#161b23]/76 border-b border-[#2a3544] light:bg-white/78 light:border-slate-200 backdrop-blur-md shadow-md light:shadow-sm shrink-0 overflow-hidden">
+      <header className="relative z-10 flex flex-wrap items-center justify-between gap-2 px-3 sm:px-4 py-2 bg-[#0a121b]/44 border-b border-[#36475c]/70 light:bg-white/48 light:border-slate-200/80 backdrop-blur-[12px] shadow-md light:shadow-sm shrink-0 overflow-hidden">
         <ScenicBannerLayer
           scene="rhodes-command"
           fade="right"
-          opacityClassName="opacity-40 light:opacity-16"
+          translucent
+          opacityClassName="opacity-22 light:opacity-14"
           tint="radial-gradient(circle at 80% 45%, rgba(56,189,248,0.12) 0%, transparent 60%)"
         />
         <div className="relative z-10 flex flex-wrap items-center gap-2 sm:gap-3 min-w-0">
@@ -802,14 +803,14 @@ export function DeckEditorView({ onBack, initialDeckId, onOpenRules }: DeckEdito
       )}
 
       {/* Mobile Tab Switcher */}
-      <div className="relative z-10 lg:hidden flex items-center bg-[#151a23] border-b border-[#242d3d] light:bg-slate-100 light:border-slate-200 px-3 py-1.5 gap-2 shrink-0">
+      <div className="relative z-10 lg:hidden flex items-center bg-[#0b121b]/48 border-b border-[#2b384a]/75 light:bg-white/50 light:border-slate-200/80 backdrop-blur-[10px] px-3 py-1.5 gap-2 shrink-0">
         <button
           type="button"
           onClick={() => setMobileTab('catalog')}
           className={`flex-1 py-2 text-xs font-bold transition border cursor-pointer ${
             mobileTab === 'catalog'
               ? 'bg-amber-500/20 border-amber-400 text-amber-300 light:bg-amber-50 light:border-amber-600 light:text-amber-700'
-              : 'bg-[#10131a] border-[#252f3f] text-slate-400 light:bg-white light:border-slate-300 light:text-slate-600'
+              : 'bg-[#10131a]/60 border-[#252f3f] text-slate-400 light:bg-white/65 light:border-slate-300 light:text-slate-600'
           }`}
         >
           干员目录 ({filteredCards.length})
@@ -820,7 +821,7 @@ export function DeckEditorView({ onBack, initialDeckId, onOpenRules }: DeckEdito
           className={`flex-1 py-2 text-xs font-bold transition border flex items-center justify-center gap-1.5 cursor-pointer ${
             mobileTab === 'deck'
               ? 'bg-sky-500/20 border-sky-400 text-sky-300 light:bg-sky-50 light:border-sky-600 light:text-sky-700'
-              : 'bg-[#10131a] border-[#252f3f] text-slate-400 light:bg-white light:border-slate-300 light:text-slate-600'
+              : 'bg-[#10131a]/60 border-[#252f3f] text-slate-400 light:bg-white/65 light:border-slate-300 light:text-slate-600'
           }`}
         >
           <span>当前编制 ({validation.totalCards}/20)</span>
@@ -831,9 +832,9 @@ export function DeckEditorView({ onBack, initialDeckId, onOpenRules }: DeckEdito
       {/* Main Content Area: Split Library & Current Deck */}
       <div className="relative z-10 flex flex-1 overflow-hidden">
         {/* Left: Card Pool & Filters */}
-        <section className={`flex-[3] flex-col border-r border-[#242d3d] bg-[#10141a]/74 light:border-slate-200 light:bg-[#f4f7fa]/74 backdrop-blur-sm overflow-hidden ${mobileTab !== 'catalog' ? 'hidden lg:flex' : 'flex'}`}>
+        <section className={`flex-[3] flex-col border-r border-[#2b384a]/70 bg-[#0a121b]/34 light:border-slate-200/80 light:bg-white/36 backdrop-blur-[10px] overflow-hidden ${mobileTab !== 'catalog' ? 'hidden lg:flex' : 'flex'}`}>
           {/* Filter Bar */}
-          <div className="p-2.5 sm:p-3 bg-[#151a23]/78 border-b border-[#242d3d] light:bg-white/80 light:border-slate-200 flex flex-col gap-2 shrink-0">
+          <div className="p-2.5 sm:p-3 bg-[#0c141e]/44 border-b border-[#2b384a]/70 light:bg-white/48 light:border-slate-200/80 backdrop-blur-[10px] flex flex-col gap-2 shrink-0">
             <div className="flex flex-wrap items-center gap-2">
               <div className="relative flex-1 min-w-[180px]">
                 <input
@@ -1035,7 +1036,7 @@ export function DeckEditorView({ onBack, initialDeckId, onOpenRules }: DeckEdito
 
           {/* Desktop Bottom Card Detail Inspector Bar */}
           {activeInspect && showDesktopInspector && (
-            <div className="hidden lg:flex bg-[#141923] border-t border-[#283244] light:bg-white light:border-slate-200 p-3 items-start gap-4 shrink-0">
+            <div className="hidden lg:flex bg-[#0c141d]/52 border-t border-[#2b384a]/75 light:bg-white/54 light:border-slate-200/80 backdrop-blur-[12px] p-3 items-start gap-4 shrink-0">
               <OperatorPortrait
                 key={activeInspect.card_id}
                 cardId={activeInspect.card_id}
@@ -1100,9 +1101,9 @@ export function DeckEditorView({ onBack, initialDeckId, onOpenRules }: DeckEdito
         </section>
 
         {/* Right: Current Deck Structure, Analytics & Saved Decks */}
-        <section className={`flex-[2] max-w-full lg:max-w-[430px] flex-col bg-[#141822]/76 light:bg-white/78 backdrop-blur-md overflow-hidden ${mobileTab !== 'deck' ? 'hidden lg:flex' : 'flex'}`}>
+        <section className={`flex-[2] max-w-full lg:max-w-[430px] flex-col bg-[#0a121b]/38 light:bg-white/40 backdrop-blur-[12px] overflow-hidden ${mobileTab !== 'deck' ? 'hidden lg:flex' : 'flex'}`}>
           {/* Deck Analytics & Status Header */}
-          <div className="p-3 bg-[#171d27]/78 border-b border-[#283244] light:bg-slate-50/80 light:border-slate-200 flex flex-col gap-2.5 shrink-0">
+          <div className="p-3 bg-[#0c141e]/44 border-b border-[#2b384a]/70 light:bg-white/48 light:border-slate-200/80 flex flex-col gap-2.5 shrink-0">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <span className="w-1.5 h-3.5 bg-[#e5a52b] light:bg-amber-600" />
@@ -1152,7 +1153,7 @@ export function DeckEditorView({ onBack, initialDeckId, onOpenRules }: DeckEdito
             </div>
 
             {/* Summary KPIs + Cost Curve + Class Distribution */}
-            <div className="bg-[#0e1219] p-2.5 border border-[#242d3d] light:bg-white light:border-slate-200 space-y-2">
+            <div className="bg-[#0b121c]/46 p-2.5 border border-[#2c3a4c]/70 light:bg-white/52 light:border-slate-200/80 backdrop-blur-[8px] space-y-2">
               <div className="flex items-center justify-between text-[11px] font-mono text-slate-300 light:text-slate-700 border-b border-[#1d2533] light:border-slate-200 pb-1.5">
                 <span>平均费用 <strong className="text-amber-300 light:text-amber-700">{deckAnalytics.avgCost} CP</strong></span>
                 <span className="text-slate-600 light:text-slate-300">·</span>
@@ -1225,7 +1226,7 @@ export function DeckEditorView({ onBack, initialDeckId, onOpenRules }: DeckEdito
                 return (
                   <div
                     key={item.card_id}
-                    className="flex items-center justify-between gap-2 p-1.5 bg-[#181e2b] border border-[#242f42] hover:border-[#3c4d69] light:bg-slate-50 light:border-slate-200 light:hover:border-slate-400 text-xs transition"
+                    className="flex items-center justify-between gap-2 p-1.5 bg-[#0d1521]/46 border border-[#2a384c]/70 hover:border-[#4b6282]/80 light:bg-white/52 light:border-slate-200/80 light:hover:border-slate-400 text-xs transition"
                     onMouseEnter={() => setInspectCard(def)}
                     onClick={() => setInspectCard(def)}
                   >
@@ -1289,7 +1290,7 @@ export function DeckEditorView({ onBack, initialDeckId, onOpenRules }: DeckEdito
           </div>
 
           {/* Saved Custom Decks Drawer */}
-          <div className="p-2.5 bg-[#10141d] border-t border-[#283244] light:bg-slate-50 light:border-slate-200 shrink-0">
+          <div className="p-2.5 bg-[#0a111a]/48 border-t border-[#2b384a]/75 light:bg-white/50 light:border-slate-200/80 shrink-0">
             <div className="text-[11px] text-slate-400 light:text-slate-600 font-semibold mb-1.5 flex justify-between">
               <span>已保存自定义卡组 ({customDecks.length})</span>
             </div>

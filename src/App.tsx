@@ -61,6 +61,7 @@ export function App() {
     isAuthenticated() && onlineController.getSnapshot().roomCode ? 'online' : 'vs-bot',
   );
   const [controller, setController] = useState<LocalGameController | null>(null);
+  const [deckEditorReturnScreen, setDeckEditorReturnScreen] = useState<Exclude<Screen, 'auth' | 'game' | 'online' | 'deckEditor'>>('title');
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [rulesOpen, setRulesOpen] = useState(false);
 
@@ -128,7 +129,10 @@ export function App() {
     content = (
       <CardLibraryView
         onBack={() => setScreen('title')}
-        onOpenDeckEditor={() => setScreen('deckEditor')}
+        onOpenDeckEditor={() => {
+          setDeckEditorReturnScreen('library');
+          setScreen('deckEditor');
+        }}
         onOpenRules={handleOpenRules}
       />
     );
@@ -136,11 +140,14 @@ export function App() {
     content = (
       <RecruitmentView
         onBack={() => setScreen('title')}
-        onOpenDeckEditor={() => setScreen('deckEditor')}
+        onOpenDeckEditor={() => {
+          setDeckEditorReturnScreen('recruitment');
+          setScreen('deckEditor');
+        }}
       />
     );
   } else if (screen === 'deckEditor') {
-    content = <DeckEditorView onBack={() => setScreen('title')} onOpenRules={handleOpenRules} />;
+    content = <DeckEditorView onBack={() => setScreen(deckEditorReturnScreen)} onOpenRules={handleOpenRules} />;
   } else if (screen === 'title') {
     content = (
       <StartView
@@ -158,6 +165,7 @@ export function App() {
             : undefined
         }
         onDeckEditor={() => {
+          setDeckEditorReturnScreen('title');
           setScreen('deckEditor');
         }}
         onLibrary={() => {
@@ -192,6 +200,11 @@ export function App() {
             : undefined
         }
         onBack={() => setScreen('title')}
+        onOpenDeckEditor={() => {
+          playTacticalSfx('click');
+          setDeckEditorReturnScreen('modeSelect');
+          setScreen('deckEditor');
+        }}
         onOpenSettings={handleOpenSettings}
         onOpenRules={handleOpenRules}
         onLogout={handleLogout}
@@ -216,7 +229,10 @@ export function App() {
       <DeckSelectView
         mode={effectiveMode === 'hotseat' ? 'hotseat' : 'vs-bot'}
         onCancel={() => setScreen('modeSelect')}
-        onOpenDeckEditor={() => setScreen('deckEditor')}
+        onOpenDeckEditor={() => {
+          setDeckEditorReturnScreen('deckSelect');
+          setScreen('deckEditor');
+        }}
         onStart={(setup: LocalGameSetup) => {
           setController(LocalGameController.create(setup));
           setScreen('game');

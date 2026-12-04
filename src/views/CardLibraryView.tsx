@@ -149,9 +149,9 @@ export function CardLibraryView({ onBack, onOpenDeckEditor, onOpenRules }: CardL
   };
 
   const renderDossierBody = () => (
-    <div className="flex flex-col h-full bg-[#161a22]/78 text-[#e8e9e6] light:bg-white/80 light:text-slate-900">
+    <div className="flex flex-col h-full bg-transparent text-[#e8e9e6] light:text-slate-900">
       {/* Operator Portrait Showcase */}
-      <div className="relative w-full h-56 sm:h-64 bg-[#0d1015]/80 border-b border-[#2d3848] light:bg-slate-100/80 light:border-slate-200 overflow-hidden flex items-center justify-center shrink-0">
+      <div className="relative w-full h-56 sm:h-64 bg-[#0b121a]/42 border-b border-[#2d3848]/75 light:bg-slate-100/46 light:border-slate-200/80 overflow-hidden flex items-center justify-center shrink-0">
         <OperatorPortrait
           key={inspectCard.card_id}
           cardId={inspectCard.card_id}
@@ -159,7 +159,7 @@ export function CardLibraryView({ onBack, onOpenDeckEditor, onOpenRules }: CardL
           variant="portrait"
           className="w-full h-full"
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#161a22] light:from-white/85 via-transparent to-transparent pointer-events-none" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#0d141d]/75 light:from-white/75 via-transparent to-transparent pointer-events-none" />
 
         {/* Rarity & Class Overlay */}
         <div className="absolute top-3 left-3 flex items-center gap-2">
@@ -288,16 +288,17 @@ export function CardLibraryView({ onBack, onOpenDeckEditor, onOpenRules }: CardL
       <ScenicBackdrop
         scene="terra-landscape"
         fixed
-        fade="top"
-        opacityClassName="opacity-[0.52] light:opacity-[0.34]"
+        fullBleed
+        opacityClassName="opacity-[0.82]"
         baseColor="#10141a"
       />
       {/* 1. Top PRTS Archive Header */}
-      <header className="relative z-10 flex items-center justify-between px-3 sm:px-4 py-2 bg-[#141820]/76 border-b border-[#263140] text-slate-100 light:bg-white/78 light:border-slate-200 light:text-slate-900 backdrop-blur-md shadow-md light:shadow-sm shrink-0 overflow-hidden">
+      <header className="relative z-10 flex items-center justify-between px-3 sm:px-4 py-2 bg-[#0a121b]/44 border-b border-[#2d3a4b]/75 text-slate-100 light:bg-white/48 light:border-slate-200/80 light:text-slate-900 backdrop-blur-[12px] shadow-md light:shadow-sm shrink-0 overflow-hidden">
         <ScenicBannerLayer
           scene="terra-landscape"
           fade="right"
-          opacityClassName="opacity-42 light:opacity-16"
+          translucent
+          opacityClassName="opacity-22 light:opacity-14"
           tint="radial-gradient(circle at 80% 45%, rgba(229,165,43,0.12) 0%, transparent 60%)"
         />
         <div className="relative z-10 flex items-center gap-2 sm:gap-3">
@@ -332,9 +333,9 @@ export function CardLibraryView({ onBack, onOpenDeckEditor, onOpenRules }: CardL
       {/* 2. Main Work Area: Filtered Catalog Grid + Inspect Panel */}
       <div className="relative z-10 flex flex-1 overflow-hidden">
         {/* Left Column: Search, Filter Chips, and Grid of Cards */}
-        <section className="flex-[3] flex flex-col border-r border-[#242e3d] bg-[#0d1016]/72 light:border-slate-200 light:bg-[#f4f7fa]/74 backdrop-blur-sm overflow-hidden">
+        <section className="flex-[3] flex flex-col border-r border-[#2a3748]/75 bg-[#0a121b]/34 light:border-slate-200/80 light:bg-white/36 backdrop-blur-[10px] overflow-hidden">
           {/* Filter Bar */}
-          <div className="p-2 sm:p-3 bg-[#131720]/78 border-b border-[#242e3d] light:bg-white/80 light:border-slate-200 flex flex-col gap-2 shrink-0">
+          <div className="p-2 sm:p-3 bg-[#0c141e]/44 border-b border-[#2a3748]/75 light:bg-white/48 light:border-slate-200/80 backdrop-blur-[10px] flex flex-col gap-2 shrink-0">
             {/* Search Input & Sort Selector */}
             <div className="flex items-center gap-2 sm:gap-3">
               <div className="relative flex-1">
@@ -526,9 +527,9 @@ export function CardLibraryView({ onBack, onOpenDeckEditor, onOpenRules }: CardL
         </section>
 
         {/* Right Column: Desktop High-Res Archive Dossier & Param Inspection */}
-        <section className="hidden lg:flex flex-[2] max-w-md w-full flex-col bg-[#161a22]/76 light:bg-white/78 backdrop-blur-md overflow-hidden border-l border-[#263040] light:border-slate-200">
+        <section className="hidden lg:flex flex-[2] max-w-md w-full flex-col bg-[#0a121b]/38 light:bg-white/40 backdrop-blur-[12px] overflow-hidden border-l border-[#2a3748]/75 light:border-slate-200/80">
           <Panel
-            variant="raised"
+            variant="glass"
             title="干员战术档案"
             codeName={inspectCard.card_id}
             headerScene="terra-landscape"

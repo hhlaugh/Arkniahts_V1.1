@@ -14,6 +14,7 @@ import {
 } from '../components/battle/emotePresets';
 import { DEFAULT_AVATAR_ID, isValidAvatarId } from '../components/avatar/pixelAvatars';
 import { getActiveAvatarId } from '../data/player-collection';
+import { getGlobalBoardProfile, setGlobalBoardProfile } from '../data/board-preferences';
 
 export const PROTOCOL_VERSION = 1;
 export const RULES_VERSION = '1.1';
@@ -126,7 +127,7 @@ export class OnlineMatchController {
   private pendingJoinCode: string | null = null;
   private seat: OnlineRole | null = null;
   private roomState: RoomStatePayload | null = null;
-  private boardProfile: BoardProfile = CLASSIC_BOARD_PROFILE;
+  private boardProfile: BoardProfile = getGlobalBoardProfile();
   private inGame = false;
   private matchId: string | null = null;
   private hostDeckId: string | null = null;
@@ -997,6 +998,7 @@ export class OnlineMatchController {
     this.clearReconnectTimers();
     this.clearPersistedSession();
     this.cleanupPeer();
+    this.boardProfile = getGlobalBoardProfile();
     this.errorMessage = null;
     this.publish();
 
@@ -1240,6 +1242,7 @@ export class OnlineMatchController {
       return;
     }
     this.boardProfile = profile;
+    setGlobalBoardProfile(profile);
     if (this.roomState) {
       this.roomState = { ...this.roomState, boardProfile: profile };
       this.sendP2P('room:state', this.roomState);
@@ -1404,7 +1407,7 @@ export class OnlineMatchController {
     this.pendingJoinCode = null;
     this.seat = null;
     this.roomState = null;
-    this.boardProfile = CLASSIC_BOARD_PROFILE;
+    this.boardProfile = getGlobalBoardProfile();
     this.inGame = false;
     this.matchId = null;
     this.opponentConnected = false;

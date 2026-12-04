@@ -1034,15 +1034,16 @@ export function RecruitmentView({ onBack, onOpenDeckEditor }: RecruitmentViewPro
     <div className="relative min-h-screen w-full bg-[#12161b] text-[#e8e9e6] light:bg-[#eef2f6] light:text-slate-900 flex flex-col items-center justify-center p-3 sm:p-6 select-none overflow-hidden">
       <ScenicBackdrop
         scene="terra-landscape"
-        fade="diagonal-tr"
-        opacityClassName="opacity-[0.58] light:opacity-[0.36]"
+        fixed
+        fullBleed
+        opacityClassName="opacity-[0.82]"
         tint="radial-gradient(circle at 76% 24%, rgba(229,165,43,0.16) 0%, transparent 58%)"
       />
       <Panel
         variant="raised"
         cornerCut="lg"
         scanlines
-        className="relative z-10 w-full max-w-4xl border border-[#4a555b]/80 bg-[#161b22]/74 light:border-[#c5d0dd]/85 light:bg-white/78 backdrop-blur-md shadow-2xl light:shadow-[0_18px_48px_rgba(15,23,42,0.12)] flex flex-col overflow-hidden"
+        className="relative z-10 w-full max-w-4xl border !border-sky-400/40 !bg-[#0a121b]/36 light:!border-[#c5d0dd]/85 light:!bg-white/40 backdrop-blur-[12px] shadow-2xl light:shadow-[0_18px_48px_rgba(15,23,42,0.12)] flex flex-col overflow-hidden"
       >
         <div ref={streamStageRef} className="relative flex flex-col">
           {/* 每张转化为合成玉的卡牌各自生成一条弧形光路，精准射向顶部余额数字 */}
@@ -1109,11 +1110,12 @@ export function RecruitmentView({ onBack, onOpenDeckEditor }: RecruitmentViewPro
           )}
 
           {/* Terminal Header */}
-          <div className="relative flex flex-wrap items-center justify-between gap-2 px-4 sm:px-5 py-3 bg-[#14171a]/76 border-b border-[#363f45]/80 light:bg-slate-50/76 light:border-slate-200/80 overflow-hidden">
+          <div className="relative flex flex-wrap items-center justify-between gap-2 px-4 sm:px-5 py-3 bg-[#0c141e]/44 border-b border-[#36475c]/75 light:bg-white/48 light:border-slate-200/80 backdrop-blur-[10px] overflow-hidden">
             <ScenicBannerLayer
               scene="lungmen-night"
               fade="right"
-              opacityClassName="opacity-35 light:opacity-18"
+              translucent
+              opacityClassName="opacity-22 light:opacity-14"
               tint="radial-gradient(circle at 80% 45%, rgba(229,165,43,0.16) 0%, transparent 58%)"
             />
             <div className="relative z-10 flex items-center gap-2 sm:gap-3">
@@ -1189,7 +1191,7 @@ export function RecruitmentView({ onBack, onOpenDeckEditor }: RecruitmentViewPro
           </div>
 
           {/* Body */}
-          <div className="relative p-4 sm:p-5 space-y-4 bg-gradient-to-b from-[#1b2025]/66 to-[#14181c]/74 light:from-slate-50/66 light:to-white/74">
+          <div className="relative p-4 sm:p-5 space-y-4 bg-transparent">
             {notice && (
             <div className="px-3 py-2 bg-rose-950/70 border border-rose-500/60 text-rose-200 light:bg-rose-50 light:border-rose-300 light:text-rose-700 text-xs flex items-center justify-between">
               <span>⚠️ {notice}</span>
@@ -1307,8 +1309,8 @@ export function RecruitmentView({ onBack, onOpenDeckEditor }: RecruitmentViewPro
                   data-testid="gacha-reveal-stage"
                   className={
                     isPackPhase || isSinglePull
-                      ? 'relative py-6 px-4 border border-[#2d3845] bg-[#0f141b]/64 light:border-slate-300 light:bg-slate-200/58 backdrop-blur-sm flex flex-col items-center justify-center'
-                      : 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3 sm:gap-4 p-3 sm:p-4 border border-[#2d3845] bg-[#0f141b]/60 light:border-slate-300 light:bg-slate-200/54 backdrop-blur-sm'
+                      ? 'relative py-6 px-4 border border-[#304256]/75 bg-[#0b131d]/42 light:border-slate-300/80 light:bg-white/42 backdrop-blur-[10px] flex flex-col items-center justify-center'
+                      : 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3 sm:gap-4 p-3 sm:p-4 border border-[#304256]/75 bg-[#0b131d]/40 light:border-slate-300/80 light:bg-white/40 backdrop-blur-[10px]'
                   }
                 >
                   {isPackPhase ? (
@@ -1440,12 +1442,12 @@ export function RecruitmentView({ onBack, onOpenDeckEditor }: RecruitmentViewPro
           })()}
 
           {!pending && (
-            <div className="relative overflow-hidden border border-[#3a4654] bg-[#0e1319] light:border-slate-300 light:bg-slate-100 min-h-[170px] sm:min-h-[196px] flex flex-col justify-end p-4 sm:p-6 shadow-inner">
+            <div className="relative overflow-hidden border border-[#3a4b5f]/75 bg-[#0b121b]/42 light:border-slate-300/80 light:bg-white/44 backdrop-blur-[10px] min-h-[170px] sm:min-h-[196px] flex flex-col justify-end p-4 sm:p-6 shadow-inner">
               <img
                 src={headhuntingBannerArt}
                 alt="罗德岛标准寻访卡池"
                 referrerPolicy="no-referrer"
-                className="absolute inset-0 w-full h-full object-cover opacity-85 light:opacity-55"
+                className="absolute inset-0 w-full h-full object-cover opacity-78 light:opacity-48"
                 style={{
                   maskImage: 'linear-gradient(95deg, rgba(0,0,0,0.08) 4%, rgba(0,0,0,0.62) 45%, rgba(0,0,0,1) 82%)',
                   WebkitMaskImage: 'linear-gradient(95deg, rgba(0,0,0,0.08) 4%, rgba(0,0,0,0.62) 45%, rgba(0,0,0,1) 82%)',
@@ -1456,8 +1458,8 @@ export function RecruitmentView({ onBack, onOpenDeckEditor }: RecruitmentViewPro
                 className="absolute inset-0"
                 style={{
                   background: isLight
-                    ? 'linear-gradient(90deg, rgba(255,255,255,0.95) 0%, rgba(248,250,252,0.78) 50%, rgba(248,250,252,0.28) 100%)'
-                    : 'linear-gradient(90deg, rgba(11,15,20,0.94) 0%, rgba(11,15,20,0.72) 50%, rgba(11,15,20,0.34) 100%)',
+                    ? 'linear-gradient(90deg, rgba(255,255,255,0.78) 0%, rgba(248,250,252,0.48) 50%, rgba(248,250,252,0.14) 100%)'
+                    : 'linear-gradient(90deg, rgba(10,16,24,0.68) 0%, rgba(10,16,24,0.38) 50%, rgba(10,16,24,0.12) 100%)',
                 }}
               />
               <div className="relative z-10 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
@@ -1493,7 +1495,7 @@ export function RecruitmentView({ onBack, onOpenDeckEditor }: RecruitmentViewPro
         </div>
 
         {/* History Footer */}
-        <div className="px-4 sm:px-5 py-3 bg-[#121518]/78 border-t border-[#313b43]/80 light:bg-slate-50/78 light:border-slate-200/80 text-[10px] font-mono text-slate-400 light:text-slate-600 space-y-1">
+        <div className="px-4 sm:px-5 py-3 bg-[#0a121a]/46 border-t border-[#313f4d]/75 light:bg-white/48 light:border-slate-200/80 text-[10px] font-mono text-slate-400 light:text-slate-600 space-y-1">
           <div className="flex items-center justify-between">
             <span className="tracking-wider tabular-nums">最近寻访记录（{collection.pullHistory.length}/200）</span>
             <Button variant="ghost" size="sm" onClick={onBack}>

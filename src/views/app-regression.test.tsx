@@ -8,8 +8,13 @@ import {
   getAllAvailableDecks,
 } from '../client/gameData';
 import { LocalGameController } from '../client/localGameController';
-import type { OnlineMatchController, OnlineMatchSnapshot } from '../client/onlineMatchController';
+import { OnlineMatchController, type OnlineMatchSnapshot } from '../client/onlineMatchController';
 import { CardFrame } from '../components/cards/CardFrame';
+import {
+  getGlobalBoardProfile,
+  resetGlobalBoardProfile,
+  setGlobalBoardProfile,
+} from '../data/board-preferences';
 import {
   validateCardPresentationIntegrity,
   verifyDataContractBaseline,
@@ -215,7 +220,9 @@ describe('Phase 7 全面回归验收测试套件', () => {
     expect(startHtml).toContain('PRTS · 罗德岛战术演习终端');
     expect(startHtml).toContain('三路战术攻防');
     expect(startHtml).toContain('后手获赠【紧急突击令】');
-    expect(startHtml).toContain('开始演习 · 进入作战');
+    expect(startHtml).toContain('开始演习');
+    expect(startHtml).not.toContain('开始演习 · 进入作战');
+    expect(startHtml).not.toContain('20 张编队 · 三路攻防');
     expect(startHtml).toContain('罗德岛干员图鉴');
     expect(startHtml).toContain('干员寻访');
     expect(startHtml).toContain('60000 合成玉');
@@ -230,10 +237,10 @@ describe('Phase 7 全面回归验收测试套件', () => {
     expect(startHtml).toContain('prts_badge.svg');
     expect(startHtml).toContain('aria-label="打开系统设置"');
     expect(startHtml).toContain('aria-label="退出登录"');
-    expect(startHtml).toContain('OPERATIONS · 作战中枢');
+    expect(startHtml).toContain('MOD-01 · OPERATIONS · 作战中枢');
     expect(startHtml).toContain('MOD-02 · DECK BUILDER');
-    expect(startHtml).toContain('MOD-03 · HEADHUNTING');
-    expect(startHtml).toContain('MOD-04 · ARCHIVE');
+    expect(startHtml).toContain('MOD-03 · ARCHIVE');
+    expect(startHtml).toContain('MOD-04 · HEADHUNTING');
     expect(startHtml).toContain('ARCHIVE-IO · DOCTOR PROFILE');
     expect(startHtml).toContain('prts-grad-frame');
     expect(startHtml).toContain('holo-panel');
@@ -269,6 +276,7 @@ describe('Phase 7 全面回归验收测试套件', () => {
         onSelectBot={noop}
         onSelectOnline={noop}
         onSelectHotseat={noop}
+        onOpenDeckEditor={noop}
         onBack={noop}
         onOpenSettings={noop}
         onLogout={noop}
@@ -278,11 +286,19 @@ describe('Phase 7 全面回归验收测试套件', () => {
     expect(modeSelectHtml).toContain('← 返回指挥中枢');
     expect(modeSelectHtml).toContain('BRIEFING · 模式简报');
     expect(modeSelectHtml).toContain('COMBAT MODES · 作战模式');
+    expect(modeSelectHtml).toContain('GLOBAL CONFIG · 全局战备配置');
+    expect(modeSelectHtml).toContain('data-testid="mode-select-global-prep"');
+    expect(modeSelectHtml).toContain('data-testid="mode-select-custom-board-btn"');
+    expect(modeSelectHtml).toContain('data-testid="mode-select-custom-deck-btn"');
+    expect(modeSelectHtml).toContain('自定义棋盘');
+    expect(modeSelectHtml).toContain('自定义卡组');
     expect(modeSelectHtml).toContain('单人战术演习（vs PRTS 模拟教官）');
     expect(modeSelectHtml).toContain('博士联机演习（P2P 对抗）');
     expect(modeSelectHtml).toContain('LINK-01 · P2P WEBRTC');
     expect(modeSelectHtml).toContain('bg_rhodes_command.png');
     expect(modeSelectHtml).toContain('bg_lungmen_night.png');
+    expect(modeSelectHtml).toContain('backdrop-blur-[12px]');
+    expect(modeSelectHtml).not.toContain('data-testid="rhodes-watermark"');
     expect(modeSelectHtml).toContain('data-testid="pixel-avatar"');
     expect(modeSelectHtml).not.toContain('干员收录进度');
     expect(modeSelectHtml).not.toContain('收录 ');
@@ -342,12 +358,16 @@ describe('Phase 7 全面回归验收测试套件', () => {
     expect(libraryHtml).toContain('罗德岛战术卡牌图鉴');
     expect(libraryHtml).toContain('108');
     expect(libraryHtml).toContain('bg_terra_landscape.png');
+    expect(libraryHtml).toContain('backdrop-blur-[12px]');
+    expect(libraryHtml).not.toContain('data-testid="rhodes-watermark"');
     expect(libraryHtml).not.toContain('未解锁');
 
     const editorHtml = renderToString(<DeckEditorView onBack={noop} />);
     expect(editorHtml).toContain('20');
     expect(editorHtml).toContain('预设详情');
     expect(editorHtml).toContain('bg_rhodes_command.png');
+    expect(editorHtml).toContain('backdrop-blur-[12px]');
+    expect(editorHtml).not.toContain('data-testid="rhodes-watermark"');
 
     const mulliganHtml = renderToString(
       <MulliganView
@@ -361,6 +381,8 @@ describe('Phase 7 全面回归验收测试套件', () => {
     expect(mulliganHtml).toContain('战术调度阶段');
     expect(mulliganHtml).toContain('离开对局');
     expect(mulliganHtml).toContain('bg_snowfield.png');
+    expect(mulliganHtml).toContain('backdrop-blur-[12px]');
+    expect(mulliganHtml).not.toContain('data-testid="rhodes-watermark"');
 
     const mulliganWaitingHtml = renderToString(
       <MulliganView
@@ -375,6 +397,7 @@ describe('Phase 7 全面回归验收测试套件', () => {
     expect(mulliganWaitingHtml).toContain('起手调度已锁定');
     expect(mulliganWaitingHtml).toContain('离开对局');
     expect(mulliganWaitingHtml).toContain('bg_snowfield.png');
+    expect(mulliganWaitingHtml).toContain('backdrop-blur-[12px]');
 
     const recruitmentHtml = renderToString(
       <RecruitmentView onBack={noop} onOpenDeckEditor={noop} />,
@@ -384,6 +407,8 @@ describe('Phase 7 全面回归验收测试套件', () => {
     expect(recruitmentHtml).toContain('编制卡组');
     expect(recruitmentHtml).toContain('bg_terra_landscape.png');
     expect(recruitmentHtml).toContain('bg_lungmen_night.png');
+    expect(recruitmentHtml).toContain('backdrop-blur-[12px]');
+    expect(recruitmentHtml).not.toContain('data-testid="rhodes-watermark"');
     expect(recruitmentHtml).toContain('data-testid="orundum-icon"');
     expect(recruitmentHtml).toContain('orundum.png');
     expect(recruitmentHtml).toContain('holo-btn');
@@ -994,5 +1019,38 @@ describe('Phase 7 全面回归验收测试套件', () => {
     expect(richLogAsAHtml).toContain('临时增益【作战鼓舞】：+2');
     expect(richLogAsAHtml).not.toContain('玩家 A');
     expect(richLogAsAHtml).not.toContain('玩家 B');
+  });
+
+  it('全局自定义棋盘配置可持久化并同步至出击备战与联机房主预设', () => {
+    try {
+      resetGlobalBoardProfile();
+      expect(getGlobalBoardProfile().profileId).toBe(CLASSIC_BOARD_PROFILE.profileId);
+
+      setGlobalBoardProfile(CUSTOM_5_LANE_EXAMPLE);
+      expect(getGlobalBoardProfile().lanes.length).toBe(5);
+
+      const modeHtml = renderToString(
+        <CombatModeSelectView
+          onSelectBot={noop}
+          onSelectOnline={noop}
+          onOpenDeckEditor={noop}
+          onBack={noop}
+        />,
+      ).replace(/<!-- -->/g, '');
+      expect(modeHtml).toContain('5路非对称 (示例)');
+      expect(modeHtml).toContain('5 路');
+
+      const deckHtml = renderToString(
+        <DeckSelectView mode="vs-bot" initialDeckMode="free" onStart={noop} onCancel={noop} />,
+      ).replace(/<!-- -->/g, '');
+      expect(deckHtml).toContain('5路非对称 (示例)');
+      expect(deckHtml).toContain('自定义模式尚未单独平衡');
+
+      const onlineCtrl = new OnlineMatchController({ autoRestore: false });
+      expect(onlineCtrl.getSnapshot().boardProfile.profileId).toBe(CUSTOM_5_LANE_EXAMPLE.profileId);
+      expect(onlineCtrl.getSnapshot().boardProfile.lanes).toHaveLength(5);
+    } finally {
+      resetGlobalBoardProfile();
+    }
   });
 });

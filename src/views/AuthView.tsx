@@ -107,34 +107,26 @@ export function AuthView({ onAuthenticated, onOpenSettings }: AuthViewProps) {
       >
         <ScenicBackdrop
           scene="rhodes-exterior"
-          fade="diagonal-tr"
-          opacityClassName="opacity-[0.58] light:opacity-[0.36]"
+          fixed
+          fullBleed
+          opacityClassName="opacity-[0.82]"
           tint={
             isLight
               ? 'radial-gradient(circle at 75% 24%, rgba(217,119,6,0.12) 0%, transparent 56%)'
               : 'radial-gradient(circle at 75% 24%, rgba(229,165,43,0.16) 0%, transparent 56%)'
           }
         />
-        {/* 对角微弱重复暗纹 */}
-        <div
-          className="absolute -inset-24 -rotate-12 opacity-[0.04] light:opacity-[0.03]"
-          style={{
-            backgroundImage: isLight
-              ? "url('./assets/arknights/logos/rhodes_island_dark.png')"
-              : "url('./assets/arknights/logos/rhodes_island_light.png')",
-            backgroundRepeat: 'repeat',
-            backgroundSize: '156px 156px',
-          }}
-        />
-        {/* 居中巨型罗德岛制药塔形三角形徽章 */}
-        <div className="absolute inset-0 flex items-center justify-center">
-          <img
-            src="./assets/arknights/logos/rhodes_island_dark.png"
-            alt="罗德岛制药塔形标识"
-            referrerPolicy="no-referrer"
-            className="w-[460px] h-[460px] sm:w-[620px] sm:h-[620px] object-contain opacity-[0.24] drop-shadow-[0_0_48px_rgba(0,0,0,0.9)] light:opacity-[0.06] light:drop-shadow-none"
-          />
-        </div>
+        {/* 非平铺纹章背景时保留居中极淡罗德岛徽章点缀 */}
+        {settings.backgroundPreset !== 'rhodes-watermark' && (
+          <div className="absolute inset-0 flex items-center justify-center">
+            <img
+              src="./assets/arknights/logos/rhodes_island_dark.png"
+              alt="罗德岛制药塔形标识"
+              referrerPolicy="no-referrer"
+              className="w-[460px] h-[460px] sm:w-[620px] sm:h-[620px] object-contain opacity-[0.14] drop-shadow-[0_0_48px_rgba(0,0,0,0.85)] light:opacity-[0.05] light:drop-shadow-none"
+            />
+          </div>
+        )}
       </div>
 
       {/* 顶部 PRTS 导航条：BGM 音乐状态、风格切换与全局设置按钮 */}
@@ -160,7 +152,7 @@ export function AuthView({ onAuthenticated, onOpenSettings }: AuthViewProps) {
               playTacticalSfx('click');
               updateAppSettings({ uiTheme: isLight ? 'dark' : 'light' });
             }}
-            className="px-2.5 py-1.5 border border-[#3a4551] bg-[#161c23]/90 hover:border-amber-400 text-[11px] font-mono text-slate-200 light:border-slate-300 light:bg-white/95 light:text-slate-700 light:hover:border-amber-600 flex items-center gap-1.5 cursor-pointer transition-colors"
+            className="px-2.5 py-1.5 border border-sky-400/35 bg-[#0c141d]/48 backdrop-blur-md hover:border-amber-400 text-[11px] font-mono text-slate-200 light:border-slate-300/80 light:bg-white/54 light:text-slate-800 light:hover:border-amber-600 flex items-center gap-1.5 cursor-pointer transition-colors"
             title="切换视觉终端风格"
           >
             <span>{isLight ? '☀' : '☾'}</span>
@@ -176,7 +168,7 @@ export function AuthView({ onAuthenticated, onOpenSettings }: AuthViewProps) {
               void unlockBgmPlayback();
               playTacticalSfx('click');
             }}
-            className="px-2.5 py-1.5 border border-[#3a4551] bg-[#161c23]/90 hover:border-amber-400 text-[11px] font-mono text-slate-200 light:border-slate-300 light:bg-white/95 light:text-slate-700 light:hover:border-amber-600 flex items-center gap-1.5 cursor-pointer transition-colors"
+            className="px-2.5 py-1.5 border border-sky-400/35 bg-[#0c141d]/48 backdrop-blur-md hover:border-amber-400 text-[11px] font-mono text-slate-200 light:border-slate-300/80 light:bg-white/54 light:text-slate-800 light:hover:border-amber-600 flex items-center gap-1.5 cursor-pointer transition-colors"
             title="点击播放或切换背景音乐状态"
           >
             <span>{settings.muted ? '🔇' : '♪'}</span>
@@ -208,14 +200,15 @@ export function AuthView({ onAuthenticated, onOpenSettings }: AuthViewProps) {
           cornerCut="lg"
           scanlines
           grid
-          className="border-[#546372] bg-[#141920]/74 light:border-[#c5d0dd] light:bg-white/78 backdrop-blur-md shadow-[0_24px_64px_rgba(0,0,0,0.8)] light:shadow-[0_18px_48px_rgba(15,23,42,0.12)]"
+          className="!border-sky-400/40 !bg-[#0a121b]/36 light:!border-[#c5d0dd]/85 light:!bg-white/40 backdrop-blur-[12px] shadow-[0_24px_64px_rgba(0,0,0,0.65)] light:shadow-[0_18px_48px_rgba(15,23,42,0.12)]"
         >
           {/* 标题与模式切换栏 */}
-          <div className="relative px-5 pt-5 pb-4 border-b border-[#2e3842] light:border-slate-200 space-y-3 overflow-hidden">
+          <div className="relative px-5 pt-5 pb-4 border-b border-sky-400/25 light:border-slate-300/70 space-y-3 overflow-hidden">
             <ScenicBannerLayer
               scene="rhodes-bridge"
               fade="right"
-              opacityClassName="opacity-38 light:opacity-20"
+              translucent
+              opacityClassName="opacity-24 light:opacity-16"
               tint={
                 isLight
                   ? 'radial-gradient(circle at 82% 45%, rgba(217,119,6,0.1) 0%, transparent 60%)'
