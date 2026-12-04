@@ -1103,27 +1103,142 @@ b { color: #fff; }
   animation: gachaAuraGlow 0.2s ease-in-out infinite;
 }
 
-/* ---------- 彩六 Alpha 包式卡包撕开特效（横向光裂隙 + 上涌光锥 + 最高稀有度光晕 + 顺次展卡） ---------- */
+/* ---------- 战术尼龙/软聚合物卡包材质 + 应力卷曲与柔光渐变绽放 ---------- */
+.gacha-pack-nylon-weave {
+  background-image:
+    repeating-linear-gradient(
+      0deg,
+      rgba(255, 255, 255, 0.036) 0px,
+      rgba(255, 255, 255, 0.036) 1px,
+      transparent 1px,
+      transparent 5px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.032) 0px,
+      rgba(255, 255, 255, 0.032) 1px,
+      transparent 1px,
+      transparent 5px
+    ),
+    repeating-linear-gradient(
+      0deg,
+      rgba(15, 23, 42, 0.22) 0px,
+      rgba(15, 23, 42, 0.22) 1.5px,
+      transparent 1.5px,
+      transparent 20px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      rgba(15, 23, 42, 0.18) 0px,
+      rgba(15, 23, 42, 0.18) 1.5px,
+      transparent 1.5px,
+      transparent 20px
+    ),
+    linear-gradient(
+      128deg,
+      rgba(255, 255, 255, 0.12) 0%,
+      rgba(255, 255, 255, 0.02) 34%,
+      rgba(0, 0, 0, 0.16) 66%,
+      rgba(255, 255, 255, 0.06) 100%
+    );
+  mix-blend-mode: soft-light;
+}
+
+.gacha-pack-pouch-seams {
+  background:
+    linear-gradient(
+      90deg,
+      rgba(5, 8, 12, 0.56) 0px,
+      rgba(255, 255, 255, 0.1) 4px,
+      rgba(0, 0, 0, 0.22) 9px,
+      transparent 16px,
+      transparent calc(100% - 16px),
+      rgba(0, 0, 0, 0.22) calc(100% - 9px),
+      rgba(255, 255, 255, 0.08) calc(100% - 4px),
+      rgba(5, 8, 12, 0.56) 100%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.08) 0%,
+      transparent 9%,
+      transparent 91%,
+      rgba(0, 0, 0, 0.45) 100%
+    );
+}
+
+.gacha-pack-heat-crimp {
+  background-image: repeating-linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.09) 0px,
+    rgba(255, 255, 255, 0.09) 2px,
+    rgba(0, 0, 0, 0.34) 2px,
+    rgba(0, 0, 0, 0.34) 4px
+  );
+  opacity: 0.72;
+}
+
+.gacha-pack-cap-curl-sheen {
+  background: linear-gradient(
+    180deg,
+    rgba(15, 23, 42, 0.42) 0%,
+    rgba(226, 232, 240, 0.26) 44%,
+    rgba(30, 41, 59, 0.55) 82%,
+    rgba(15, 23, 42, 0.72) 100%
+  );
+}
+
+.gacha-pack-torn-lip-curl {
+  background: linear-gradient(
+    180deg,
+    rgba(248, 250, 252, 0.24) 0px,
+    rgba(203, 213, 225, 0.14) 3px,
+    rgba(10, 15, 22, 0.62) 7px,
+    rgba(15, 23, 42, 0.26) 13px,
+    transparent 24px
+  );
+}
+
+.gacha-pack-stress-wrinkles {
+  background:
+    radial-gradient(ellipse 42% 28% at 24% 8%, rgba(255, 255, 255, 0.14) 0%, transparent 72%),
+    repeating-linear-gradient(
+      152deg,
+      transparent 0px,
+      transparent 9px,
+      rgba(0, 0, 0, 0.18) 11px,
+      rgba(255, 255, 255, 0.07) 13px,
+      transparent 16px
+    );
+  mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.85) 0%, rgba(0, 0, 0, 0.35) 38%, transparent 72%);
+  -webkit-mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.85) 0%, rgba(0, 0, 0, 0.35) 38%, transparent 72%);
+}
+
 @keyframes gachaPackCapRip {
   0% {
     opacity: 1;
-    transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
+    transform: perspective(720px) translate3d(0, 0, 0) rotateX(8deg) rotateY(0deg) rotateZ(0deg) scaleY(1);
   }
-  32% {
-    opacity: 1;
-    transform: translate3d(18px, -22px, 0) rotate(8deg) scale(1.02);
+  34% {
+    opacity: 0.96;
+    transform: perspective(720px) translate3d(16px, -24px, 18px) rotateX(46deg) rotateY(-20deg) rotateZ(12deg) scaleY(0.74);
   }
   100% {
     opacity: 0;
-    transform: translate3d(52px, -74px, 0) rotate(17deg) scale(0.92);
+    transform: perspective(720px) translate3d(48px, -78px, 28px) rotateX(68deg) rotateY(-32deg) rotateZ(24deg) scaleY(0.54);
   }
 }
 
 @keyframes gachaPackBodyBurst {
-  0% { transform: translate3d(0, 0, 0) scale(1); }
-  28% { transform: translate3d(0, 8px, 0) scale(1.03, 0.96); }
-  62% { transform: translate3d(0, -2px, 0) scale(0.995, 1.01); }
-  100% { transform: translate3d(0, 0, 0) scale(1); }
+  0% { transform: perspective(760px) translate3d(0, 0, 0) rotateX(0deg) scale(1); }
+  26% { transform: perspective(760px) translate3d(0, 6px, 0) rotateX(-5deg) scale(1.022, 0.968); }
+  60% { transform: perspective(760px) translate3d(0, -2px, 0) rotateX(2.5deg) scale(0.994, 1.008); }
+  100% { transform: perspective(760px) translate3d(0, 0, 0) rotateX(0deg) scale(1); }
+}
+
+@keyframes gachaPackLipRecoil {
+  0% { opacity: 0.6; transform: perspective(640px) rotateX(0deg) scaleY(0.85); }
+  38% { opacity: 1; transform: perspective(640px) rotateX(-24deg) skewX(-3deg) scaleY(1.16); }
+  100% { opacity: 0.92; transform: perspective(640px) rotateX(-12deg) skewX(-1.5deg) scaleY(1.04); }
 }
 
 @keyframes gachaPackShake6 {
@@ -1135,21 +1250,26 @@ b { color: #fff; }
 }
 
 @keyframes gachaPackSeamBurst {
-  0% { opacity: 0.4; transform: scaleX(0.25) scaleY(0.7); }
-  25% { opacity: 1; transform: scaleX(1.22) scaleY(1.8); }
-  100% { opacity: 0.92; transform: scaleX(1.08) scaleY(1.15); }
+  0% { opacity: 0.3; transform: scaleX(0.35) scaleY(0.7); }
+  28% { opacity: 0.96; transform: scaleX(1.15) scaleY(1.38); }
+  100% { opacity: 0.86; transform: scaleX(1.04) scaleY(1.06); }
 }
 
 @keyframes gachaPackConeFlare {
-  0% { opacity: 0; transform: scaleY(0.2) scaleX(0.45); }
-  30% { opacity: 1; transform: scaleY(1.12) scaleX(1.08); }
-  100% { opacity: 0.92; transform: scaleY(1.02) scaleX(1); }
+  0% { opacity: 0; transform: scaleY(0.25) scaleX(0.5); }
+  34% { opacity: 0.96; transform: scaleY(1.08) scaleX(1.04); }
+  100% { opacity: 0.86; transform: scaleY(1) scaleX(1); }
 }
 
 @keyframes gachaPackAuraBurst {
-  0% { opacity: 0.25; transform: scale(0.84); }
-  35% { opacity: 1; transform: scale(1.14); }
-  100% { opacity: 0.88; transform: scale(1.04); }
+  0% { opacity: 0.2; transform: scale(0.86); }
+  38% { opacity: 0.96; transform: scale(1.08); }
+  100% { opacity: 0.88; transform: scale(1.02); }
+}
+
+@keyframes gachaPackShockwaveSoft {
+  0% { opacity: 0.85; transform: scale(0.72); }
+  100% { opacity: 0; transform: scale(1.55); }
 }
 
 @keyframes gachaCardDeal {
@@ -1168,11 +1288,16 @@ b { color: #fff; }
 }
 
 .gacha-pack-cap-rip {
-  animation: gachaPackCapRip 0.46s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: gachaPackCapRip 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 .gacha-pack-body-burst {
-  animation: gachaPackBodyBurst 0.48s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: gachaPackBodyBurst 0.52s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.gacha-pack-lip-recoil {
+  transform-origin: center top;
+  animation: gachaPackLipRecoil 0.54s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .gacha-pack-shake-6 {
@@ -1181,79 +1306,165 @@ b { color: #fff; }
 
 .gacha-pack-seam-burst {
   transform-origin: center center;
-  animation: gachaPackSeamBurst 0.46s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: gachaPackSeamBurst 0.52s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .gacha-pack-cone-flare {
   transform-origin: 50% 100%;
-  animation: gachaPackConeFlare 0.56s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: gachaPackConeFlare 0.62s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .gacha-pack-aura-burst {
-  animation: gachaPackAuraBurst 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: gachaPackAuraBurst 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.gacha-pack-shockwave-soft {
+  border-radius: 9999px;
+  background: radial-gradient(
+    circle at 50% 50%,
+    transparent 42%,
+    rgba(254, 240, 138, 0.34) 56%,
+    rgba(249, 115, 22, 0.24) 64%,
+    transparent 76%
+  );
+  filter: blur(10px);
+  animation: gachaPackShockwaveSoft 0.72s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 .gacha-pack-seam-3 {
-  border-radius: 999px;
-  background: linear-gradient(90deg, transparent 0%, rgba(203, 213, 225, 0.92) 30%, rgba(248, 250, 252, 0.98) 50%, rgba(203, 213, 225, 0.92) 70%, transparent 100%);
-  filter: blur(2.5px);
+  background: radial-gradient(
+    ellipse 46% 42% at 50% 50%,
+    rgba(248, 250, 252, 0.78) 0%,
+    rgba(203, 213, 225, 0.45) 36%,
+    rgba(148, 163, 184, 0.14) 58%,
+    transparent 74%
+  );
+  filter: blur(9px);
 }
 .gacha-pack-seam-4 {
-  border-radius: 999px;
-  background: linear-gradient(90deg, transparent 0%, rgba(168, 85, 247, 0.95) 24%, rgba(243, 232, 255, 0.98) 50%, rgba(168, 85, 247, 0.95) 76%, transparent 100%);
-  filter: blur(3px);
+  background: radial-gradient(
+    ellipse 46% 42% at 50% 50%,
+    rgba(243, 232, 255, 0.84) 0%,
+    rgba(168, 85, 247, 0.54) 36%,
+    rgba(139, 92, 246, 0.18) 58%,
+    transparent 74%
+  );
+  filter: blur(10px);
 }
 .gacha-pack-seam-5 {
-  border-radius: 999px;
-  background: linear-gradient(90deg, transparent 0%, rgba(245, 158, 11, 0.96) 22%, rgba(254, 249, 195, 1) 50%, rgba(245, 158, 11, 0.96) 78%, transparent 100%);
-  filter: blur(3.5px);
+  background: radial-gradient(
+    ellipse 48% 44% at 50% 50%,
+    rgba(254, 249, 195, 0.9) 0%,
+    rgba(251, 191, 36, 0.62) 34%,
+    rgba(245, 158, 11, 0.22) 58%,
+    transparent 74%
+  );
+  filter: blur(11px);
 }
 .gacha-pack-seam-6 {
-  border-radius: 999px;
-  background: linear-gradient(90deg, transparent 0%, rgba(249, 115, 22, 0.98) 18%, rgba(254, 240, 138, 1) 42%, #ffffff 50%, rgba(254, 240, 138, 1) 58%, rgba(249, 115, 22, 0.98) 82%, transparent 100%);
-  filter: blur(4px);
+  background: radial-gradient(
+    ellipse 50% 45% at 50% 50%,
+    rgba(255, 255, 255, 0.95) 0%,
+    rgba(254, 240, 138, 0.72) 26%,
+    rgba(249, 115, 22, 0.38) 50%,
+    rgba(234, 88, 12, 0.12) 64%,
+    transparent 76%
+  );
+  filter: blur(13px);
 }
 
 .gacha-pack-cone-3 {
-  clip-path: polygon(16% 100%, 84% 100%, 98% 0%, 2% 0%);
-  background: linear-gradient(180deg, transparent 0%, rgba(203, 213, 225, 0.25) 48%, rgba(241, 245, 249, 0.72) 100%);
-  filter: blur(5px);
+  background: radial-gradient(
+    ellipse 48% 88% at 50% 100%,
+    rgba(241, 245, 249, 0.58) 0%,
+    rgba(203, 213, 225, 0.26) 40%,
+    rgba(148, 163, 184, 0.08) 64%,
+    transparent 78%
+  );
+  mask-image: linear-gradient(to top, rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 0.55) 42%, transparent 88%);
+  -webkit-mask-image: linear-gradient(to top, rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 0.55) 42%, transparent 88%);
+  filter: blur(18px);
 }
 .gacha-pack-cone-4 {
-  clip-path: polygon(16% 100%, 84% 100%, 98% 0%, 2% 0%);
-  background: linear-gradient(180deg, transparent 0%, rgba(168, 85, 247, 0.42) 44%, rgba(233, 213, 255, 0.88) 100%);
-  filter: blur(6px);
+  background: radial-gradient(
+    ellipse 52% 90% at 50% 100%,
+    rgba(233, 213, 255, 0.72) 0%,
+    rgba(168, 85, 247, 0.38) 38%,
+    rgba(139, 92, 246, 0.12) 64%,
+    transparent 80%
+  );
+  mask-image: linear-gradient(to top, rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 0.6) 44%, transparent 90%);
+  -webkit-mask-image: linear-gradient(to top, rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 0.6) 44%, transparent 90%);
+  filter: blur(20px);
 }
 .gacha-pack-cone-5 {
-  clip-path: polygon(14% 100%, 86% 100%, 100% 0%, 0% 0%);
-  background: linear-gradient(180deg, transparent 0%, rgba(245, 158, 11, 0.56) 40%, rgba(254, 240, 138, 0.94) 100%);
-  filter: blur(6px);
+  background: radial-gradient(
+    ellipse 56% 92% at 50% 100%,
+    rgba(254, 240, 138, 0.82) 0%,
+    rgba(251, 191, 36, 0.48) 36%,
+    rgba(245, 158, 11, 0.16) 64%,
+    transparent 82%
+  );
+  mask-image: linear-gradient(to top, rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 0.65) 46%, transparent 92%);
+  -webkit-mask-image: linear-gradient(to top, rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 0.65) 46%, transparent 92%);
+  filter: blur(22px);
 }
 .gacha-pack-cone-6 {
-  clip-path: polygon(12% 100%, 88% 100%, 100% 0%, 0% 0%);
-  background: linear-gradient(180deg, transparent 0%, rgba(249, 115, 22, 0.68) 34%, rgba(254, 240, 138, 0.96) 76%, rgba(255, 255, 255, 0.98) 100%);
-  filter: blur(7px);
+  background: radial-gradient(
+    ellipse 60% 94% at 50% 100%,
+    rgba(255, 255, 255, 0.88) 0%,
+    rgba(254, 240, 138, 0.74) 24%,
+    rgba(249, 115, 22, 0.44) 48%,
+    rgba(234, 88, 12, 0.14) 68%,
+    transparent 84%
+  );
+  mask-image: linear-gradient(to top, rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 0.7) 48%, transparent 94%);
+  -webkit-mask-image: linear-gradient(to top, rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 0.7) 48%, transparent 94%);
+  filter: blur(25px);
 }
 
 .gacha-pack-aura-3 {
-  border-radius: 18px;
-  background: radial-gradient(ellipse at 50% 44%, rgba(203, 213, 225, 0.45) 42%, transparent 78%);
-  filter: blur(10px);
+  border-radius: 9999px;
+  background: radial-gradient(
+    ellipse 52% 52% at 50% 46%,
+    rgba(203, 213, 225, 0.34) 0%,
+    rgba(148, 163, 184, 0.16) 42%,
+    transparent 70%
+  );
+  filter: blur(22px);
 }
 .gacha-pack-aura-4 {
-  border-radius: 20px;
-  background: radial-gradient(ellipse at 50% 44%, rgba(168, 85, 247, 0.76) 42%, rgba(99, 102, 241, 0.34) 64%, transparent 82%);
-  filter: blur(13px);
+  border-radius: 9999px;
+  background: radial-gradient(
+    ellipse 54% 54% at 50% 46%,
+    rgba(192, 132, 252, 0.56) 0%,
+    rgba(168, 85, 247, 0.34) 36%,
+    rgba(99, 102, 241, 0.14) 56%,
+    transparent 72%
+  );
+  filter: blur(26px);
 }
 .gacha-pack-aura-5 {
-  border-radius: 22px;
-  background: radial-gradient(ellipse at 50% 44%, rgba(251, 191, 36, 0.9) 42%, rgba(245, 158, 11, 0.54) 65%, transparent 84%);
-  filter: blur(15px);
+  border-radius: 9999px;
+  background: radial-gradient(
+    ellipse 56% 56% at 50% 46%,
+    rgba(254, 240, 138, 0.72) 0%,
+    rgba(251, 191, 36, 0.46) 36%,
+    rgba(245, 158, 11, 0.18) 56%,
+    transparent 72%
+  );
+  filter: blur(30px);
 }
 .gacha-pack-aura-6 {
-  border-radius: 26px;
-  background: radial-gradient(ellipse at 50% 44%, rgba(254, 240, 138, 0.98) 40%, rgba(249, 115, 22, 0.88) 62%, rgba(234, 88, 12, 0.42) 78%, transparent 90%);
-  filter: blur(18px);
+  border-radius: 9999px;
+  background: radial-gradient(
+    ellipse 58% 58% at 50% 46%,
+    rgba(254, 240, 138, 0.84) 0%,
+    rgba(249, 115, 22, 0.58) 34%,
+    rgba(234, 88, 12, 0.24) 54%,
+    transparent 74%
+  );
+  filter: blur(34px);
 }
 
 .gacha-card-deal {
@@ -2239,10 +2450,12 @@ b { color: #fff; }
   .gacha-arc-particle-5,
   .gacha-pack-cap-rip,
   .gacha-pack-body-burst,
+  .gacha-pack-lip-recoil,
   .gacha-pack-shake-6,
   .gacha-pack-seam-burst,
   .gacha-pack-cone-flare,
   .gacha-pack-aura-burst,
+  .gacha-pack-shockwave-soft,
   .gacha-card-deal,
   .gacha-tear-chevrons,
   .gacha-pack-nudge-pull,
@@ -2340,6 +2553,7 @@ b { color: #fff; }
 [data-combat-vfx="off"] .gacha-pack-cone-flare,
 [data-combat-vfx="off"] .gacha-pack-seam-burst,
 [data-combat-vfx="off"] .gacha-pack-aura-burst,
+[data-combat-vfx="off"] .gacha-pack-shockwave-soft,
 [data-combat-vfx="off"] .gacha-settle-stream,
 [data-combat-vfx="off"] .gacha-slot-orb-launch,
 [data-combat-vfx="off"] .gacha-stream-rail-path,

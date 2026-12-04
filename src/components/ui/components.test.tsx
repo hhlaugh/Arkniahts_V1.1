@@ -376,6 +376,8 @@ describe('Phase 4: 卡牌视觉系统、只读图鉴与卡组编辑深化', () =
     expect(sealedHtml).not.toContain('data-testid="gacha-pack-gesture-hint"');
     expect(sealedHtml).toContain('role="slider"');
     expect(sealedHtml).toContain('aria-valuenow="0"');
+    expect(sealedHtml).toContain('gacha-pack-nylon-weave');
+    expect(sealedHtml).toContain('gacha-pack-pouch-seams');
     expect(sealedHtml).not.toContain('data-testid="gacha-pack-rarity-glow"');
     expect(sealedHtml).not.toContain('data-testid="gacha-pack-rarity-signal"');
 
@@ -385,6 +387,8 @@ describe('Phase 4: 卡牌视觉系统、只读图鉴与卡组编辑深化', () =
     expect(burst4Html).toContain('gacha-pack-seam-4');
     expect(burst4Html).toContain('gacha-pack-cone-4');
     expect(burst4Html).toContain('gacha-pack-aura-4');
+    expect(burst4Html).toContain('data-testid="gacha-pack-torn-lip"');
+    expect(burst4Html).toContain('gacha-pack-lip-recoil');
     expect(burst4Html).toContain('★★★★');
 
     const burst6Html = renderToString(
@@ -393,6 +397,7 @@ describe('Phase 4: 卡牌视觉系统、只读图鉴与卡组编辑深化', () =
     expect(burst6Html).toContain('gacha-pack-seam-6');
     expect(burst6Html).toContain('gacha-pack-cone-6');
     expect(burst6Html).toContain('gacha-pack-aura-6');
+    expect(burst6Html).toContain('gacha-pack-shockwave-soft');
     expect(burst6Html).toContain('★★★★★★');
 
     const startHtml = renderToString(
