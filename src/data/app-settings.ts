@@ -10,6 +10,7 @@ const LEGACY_ANIM_SPEED_KEY = 'ark_tactical_anim_speed_v2';
 export type UiTheme = 'dark' | 'light';
 
 export const SCENIC_SCENE_IDS = [
+  'rhodes-watermark',
   'rhodes-exterior',
   'rhodes-bridge',
   'rhodes-command',

@@ -459,19 +459,20 @@ describe('Phase 4: 卡牌视觉系统、只读图鉴与卡组编辑深化', () =
     expect(recruitmentHtml).toContain('返回主菜单');
   });
 
-  it('背景场景预设契约: SettingsModal 展示全部 11 张官方背景并支持 ScenicBackdrop 实时切换', async () => {
+  it('背景场景预设契约: SettingsModal 与 ScenicBackdrop 并列提供罗德岛暗纹及 11 张官方风景背景', async () => {
     const { SettingsModal } = await import('./SettingsModal');
     const { ScenicBackdrop, SCENIC_SCENE_OPTIONS, resolveScenicSceneId } = await import('./ScenicBackdrop');
     const { getAppSettings, resetAppSettings, updateAppSettings } = await import('../../data/app-settings');
 
     try {
       resetAppSettings();
-      expect(SCENIC_SCENE_OPTIONS).toHaveLength(11);
+      expect(SCENIC_SCENE_OPTIONS).toHaveLength(12);
       const settingsHtml = renderToString(
         <SettingsModal isOpen onClose={() => {}} />,
       ).replace(/<!-- -->/g, '');
 
       expect(settingsHtml).toContain('data-testid="backdrop-preset-auto"');
+      expect(settingsHtml).toContain('data-testid="backdrop-preset-rhodes-watermark"');
       expect(settingsHtml).toContain('data-testid="backdrop-preset-victoria-street"');
       expect(settingsHtml).toContain('data-testid="backdrop-preset-laterano-cathedral"');
       expect(settingsHtml).toContain('data-testid="backdrop-preset-yan-mountain-city"');
@@ -488,6 +489,15 @@ describe('Phase 4: 卡牌视觉系统、只读图鉴与卡组编辑深化', () =
       ).replace(/<!-- -->/g, '');
       expect(overriddenHtml).toContain('data-scene="siesta-coast"');
       expect(overriddenHtml).toContain('bg_siesta_coast.png');
+      expect(overriddenHtml).not.toContain('data-testid="rhodes-watermark"');
+
+      updateAppSettings({ backgroundPreset: 'rhodes-watermark' });
+      const watermarkHtml = renderToString(
+        <ScenicBackdrop scene="rhodes-bridge" presetOverride={getAppSettings().backgroundPreset} />,
+      ).replace(/<!-- -->/g, '');
+      expect(watermarkHtml).toContain('data-scene="rhodes-watermark"');
+      expect(watermarkHtml).toContain('data-testid="rhodes-watermark"');
+      expect(watermarkHtml).not.toContain('bg_rhodes_bridge.png');
     } finally {
       resetAppSettings();
     }

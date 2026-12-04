@@ -214,13 +214,24 @@ export function SettingsModal({
                       : 'border-[#2c3642] hover:border-sky-400/70 light:border-slate-300 light:hover:border-sky-500'
                   }`}
                 >
-                  <div className="relative h-14 w-full overflow-hidden bg-[#0c1015]">
-                    <img
-                      src={opt.src}
-                      alt={opt.label}
-                      referrerPolicy="no-referrer"
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                    />
+                  <div className="relative h-14 w-full overflow-hidden bg-[#0c1015] light:bg-slate-200">
+                    {opt.kind === 'watermark' ? (
+                      <div
+                        className="absolute -inset-6 -rotate-12 opacity-40 light:opacity-30 group-hover:scale-105 transition-transform duration-300"
+                        style={{
+                          backgroundImage: `url('${opt.src}')`,
+                          backgroundRepeat: 'repeat',
+                          backgroundSize: '30px 30px',
+                        }}
+                      />
+                    ) : (
+                      <img
+                        src={opt.src}
+                        alt={opt.label}
+                        referrerPolicy="no-referrer"
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                      />
+                    )}
                     <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent" />
                     <span className="absolute top-1 left-1 px-1 py-0.5 text-[9px] font-mono bg-black/65 text-slate-200 border border-white/15">
                       {opt.region}

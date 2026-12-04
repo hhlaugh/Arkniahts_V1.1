@@ -219,13 +219,14 @@ describe('Phase 7 全面回归验收测试套件', () => {
     expect(startHtml).toContain('罗德岛干员图鉴');
     expect(startHtml).toContain('干员寻访');
     expect(startHtml).toContain('60000 合成玉');
-    expect(startHtml).toContain('data-testid="rhodes-watermark"');
+    expect(startHtml).not.toContain('data-testid="rhodes-watermark"');
     expect(startHtml).toContain('data-testid="scenic-backdrop"');
     expect(startHtml).toContain('data-testid="scenic-banner-layer"');
     expect(startHtml).toContain('bg_rhodes_bridge.png');
     expect(startHtml).toContain('bg_rhodes_exterior.png');
     expect(startHtml).toContain('bg_terra_landscape.png');
     expect(startHtml).toContain('rhodes_island_dark.png');
+    expect(startHtml).toContain('backdrop-blur-[12px]');
     expect(startHtml).toContain('prts_badge.svg');
     expect(startHtml).toContain('aria-label="打开系统设置"');
     expect(startHtml).toContain('aria-label="退出登录"');

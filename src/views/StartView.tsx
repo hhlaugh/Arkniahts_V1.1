@@ -3,7 +3,6 @@ import { Panel } from '../components/ui/Panel';
 import { Button } from '../components/ui/Button';
 import { Badge } from '../components/ui/Badge';
 import { OrundumIcon } from '../components/ui/OrundumIcon';
-import { RhodesWatermarkBackdrop } from '../components/ui/RhodesWatermark';
 import {
   SCENIC_SCENE_OPTIONS,
   SCENIC_SCENES,
@@ -226,39 +225,38 @@ export function StartView({
 
   return (
     <div className="relative min-h-screen w-full bg-[#0d1217] text-[#e8e9e6] light:bg-[#eef2f6] light:text-[#141b24] flex flex-col justify-between select-none overflow-x-hidden">
-      {/* 全屏罗德岛舰桥背景 + 官方纹章水印 + 工业微网格 */}
+      {/* 全屏官方风景 / PRTS 暗纹并列背景 + 极轻全息氛围光 */}
       <ScenicBackdrop
         scene="rhodes-bridge"
         fixed
-        fade="diagonal-tr"
-        opacityClassName="opacity-[0.64]"
-        baseColor="#0d1217"
-        tint="radial-gradient(circle at 30% 42%, rgba(56,189,248,0.16) 0%, rgba(229,165,43,0.08) 48%, transparent 76%)"
+        fullBleed
+        opacityClassName="opacity-[0.82]"
+        baseColor="#0b1017"
+        tint="radial-gradient(circle at 32% 40%, rgba(56,189,248,0.12) 0%, rgba(229,165,43,0.06) 48%, transparent 76%)"
       />
-      <RhodesWatermarkBackdrop />
       <div
         aria-hidden="true"
         className="prts-ambient-glow pointer-events-none fixed inset-0 z-0"
         style={{
           background: isLight
-            ? 'radial-gradient(ellipse 68% 52% at 32% 48%, rgba(2,132,199,0.08) 0%, rgba(217,119,6,0.05) 48%, transparent 78%)'
-            : 'radial-gradient(ellipse 68% 52% at 32% 48%, rgba(56,189,248,0.1) 0%, rgba(229,165,43,0.06) 45%, transparent 78%)',
+            ? 'radial-gradient(ellipse 68% 52% at 32% 48%, rgba(2,132,199,0.06) 0%, rgba(217,119,6,0.04) 48%, transparent 78%)'
+            : 'radial-gradient(ellipse 68% 52% at 32% 48%, rgba(56,189,248,0.08) 0%, rgba(229,165,43,0.04) 45%, transparent 78%)',
         }}
       />
       <div
         aria-hidden="true"
-        className="prts-grid pointer-events-none fixed inset-0 opacity-[0.045] light:opacity-[0.055] z-0"
+        className="prts-grid pointer-events-none fixed inset-0 opacity-[0.04] light:opacity-[0.045] z-0"
         style={{
           backgroundImage: `
-            linear-gradient(to right, rgba(148,163,184,0.22) 1px, transparent 1px),
-            linear-gradient(to bottom, rgba(148,163,184,0.22) 1px, transparent 1px)
+            linear-gradient(to right, rgba(148,163,184,0.2) 1px, transparent 1px),
+            linear-gradient(to bottom, rgba(148,163,184,0.2) 1px, transparent 1px)
           `,
           backgroundSize: '32px 32px',
         }}
       />
 
-      {/* 顶部 PRTS 状态栏 */}
-      <header className="relative z-20 w-full bg-[#0f151c]/74 light:bg-white/76 backdrop-blur-md">
+      {/* 顶部 PRTS 全息状态栏 */}
+      <header className="relative z-20 w-full bg-[#0b121a]/42 light:bg-white/44 backdrop-blur-md">
         <div className="w-full max-w-[1320px] mx-auto px-4 sm:px-6 py-2.5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2">
           <div className="flex items-center gap-3 min-w-0">
             <div
@@ -379,19 +377,19 @@ export function StartView({
           <section
             data-testid="arknights-secretary-showcase"
             aria-label="罗德岛舰桥看板干员与指挥简报"
-            className="order-2 lg:order-1 prts-panel-enter prts-enter-delay-1 relative min-h-[500px] lg:min-h-[600px] border border-[#2a3644] light:border-slate-300/90 bg-[#0d141c]/66 light:bg-white/70 backdrop-blur-md overflow-hidden flex flex-col justify-between shadow-[0_24px_64px_rgba(0,0,0,0.62)] light:shadow-[0_20px_50px_rgba(15,23,42,0.12)]"
+            className="order-2 lg:order-1 prts-panel-enter prts-enter-delay-1 relative min-h-[500px] lg:min-h-[600px] border border-sky-400/35 light:border-sky-600/30 bg-[#0a121b]/32 light:bg-white/36 backdrop-blur-[10px] overflow-hidden flex flex-col justify-between shadow-[0_20px_54px_rgba(0,0,0,0.48),inset_0_1px_0_rgba(125,211,252,0.18)] light:shadow-[0_18px_46px_rgba(15,23,42,0.10),inset_0_1px_0_rgba(255,255,255,0.65)]"
             style={{ clipPath: CORNER_CUTS.lg }}
           >
             <TacticalCornerBrackets tone="cyan" size="lg" />
 
-            {/* 背景建筑斜切条纹与罗德岛纹章剪影 */}
+            {/* 极淡全息玻璃折射光影层，保留背后风景透视 */}
             <div
               aria-hidden="true"
               className="pointer-events-none absolute inset-0 z-0"
               style={{
                 background: isLight
-                  ? 'linear-gradient(155deg, rgba(248,250,252,0.72) 0%, rgba(226,232,240,0.44) 46%, rgba(241,245,249,0.78) 100%)'
-                  : 'linear-gradient(155deg, rgba(16,24,34,0.7) 0%, rgba(11,17,24,0.34) 48%, rgba(8,12,18,0.78) 100%)',
+                  ? 'linear-gradient(155deg, rgba(255,255,255,0.26) 0%, rgba(241,245,249,0.08) 48%, rgba(255,255,255,0.34) 100%)'
+                  : 'linear-gradient(155deg, rgba(56,189,248,0.07) 0%, rgba(10,16,24,0.08) 48%, rgba(8,13,20,0.34) 100%)',
               }}
             />
             <img
@@ -399,7 +397,7 @@ export function StartView({
               alt=""
               aria-hidden="true"
               referrerPolicy="no-referrer"
-              className="pointer-events-none select-none absolute right-[-28px] top-[12%] w-64 h-64 object-contain opacity-[0.14] light:opacity-[0.07] z-0"
+              className="pointer-events-none select-none absolute right-[-28px] top-[12%] w-64 h-64 object-contain opacity-[0.12] light:opacity-[0.06] z-0"
             />
             <div
               aria-hidden="true"
@@ -414,20 +412,20 @@ export function StartView({
                 referrerPolicy="no-referrer"
                 className="h-[104%] w-auto max-w-none object-contain object-bottom drop-shadow-[0_18px_36px_rgba(0,0,0,0.68)] light:drop-shadow-[0_14px_26px_rgba(15,23,42,0.22)] transition-transform duration-500"
               />
-              {/* 底部立绘渐隐遮罩，确保左下简报卡文字对比度 */}
+              {/* 底部立绘轻柔渐隐遮罩，兼顾背后透视与文字对比度 */}
               <div
-                className="absolute inset-x-0 bottom-0 h-44"
+                className="absolute inset-x-0 bottom-0 h-40"
                 style={{
                   background: isLight
-                    ? 'linear-gradient(180deg, transparent 0%, rgba(248,250,252,0.88) 54%, rgba(255,255,255,0.98) 100%)'
-                    : 'linear-gradient(180deg, transparent 0%, rgba(11,17,24,0.86) 52%, rgba(9,14,20,0.98) 100%)',
+                    ? 'linear-gradient(180deg, transparent 0%, rgba(248,250,252,0.44) 56%, rgba(255,255,255,0.64) 100%)'
+                    : 'linear-gradient(180deg, transparent 0%, rgba(10,16,24,0.46) 54%, rgba(8,13,20,0.68) 100%)',
                 }}
               />
             </div>
 
             {/* 顶部悬浮助理标识条与更换按钮 */}
             <div className="relative z-20 p-4 sm:p-5 flex items-start justify-between gap-3">
-              <div className="bg-[#0b1118]/82 light:bg-white/92 backdrop-blur-sm border border-[#2f3d4d] light:border-slate-300 px-3 py-2 shadow-md">
+              <div className="bg-[#091119]/46 light:bg-white/52 backdrop-blur-md border border-sky-400/35 light:border-slate-300/80 px-3 py-2 shadow-md">
                 <div className="flex items-center gap-2 text-[10px] font-mono tracking-[0.14em] text-sky-300 light:text-sky-700 font-bold">
                   <span>ASSISTANT · 舰桥助理</span>
                   {currentSecretary && (
@@ -445,7 +443,7 @@ export function StartView({
                   </span>
                 </div>
                 {currentSecretary && (
-                  <div className="text-[10px] font-mono text-slate-400 light:text-slate-500 mt-0.5">
+                  <div className="text-[10px] font-mono text-slate-300/90 light:text-slate-600 mt-0.5">
                     {CLASS_LABEL_ZH[currentSecretary.presentation.profession] ?? '干员'} · {currentSecretary.presentation.source.notes ?? '罗德岛核心干员'}
                   </div>
                 )}
@@ -455,19 +453,19 @@ export function StartView({
                 type="button"
                 data-testid="change-secretary-btn"
                 onClick={() => setShowSecretaryPicker(true)}
-                className="px-3 py-1.5 min-h-[32px] text-[11px] font-mono font-bold border border-sky-400/55 bg-[#0f1722]/90 text-sky-200 hover:border-[#e5a52b] hover:text-white light:border-sky-600/45 light:bg-white/95 light:text-sky-800 light:hover:border-[#d97706] transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-sm"
+                className="px-3 py-1.5 min-h-[32px] text-[11px] font-mono font-bold border border-sky-400/55 bg-[#0c141f]/54 backdrop-blur-md text-sky-200 hover:border-[#e5a52b] hover:text-white light:border-sky-600/45 light:bg-white/62 light:text-sky-800 light:hover:border-[#d97706] transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-sm"
                 style={{ clipPath: CORNER_CUTS.sm }}
               >
                 更换看板干员
               </button>
             </div>
 
-            {/* 左下角：明日方舟式指挥简报坞（无气泡、高对比、带真实数据） */}
+            {/* 左下角：明日方舟式半透明全息指挥简报坞 */}
             <div className="relative z-20 p-4 sm:p-5 space-y-3">
-              <div className="bg-[#0e151d]/76 light:bg-white/80 backdrop-blur-md border border-[#2c3846] light:border-slate-300 p-3.5 sm:p-4 shadow-lg">
+              <div className="bg-[#0a121b]/44 light:bg-white/50 backdrop-blur-md border border-sky-400/30 light:border-slate-300/80 p-3.5 sm:p-4 shadow-lg">
                 <div className="flex items-center gap-3">
                   <div
-                    className="w-11 h-11 shrink-0 border border-sky-400/55 bg-[#0b111a] light:border-amber-500/60 light:bg-slate-900 overflow-hidden shadow-[0_0_14px_rgba(56,189,248,0.2)]"
+                    className="w-11 h-11 shrink-0 border border-sky-400/55 bg-[#0b111a]/80 light:border-amber-500/60 light:bg-slate-900 overflow-hidden shadow-[0_0_14px_rgba(56,189,248,0.2)]"
                     style={{ clipPath: CORNER_CUTS.sm }}
                   >
                     <img
@@ -487,17 +485,17 @@ export function StartView({
                   </div>
                 </div>
 
-                <div className="mt-3 pt-2.5 border-t border-[#26313d] light:border-slate-200 grid grid-cols-3 gap-2 text-center font-mono tabular-nums">
-                  <div className="bg-[#141c25] border border-[#283340] light:bg-[#f4f7fa] light:border-slate-200 px-2 py-1.5">
-                    <div className="text-[10px] text-slate-400 light:text-slate-500">编队上限</div>
-                    <div className="text-xs font-black text-slate-100 light:text-slate-900">20 张</div>
+                <div className="mt-3 pt-2.5 border-t border-sky-400/20 light:border-slate-300/70 grid grid-cols-3 gap-2 text-center font-mono tabular-nums">
+                  <div className="bg-[#0d1722]/44 border border-sky-400/20 light:bg-white/50 light:border-slate-200/80 px-2 py-1.5">
+                    <div className="text-[10px] text-slate-300 light:text-slate-600">编队上限</div>
+                    <div className="text-xs font-black text-white light:text-slate-900">20 张</div>
                   </div>
-                  <div className="bg-[#141c25] border border-[#283340] light:bg-[#f4f7fa] light:border-slate-200 px-2 py-1.5">
-                    <div className="text-[10px] text-slate-400 light:text-slate-500">三路阵线</div>
+                  <div className="bg-[#0d1722]/44 border border-sky-400/20 light:bg-white/50 light:border-slate-200/80 px-2 py-1.5">
+                    <div className="text-[10px] text-slate-300 light:text-slate-600">三路阵线</div>
                     <div className="text-xs font-black text-sky-300 light:text-sky-700">21·32·21</div>
                   </div>
-                  <div className="bg-[#141c25] border border-[#283340] light:bg-[#f4f7fa] light:border-slate-200 px-2 py-1.5">
-                    <div className="text-[10px] text-slate-400 light:text-slate-500">基地耐久</div>
+                  <div className="bg-[#0d1722]/44 border border-sky-400/20 light:bg-white/50 light:border-slate-200/80 px-2 py-1.5">
+                    <div className="text-[10px] text-slate-300 light:text-slate-600">基地耐久</div>
                     <div className="text-xs font-black text-amber-300 light:text-amber-700">20 HP</div>
                   </div>
                 </div>
@@ -507,52 +505,53 @@ export function StartView({
 
           {/* 右翼：明日方舟阶梯式非对称主控面板（作战 → 编队/图鉴并排 → 寻访横幅 → 风格与档案台） */}
           <div className="order-1 lg:order-2 flex flex-col gap-3.5 justify-between">
-            {/* 第一层：作战终端主板块 */}
+            {/* 第一层：半透明全息作战终端主板块（可透视背后全屏风景/暗纹） */}
             <section
               data-testid="arknights-command-deck"
               aria-label="罗德岛战术作战中枢"
-              className="holo-panel prts-panel-enter prts-grad-frame prts-grad-cyan relative bg-[#0f161f]/74 light:bg-white/78 backdrop-blur-md overflow-hidden p-4 sm:p-5 flex flex-col gap-3.5 shadow-[0_24px_64px_rgba(0,0,0,0.68)] light:shadow-[0_20px_50px_rgba(15,23,42,0.14)]"
+              className="holo-panel prts-panel-enter prts-grad-frame prts-grad-cyan relative bg-[#0a121b]/32 light:bg-white/34 backdrop-blur-[12px] overflow-hidden p-4 sm:p-5 flex flex-col gap-3.5 shadow-[0_20px_56px_rgba(0,0,0,0.48),inset_0_1px_0_rgba(125,211,252,0.22)] light:shadow-[0_18px_48px_rgba(15,23,42,0.12),inset_0_1px_0_rgba(255,255,255,0.68)]"
               style={{ clipPath: CORNER_CUTS.lg }}
             >
               <TacticalCornerBrackets tone="cyan" size="lg" />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 z-0"
+                style={{
+                  background: isLight
+                    ? 'linear-gradient(132deg, rgba(56,189,248,0.08) 0%, rgba(255,255,255,0.05) 45%, rgba(217,119,6,0.05) 100%)'
+                    : 'linear-gradient(132deg, rgba(56,189,248,0.09) 0%, rgba(12,20,30,0.06) 48%, rgba(229,165,43,0.05) 100%)',
+                }}
+              />
 
               {/* 顶冠条 */}
-              <div className="relative z-10 flex items-center justify-between gap-2 pb-2 border-b border-sky-400/25 light:border-slate-200">
+              <div className="relative z-10 flex items-center justify-between gap-2 pb-2 border-b border-sky-400/25 light:border-slate-300/70">
                 <div className="flex items-center gap-2 text-[11px] font-mono tracking-[0.14em] text-sky-300 light:text-sky-700 font-bold">
                   <span className="prts-status-breath inline-block w-2 h-2 bg-[#e5a52b] light:bg-[#d97706]" aria-hidden="true" />
                   <span>OPERATIONS · 作战中枢</span>
                 </div>
-                <span className="text-[11px] font-mono text-slate-300 light:text-slate-600 tabular-nums">
+                <span className="text-[11px] font-mono text-slate-200 light:text-slate-700 tabular-nums">
                   72 干员 · {DEMO_CARDS.length} 卡牌
                 </span>
               </div>
 
-              {/* 头部出战卡（明日方舟标志性「终端 / 作战」大模块） */}
+              {/* 头部出战卡（半透明全息玻璃层，隐约透出底层背景） */}
               <div
-                className="relative overflow-hidden border border-[#e5a52b]/70 light:border-[#d97706]/80 bg-[#121a24] light:bg-gradient-to-b light:from-amber-50/90 light:to-white p-4 sm:p-5 flex flex-col gap-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.12)] light:shadow-[inset_0_1px_0_rgba(255,255,255,0.95)]"
+                className="relative overflow-hidden border border-[#e5a52b]/75 light:border-[#d97706]/80 bg-[#0d1622]/40 light:bg-white/40 backdrop-blur-md p-4 sm:p-5 flex flex-col gap-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.18)] light:shadow-[inset_0_1px_0_rgba(255,255,255,0.72)]"
                 style={{ clipPath: CORNER_CUTS.md }}
               >
                 <ScenicBannerLayer
                   scene="rhodes-exterior"
                   fade="right"
-                  opacityClassName="opacity-60"
-                  tint="radial-gradient(circle at 75% 42%, rgba(56,189,248,0.22) 0%, rgba(229,165,43,0.14) 48%, transparent 74%)"
-                />
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 z-0"
-                  style={{
-                    background: isLight
-                      ? 'linear-gradient(100deg, rgba(255,255,255,0.93) 0%, rgba(255,251,235,0.84) 55%, rgba(255,255,255,0.52) 100%)'
-                      : 'linear-gradient(100deg, rgba(11,17,24,0.94) 0%, rgba(15,22,31,0.78) 58%, rgba(12,19,27,0.46) 100%)',
-                  }}
+                  translucent
+                  opacityClassName="opacity-[0.22]"
+                  tint="radial-gradient(circle at 75% 42%, rgba(56,189,248,0.14) 0%, rgba(229,165,43,0.08) 48%, transparent 74%)"
                 />
                 <img
                   src="./assets/arknights/logos/rhodes_island_dark.png"
                   alt=""
                   aria-hidden="true"
                   referrerPolicy="no-referrer"
-                  className="pointer-events-none select-none absolute -right-4 top-1/2 -translate-y-1/2 w-28 h-28 object-contain opacity-[0.18] light:opacity-[0.08] z-0"
+                  className="pointer-events-none select-none absolute -right-4 top-1/2 -translate-y-1/2 w-28 h-28 object-contain opacity-[0.14] light:opacity-[0.07] z-0"
                 />
 
                 <div className="relative z-10 flex items-center justify-between gap-2">
@@ -580,7 +579,7 @@ export function StartView({
                   <button
                     type="button"
                     onClick={onDeckEditor}
-                    className="holo-frame prts-module-tile prts-grad-frame prts-grad-cyan prts-grad-interactive group relative min-h-[92px] text-left flex flex-col justify-between gap-2 px-4 py-3 bg-[#121a23] hover:bg-[#16212d] light:bg-[#f8fafc] light:hover:bg-white cursor-pointer overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+                    className="holo-frame prts-module-tile prts-grad-frame prts-grad-cyan prts-grad-interactive group relative min-h-[92px] text-left flex flex-col justify-between gap-2 px-4 py-3 bg-[#0c1520]/38 hover:bg-[#122030]/50 light:bg-white/40 light:hover:bg-white/56 backdrop-blur-md cursor-pointer overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
                     style={{ clipPath: CORNER_CUTS.md }}
                   >
                     <TacticalCornerBrackets tone="cyan" size="sm" />
@@ -589,28 +588,28 @@ export function StartView({
                       alt=""
                       aria-hidden="true"
                       referrerPolicy="no-referrer"
-                      className="pointer-events-none select-none absolute inset-0 w-full h-full object-cover opacity-[0.26] light:opacity-[0.10] group-hover:opacity-[0.38] light:group-hover:opacity-[0.16] transition-opacity"
+                      className="pointer-events-none select-none absolute inset-0 w-full h-full object-cover opacity-[0.12] light:opacity-[0.06] group-hover:opacity-[0.20] light:group-hover:opacity-[0.12] transition-opacity"
                     />
                     <div
                       aria-hidden="true"
                       className="pointer-events-none absolute inset-0"
                       style={{
                         background: isLight
-                          ? 'linear-gradient(125deg, rgba(255,255,255,0.96) 0%, rgba(248,250,252,0.88) 65%, rgba(241,245,249,0.72) 100%)'
-                          : 'linear-gradient(125deg, rgba(13,18,24,0.95) 0%, rgba(16,22,30,0.82) 60%, rgba(13,18,24,0.62) 100%)',
+                          ? 'linear-gradient(125deg, rgba(255,255,255,0.34) 0%, rgba(248,250,252,0.16) 65%, transparent 100%)'
+                          : 'linear-gradient(125deg, rgba(10,16,24,0.38) 0%, rgba(14,22,32,0.18) 60%, transparent 100%)',
                       }}
                     />
                     <div className="relative z-10 min-w-0 space-y-0.5">
                       <div className="flex items-center justify-between gap-2 text-[10px] font-mono">
                         <span className="text-sky-300 light:text-sky-700 font-semibold tracking-wider">MOD-02 · DECK BUILDER</span>
-                        <span className="text-slate-300 light:text-slate-600 tabular-nums">{customDeckCount} 套自建</span>
+                        <span className="text-slate-200 light:text-slate-700 tabular-nums">{customDeckCount} 套自建</span>
                       </div>
                       <h3 className="text-[16px] font-extrabold text-white group-hover:text-sky-300 light:text-slate-900 light:group-hover:text-sky-700 transition-colors m-0">
                         卡组构筑器
                       </h3>
                     </div>
                     <div className="relative z-10 flex items-center justify-between gap-2">
-                      <span className="text-[11px] text-slate-300 light:text-slate-600 truncate">
+                      <span className="text-[11px] text-slate-200 light:text-slate-700 truncate">
                         20 张编队 · 同名限 2 张
                       </span>
                       <span className="text-xs font-mono text-sky-300 light:text-sky-700 font-bold tracking-wider whitespace-nowrap shrink-0 group-hover:translate-x-0.5 transition-transform">
@@ -624,27 +623,28 @@ export function StartView({
                     <button
                       type="button"
                       onClick={onLibrary}
-                      className="holo-frame prts-module-tile prts-grad-frame prts-grad-slate prts-grad-interactive group relative min-h-[92px] text-left flex flex-col justify-between gap-2 px-4 py-3 bg-[#11171e] hover:bg-[#17202a] light:bg-[#f8fafc] light:hover:bg-white cursor-pointer overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-300"
+                      className="holo-frame prts-module-tile prts-grad-frame prts-grad-slate prts-grad-interactive group relative min-h-[92px] text-left flex flex-col justify-between gap-2 px-4 py-3 bg-[#0c1520]/38 hover:bg-[#131f2b]/50 light:bg-white/40 light:hover:bg-white/56 backdrop-blur-md cursor-pointer overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-300"
                       style={{ clipPath: CORNER_CUTS.md }}
                     >
                       <TacticalCornerBrackets tone="slate" size="sm" />
                       <ScenicBannerLayer
                         scene="terra-landscape"
                         fade="right"
-                        opacityClassName="opacity-30 group-hover:opacity-45 transition-opacity"
-                        tint="radial-gradient(circle at 80% 35%, rgba(148,163,184,0.14) 0%, transparent 64%)"
+                        translucent
+                        opacityClassName="opacity-[0.18] group-hover:opacity-[0.28] transition-opacity"
+                        tint="radial-gradient(circle at 80% 35%, rgba(148,163,184,0.12) 0%, transparent 64%)"
                       />
                       <div className="relative z-10 min-w-0 space-y-0.5">
                         <div className="flex items-center justify-between gap-2 text-[10px] font-mono">
-                          <span className="text-slate-300 light:text-slate-600 font-semibold tracking-wider">MOD-04 · ARCHIVE</span>
-                          <span className="text-slate-300 light:text-slate-600 tabular-nums">{DEMO_CARDS.length} 张档案</span>
+                          <span className="text-slate-200 light:text-slate-700 font-semibold tracking-wider">MOD-04 · ARCHIVE</span>
+                          <span className="text-slate-200 light:text-slate-700 tabular-nums">{DEMO_CARDS.length} 张档案</span>
                         </div>
                         <h3 className="text-[16px] font-extrabold text-white group-hover:text-slate-100 light:text-slate-900 transition-colors m-0">
                           罗德岛干员图鉴
                         </h3>
                       </div>
                       <div className="relative z-10 flex items-center justify-between gap-2">
-                        <span className="text-[11px] text-slate-300 light:text-slate-600 truncate">
+                        <span className="text-[11px] text-slate-200 light:text-slate-700 truncate">
                           全卡池技能与词条查阅
                         </span>
                         <span className="text-xs font-mono text-slate-200 light:text-slate-700 font-bold tracking-wider whitespace-nowrap shrink-0 group-hover:translate-x-0.5 transition-transform">
@@ -659,7 +659,7 @@ export function StartView({
                 <button
                   type="button"
                   onClick={onRecruitment}
-                  className="holo-frame prts-module-tile prts-grad-frame prts-grad-amber prts-grad-interactive group relative min-h-[78px] text-left flex items-center justify-between gap-3 px-4 py-3 bg-[#141a22] hover:bg-[#1b222c] light:bg-[#fffdf7] light:hover:bg-white cursor-pointer overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e5a52b]"
+                  className="holo-frame prts-module-tile prts-grad-frame prts-grad-amber prts-grad-interactive group relative min-h-[78px] text-left flex items-center justify-between gap-3 px-4 py-3 bg-[#0e151f]/40 hover:bg-[#16202e]/52 light:bg-white/42 light:hover:bg-white/58 backdrop-blur-md cursor-pointer overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e5a52b]"
                   style={{ clipPath: CORNER_CUTS.md }}
                 >
                   <TacticalCornerBrackets tone="amber" size="sm" />
@@ -668,15 +668,15 @@ export function StartView({
                     alt=""
                     aria-hidden="true"
                     referrerPolicy="no-referrer"
-                    className="pointer-events-none select-none absolute inset-0 w-full h-full object-cover opacity-[0.3] light:opacity-[0.12] group-hover:opacity-[0.45] light:group-hover:opacity-[0.2] transition-opacity"
+                    className="pointer-events-none select-none absolute inset-0 w-full h-full object-cover opacity-[0.14] light:opacity-[0.07] group-hover:opacity-[0.24] light:group-hover:opacity-[0.14] transition-opacity"
                   />
                   <div
                     aria-hidden="true"
                     className="pointer-events-none absolute inset-0"
                     style={{
                       background: isLight
-                        ? 'linear-gradient(96deg, rgba(255,255,255,0.96) 0%, rgba(255,251,235,0.88) 62%, rgba(254,243,199,0.68) 100%)'
-                        : 'linear-gradient(96deg, rgba(14,17,22,0.95) 0%, rgba(18,22,28,0.78) 58%, rgba(14,17,22,0.58) 100%)',
+                        ? 'linear-gradient(96deg, rgba(255,255,255,0.34) 0%, rgba(255,251,235,0.18) 62%, transparent 100%)'
+                        : 'linear-gradient(96deg, rgba(12,16,22,0.38) 0%, rgba(16,20,28,0.18) 58%, transparent 100%)',
                     }}
                   />
                   <div className="relative z-10 min-w-0 space-y-0.5">
@@ -690,7 +690,7 @@ export function StartView({
                     <h3 className="text-[16px] font-extrabold text-white group-hover:text-[#e5a52b] light:text-slate-900 light:group-hover:text-[#b45309] transition-colors m-0">
                       干员寻访
                     </h3>
-                    <p className="text-[11px] text-slate-300 light:text-slate-600 m-0 truncate">
+                    <p className="text-[11px] text-slate-200 light:text-slate-700 m-0 truncate">
                       99 抽必出 6★ · 同名上限 2 张
                     </p>
                   </div>
@@ -747,11 +747,11 @@ export function StartView({
               </div>
             </section>
 
-            {/* 第三层：博士神经档案与存档管理台 */}
+            {/* 第三层：半透明全息博士神经档案与存档管理台 */}
             <Panel
-              variant="dark"
+              variant="glass"
               cornerCut="md"
-              className="prts-panel-enter prts-enter-delay-2 prts-grad-frame prts-grad-slate bg-[#10161d]/74 light:bg-white/78 backdrop-blur-md"
+              className="prts-panel-enter prts-enter-delay-2 prts-grad-frame prts-grad-slate !bg-[#0a121b]/32 light:!bg-white/36 backdrop-blur-[12px]"
             >
               <TacticalCornerBrackets tone="slate" size="sm" />
               <div className="p-4 flex flex-col gap-3">
@@ -760,7 +760,7 @@ export function StartView({
                     <span className="block text-[10px] font-mono text-[#e5a52b] light:text-[#b45309] tracking-wider font-bold">
                       ARCHIVE-IO · DOCTOR PROFILE
                     </span>
-                    <span className="block text-xs text-slate-300 light:text-slate-600">
+                    <span className="block text-xs text-slate-200 light:text-slate-700">
                       本机博士档案（JSON 导入/导出）
                     </span>
                   </div>
@@ -786,7 +786,7 @@ export function StartView({
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between gap-2.5 px-3 py-2 bg-[#141b23]/90 border border-[#2a3644] light:bg-[#f4f7fa] light:border-slate-200">
+                <div className="flex items-center justify-between gap-2.5 px-3 py-2 bg-[#0d1622]/42 border border-sky-400/20 light:bg-white/48 light:border-slate-300/80 backdrop-blur-sm">
                   <div className="flex items-center gap-2.5 min-w-0">
                     <PixelAvatar avatarId={activeAvatar.id} size="md" />
                     <div className="min-w-0 space-y-0.5">
@@ -794,7 +794,7 @@ export function StartView({
                         <span className="text-sm font-black text-white light:text-slate-900 truncate">{activeName}</span>
                         <span className="text-[10px] font-mono text-sky-300 light:text-sky-700 shrink-0">{activeAvatar.tag}</span>
                       </div>
-                      <div className="text-[11px] font-mono text-slate-300 light:text-slate-700 truncate">
+                      <div className="text-[11px] font-mono text-slate-200 light:text-slate-700 truncate">
                         {activeAvatar.name} · {activeAvatar.code}
                       </div>
                     </div>
@@ -818,10 +818,10 @@ export function StartView({
                         key={account.name}
                         type="button"
                         onClick={() => handleSwitch(account.name)}
-                        className={`px-2 py-1 min-h-[28px] text-[11px] font-mono tabular-nums border transition-colors flex items-center gap-1.5 cursor-pointer ${
+                        className={`px-2 py-1 min-h-[28px] text-[11px] font-mono tabular-nums border transition-colors flex items-center gap-1.5 cursor-pointer backdrop-blur-sm ${
                           account.name === activeName
-                            ? 'bg-[#29323d] border-[#e5a52b] text-white ring-1 ring-[#e5a52b]/40 light:bg-amber-50 light:border-[#d97706] light:text-slate-900 light:ring-[#d97706]/35'
-                            : 'bg-[#181d22] border-[#313b43] text-slate-300 hover:border-[#4b5a66] light:bg-white light:border-slate-300 light:text-slate-700 light:hover:border-slate-400'
+                            ? 'bg-[#1a2634]/62 border-[#e5a52b] text-white ring-1 ring-[#e5a52b]/40 light:bg-amber-50/75 light:border-[#d97706] light:text-slate-900 light:ring-[#d97706]/35'
+                            : 'bg-[#0f1822]/44 border-sky-400/20 text-slate-200 hover:border-sky-400/55 light:bg-white/50 light:border-slate-300/80 light:text-slate-700 light:hover:border-slate-400'
                         }`}
                       >
                         <PixelAvatar avatarId={account.avatarId} size="xs" />
@@ -836,7 +836,7 @@ export function StartView({
                   </div>
                 )}
 
-                <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#27303a] light:border-slate-200">
+                <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-sky-400/20 light:border-slate-300/70">
                   <input
                     type="text"
                     value={newName}
@@ -846,7 +846,7 @@ export function StartView({
                       if (e.key === 'Enter') handleCreate();
                     }}
                     placeholder="新建代号（初始 3★×2 + 60000 合成玉）"
-                    className="flex-1 min-w-[160px] bg-[#1a2027] border border-[#3c4750] px-2.5 py-1.5 min-h-[34px] text-xs text-slate-100 font-mono placeholder:text-slate-400 focus:border-[#e5a52b] light:bg-white light:border-slate-300 light:text-slate-900 light:placeholder:text-slate-400 light:focus:border-[#d97706] focus:outline-none"
+                    className="flex-1 min-w-[160px] bg-[#0c141d]/52 border border-sky-400/30 px-2.5 py-1.5 min-h-[34px] text-xs text-slate-100 font-mono placeholder:text-slate-400 focus:border-[#e5a52b] light:bg-white/62 light:border-slate-300/85 light:text-slate-900 light:placeholder:text-slate-500 light:focus:border-[#d97706] focus:outline-none backdrop-blur-sm"
                   />
                   <Button variant="secondary" size="sm" cornerCut onClick={handleCreate} className="min-h-[34px] whitespace-nowrap">
                     新建档案
@@ -863,8 +863,8 @@ export function StartView({
         </div>
       </main>
 
-      {/* 底部版本标识栏 */}
-      <footer className="relative z-20 w-full bg-[#0d1217]/74 light:bg-white/76 backdrop-blur-md">
+      {/* 底部全息版本标识栏 */}
+      <footer className="relative z-20 w-full bg-[#0b121a]/42 light:bg-white/44 backdrop-blur-md">
         <div className="prts-grad-divider w-full" aria-hidden="true" />
         <div className="w-full max-w-[1320px] mx-auto px-4 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-slate-400 light:text-slate-600">
           <span>舟塔自走牌 v1.1</span>
@@ -1037,13 +1037,24 @@ export function StartView({
                       }`}
                       style={{ clipPath: CORNER_CUTS.sm }}
                     >
-                      <div className="relative h-24 w-full overflow-hidden bg-[#0b1016]">
-                        <img
-                          src={opt.src}
-                          alt={opt.label}
-                          referrerPolicy="no-referrer"
-                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                        />
+                      <div className="relative h-24 w-full overflow-hidden bg-[#0b1016] light:bg-slate-200">
+                        {opt.kind === 'watermark' ? (
+                          <div
+                            className="absolute -inset-6 -rotate-12 opacity-40 light:opacity-30 group-hover:scale-105 transition-transform duration-300"
+                            style={{
+                              backgroundImage: `url('${opt.src}')`,
+                              backgroundRepeat: 'repeat',
+                              backgroundSize: '36px 36px',
+                            }}
+                          />
+                        ) : (
+                          <img
+                            src={opt.src}
+                            alt={opt.label}
+                            referrerPolicy="no-referrer"
+                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                          />
+                        )}
                         <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-transparent" />
                         <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 text-[9px] font-mono bg-black/65 text-slate-200 border border-white/15">
                           {opt.region}

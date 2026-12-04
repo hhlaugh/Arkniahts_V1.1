@@ -5,6 +5,7 @@ import {
   type BackgroundPresetId,
   type ScenicSceneId,
 } from '../../data/app-settings';
+import { RhodesWatermarkBackdrop } from './RhodesWatermark';
 
 export type { BackgroundPresetId, ScenicSceneId };
 
@@ -14,11 +15,18 @@ export interface ScenicSceneMeta {
   readonly src: string;
   readonly label: string;
   readonly region: string;
+  readonly kind?: 'photo' | 'watermark';
   readonly defaultFilter?: string;
   readonly lightFilter?: string;
 }
 
 export const SCENIC_SCENES: Record<ScenicSceneId, ScenicSceneMeta> = {
+  'rhodes-watermark': {
+    src: './assets/arknights/logos/rhodes_island_dark.png',
+    label: '罗德岛 PRTS 纹章暗纹',
+    region: 'PRTS 终端',
+    kind: 'watermark',
+  },
   'rhodes-exterior': {
     src: './assets/arknights/backgrounds/bg_rhodes_exterior.png',
     label: '罗德岛舰体晨景',
@@ -103,11 +111,13 @@ export const SCENIC_SCENE_OPTIONS: readonly {
   readonly src: string;
   readonly label: string;
   readonly region: string;
+  readonly kind: 'photo' | 'watermark';
 }[] = SCENIC_SCENE_IDS.map((id) => ({
   id,
   src: SCENIC_SCENES[id].src,
   label: SCENIC_SCENES[id].label,
   region: SCENIC_SCENES[id].region,
+  kind: SCENIC_SCENES[id].kind ?? 'photo',
 }));
 
 function getFadeMask(fade: ScenicFadeDirection): string {
@@ -157,6 +167,7 @@ interface ScenicBackdropProps {
   readonly scene: ScenicSceneId;
   readonly fade?: ScenicFadeDirection;
   readonly fixed?: boolean;
+  readonly fullBleed?: boolean;
   readonly opacityClassName?: string;
   readonly baseColor?: string;
   readonly tint?: string;
@@ -166,14 +177,14 @@ interface ScenicBackdropProps {
 }
 
 /**
- * 半边淡出官方风景氛围背景层：
- * 支持随用户预设切换或界面默认场景，同时适配暗夜终端与白昼工业两套视觉系统，
- * 在提高背景露出度的同时保留前景文本 WCAG AA 对比度。
+ * 半边淡出 / 全景全息透视官方风景背景层：
+ * 支持罗德岛 PRTS 平铺暗纹与 11 张官方风景原画并列切换，同时适配暗夜终端与白昼工业两套视觉系统。
  */
 export function ScenicBackdrop({
   scene,
   fade = 'diagonal-tr',
   fixed = false,
+  fullBleed = false,
   opacityClassName = 'opacity-[0.52]',
   baseColor = '#12161b',
   tint,
@@ -189,10 +200,31 @@ export function ScenicBackdrop({
     respectPreset,
   );
   const meta = SCENIC_SCENES[activeScene] ?? SCENIC_SCENES[scene];
-  const maskImage = getFadeMask(fade);
+
+  if (activeScene === 'rhodes-watermark' || meta.kind === 'watermark') {
+    return (
+      <div
+        data-testid="scenic-backdrop"
+        data-scene={activeScene}
+        aria-hidden="true"
+        className={`pointer-events-none ${fixed ? 'fixed' : 'absolute'} inset-0 overflow-hidden z-0 select-none ${className}`}
+      >
+        <RhodesWatermarkBackdrop standalone />
+        {tint && !isLight && (
+          <div className="absolute inset-0" style={{ background: tint }} />
+        )}
+      </div>
+    );
+  }
+
+  const maskImage = fullBleed ? undefined : getFadeMask(fade);
   const effectiveBaseColor = isLight ? '#eef2f6' : baseColor;
   const effectiveTint = isLight ? undefined : tint;
-  const scrimBackground = getOverlayScrim(fade, effectiveBaseColor, effectiveTint);
+  const scrimBackground = fullBleed
+    ? isLight
+      ? 'radial-gradient(ellipse at 52% 42%, rgba(238,242,246,0.12) 0%, rgba(238,242,246,0.34) 72%, rgba(238,242,246,0.52) 100%)'
+      : `${effectiveTint ? `${effectiveTint}, ` : ''}radial-gradient(ellipse at 52% 42%, rgba(11,16,23,0.14) 0%, rgba(11,16,23,0.38) 74%, rgba(10,14,20,0.62) 100%)`
+    : getOverlayScrim(fade, effectiveBaseColor, effectiveTint);
 
   return (
     <div
@@ -206,7 +238,13 @@ export function ScenicBackdrop({
         alt=""
         referrerPolicy="no-referrer"
         className={`w-full h-full object-cover scale-[1.03] transition-opacity duration-500 ${
-          isLight ? 'opacity-[0.38]' : opacityClassName
+          fullBleed
+            ? isLight
+              ? 'opacity-[0.62]'
+              : opacityClassName
+            : isLight
+              ? 'opacity-[0.38]'
+              : opacityClassName
         }`}
         style={{
           filter: isLight ? meta.lightFilter : meta.defaultFilter,
@@ -227,29 +265,35 @@ interface ScenicBannerLayerProps {
   readonly fade?: ScenicFadeDirection;
   readonly opacityClassName?: string;
   readonly tint?: string;
+  readonly translucent?: boolean;
   readonly className?: string;
 }
 
 /**
  * 面板内部（Hero 区 / 页眉区）专用的半淡出官方风景层：
- * 让左侧文字区域保持高对比底板，右侧自然透出官方风景。
+ * 让左侧文字区域保持高对比底板，右侧自然透出官方风景；开启 translucent 时保持通透以显露全屏背景。
  */
 export function ScenicBannerLayer({
   scene,
   fade = 'right',
   opacityClassName = 'opacity-48',
   tint = 'radial-gradient(circle at 78% 42%, rgba(56,189,248,0.14) 0%, transparent 62%)',
+  translucent = false,
   className = '',
 }: ScenicBannerLayerProps) {
   const { uiTheme } = useAppSettings();
   const isLight = uiTheme === 'light';
   const meta = SCENIC_SCENES[scene];
   const maskImage = getFadeMask(fade);
-  const scrimBackground = getOverlayScrim(
-    fade,
-    isLight ? '#ffffff' : '#131820',
-    isLight ? 'radial-gradient(circle at 78% 42%, rgba(2,132,199,0.08) 0%, transparent 62%)' : tint,
-  );
+  const scrimBackground = translucent
+    ? isLight
+      ? 'linear-gradient(96deg, rgba(255,255,255,0.28) 0%, rgba(255,255,255,0.08) 56%, transparent 100%)'
+      : `${tint}, linear-gradient(96deg, rgba(10,16,24,0.34) 0%, rgba(10,16,24,0.12) 56%, transparent 100%)`
+    : getOverlayScrim(
+        fade,
+        isLight ? '#ffffff' : '#131820',
+        isLight ? 'radial-gradient(circle at 78% 42%, rgba(2,132,199,0.08) 0%, transparent 62%)' : tint,
+      );
 
   return (
     <div
@@ -262,7 +306,15 @@ export function ScenicBannerLayer({
         src={meta.src}
         alt=""
         referrerPolicy="no-referrer"
-        className={`w-full h-full object-cover ${isLight ? 'opacity-[0.28]' : opacityClassName}`}
+        className={`w-full h-full object-cover ${
+          translucent
+            ? isLight
+              ? 'opacity-[0.16]'
+              : opacityClassName
+            : isLight
+              ? 'opacity-[0.28]'
+              : opacityClassName
+        }`}
         style={{
           filter: isLight ? meta.lightFilter : meta.defaultFilter,
           maskImage,
